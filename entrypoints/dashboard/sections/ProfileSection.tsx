@@ -1,4 +1,3 @@
-import Divider from '@mui/material/Divider';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
 import {
@@ -773,37 +772,56 @@ export function ProfileSection({
             </Paper>
           ))}
 
-          <Divider />
-
           {draft.languages.map((language, index) => (
-            <div className="row" key={`${language.name}-${index}`}>
-              <Input
-                value={language.name}
-                onChange={(event) =>
-                  patchLanguage(index, { name: event.target.value })
-                }
-                placeholder="Indonesian"
-              />
-              <Input
-                value={language.level}
-                onChange={(event) =>
-                  patchLanguage(index, { level: event.target.value })
-                }
-                placeholder="Native"
-              />
-              <IconButton
-                label="Remove language"
-                onClick={() =>
-                  patch({
-                    languages: draft.languages.filter(
-                      (_, itemIndex) => itemIndex !== index,
-                    ),
-                  })
-                }
-              >
-                <DeleteIcon fontSize="small" />
-              </IconButton>
-            </div>
+            <Paper
+              variant="outlined"
+              key={index}
+              sx={{
+                p: 2.5,
+                borderRadius: 2,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2.5,
+              }}
+            >
+              <div className="row-between">
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  Language {index + 1}
+                </Typography>
+                <IconButton
+                  label="Remove language"
+                  onClick={() =>
+                    patch({
+                      languages: draft.languages.filter(
+                        (_, itemIndex) => itemIndex !== index,
+                      ),
+                    })
+                  }
+                >
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
+              </div>
+              <div className="grid-2">
+                <Field label="Language">
+                  <Input
+                    value={language.name}
+                    onChange={(event) =>
+                      patchLanguage(index, { name: event.target.value })
+                    }
+                    placeholder="Indonesian"
+                  />
+                </Field>
+                <Field label="Level">
+                  <Input
+                    value={language.level}
+                    onChange={(event) =>
+                      patchLanguage(index, { level: event.target.value })
+                    }
+                    placeholder="Native"
+                  />
+                </Field>
+              </div>
+            </Paper>
           ))}
           <div className="row">
             <Button
