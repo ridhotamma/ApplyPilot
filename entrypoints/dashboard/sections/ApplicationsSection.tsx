@@ -18,6 +18,7 @@ import {
   UploadFileIcon,
 } from '../../../src/ui/icons';
 import Link from '@mui/material/Link';
+import MenuItem from '@mui/material/MenuItem';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -196,11 +197,11 @@ export function ApplicationsSection({
               }
               style={{ width: 140 }}
             >
-              <option value="all">All statuses</option>
+              <MenuItem value="all">All statuses</MenuItem>
               {STATUS_OPTIONS.map((option) => (
-                <option key={option.value} value={option.value}>
+                <MenuItem key={option.value} value={option.value}>
                   {option.label}
-                </option>
+                </MenuItem>
               ))}
             </Select>
             <Button
@@ -279,9 +280,9 @@ export function ApplicationsSection({
                         }}
                       >
                         {STATUS_OPTIONS.map((option) => (
-                          <option key={option.value} value={option.value}>
+                          <MenuItem key={option.value} value={option.value}>
                             {option.label}
-                          </option>
+                          </MenuItem>
                         ))}
                       </Select>
                     </TableCell>

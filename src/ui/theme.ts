@@ -244,14 +244,25 @@ export const theme = createTheme({
         root: {
           borderRadius: 8,
           border: '1px solid',
-          alignItems: 'flex-start',
+          alignItems: 'center',
           fontSize: 13,
+          paddingTop: 8,
+          paddingBottom: 8,
           '& .MuiAlert-icon': {
             fontSize: 20,
-            marginTop: 1,
+            marginTop: 0,
+            marginRight: 12,
+            alignSelf: 'center',
+            display: 'flex',
           },
           '& .MuiAlert-message': {
             padding: '1px 0',
+            alignSelf: 'center',
+          },
+          '& .MuiAlert-action': {
+            alignItems: 'center',
+            alignSelf: 'center',
+            paddingTop: 0,
           },
         },
         standard: {

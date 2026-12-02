@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import Box from '@mui/material/Box';
 import MuiCard from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
+import MenuItem from '@mui/material/MenuItem';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import {
@@ -176,14 +177,16 @@ export function JobsSection({
                 <div className="search-row" key={search.id}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="row">
-                      <strong className="small">{search.label}</strong>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        {search.label}
+                      </Typography>
                       <Badge tone="neutral">
                         {PLATFORM_LABELS[search.platform]}
                       </Badge>
                       {search.lastScanAt && (
-                        <span className="tiny muted-2">
+                        <Typography variant="caption" color="text.secondary">
                           last scan {formatDate(search.lastScanAt)}
-                        </span>
+                        </Typography>
                       )}
                     </div>
                     <div className="search-url">{search.url}</div>
@@ -192,7 +195,12 @@ export function JobsSection({
                         {running && <Spinner label={update.message} />}
                         {!running && update.phase === 'done' && update.message}
                         {!running && update.phase === 'error' && (
-                          <span style={{ color: 'var(--critical)' }}>{update.message}</span>
+                          <Typography
+                            variant="caption"
+                            sx={{ color: 'error.main' }}
+                          >
+                            {update.message}
+                          </Typography>
                         )}
                       </div>
                     )}
@@ -226,9 +234,9 @@ export function JobsSection({
         )}
 
         {searches.length === 0 && (
-          <p className="small muted mt-3">
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
             Add a search URL above, then scan to build a scored shortlist.
-          </p>
+          </Typography>
         )}
       </Card>
 
@@ -250,10 +258,10 @@ export function JobsSection({
               onChange={(event) => setMinScore(event.target.value)}
               style={{ width: 140 }}
             >
-              <option value="0">Any score</option>
-              <option value="50">50+</option>
-              <option value="65">65+</option>
-              <option value="75">75+</option>
+              <MenuItem value="0">Any score</MenuItem>
+              <MenuItem value="50">50+</MenuItem>
+              <MenuItem value="65">65+</MenuItem>
+              <MenuItem value="75">75+</MenuItem>
             </Select>
             <Select
               className="select"
@@ -263,12 +271,12 @@ export function JobsSection({
               }
               style={{ width: 160 }}
             >
-              <option value="all">All platforms</option>
-              <option value="jobstreet">JobStreet</option>
-              <option value="glints">Glints</option>
-              <option value="linkedin">LinkedIn</option>
-              <option value="kalibrr">Kalibrr</option>
-              <option value="indeed">Indeed</option>
+              <MenuItem value="all">All platforms</MenuItem>
+              <MenuItem value="jobstreet">JobStreet</MenuItem>
+              <MenuItem value="glints">Glints</MenuItem>
+              <MenuItem value="linkedin">LinkedIn</MenuItem>
+              <MenuItem value="kalibrr">Kalibrr</MenuItem>
+              <MenuItem value="indeed">Indeed</MenuItem>
             </Select>
           </div>
         }

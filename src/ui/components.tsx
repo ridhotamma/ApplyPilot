@@ -3,10 +3,10 @@ import {
   isValidElement,
   type ButtonHTMLAttributes,
   type ChangeEventHandler,
+  type CSSProperties,
   type InputHTMLAttributes,
   type ReactElement,
   type ReactNode,
-  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
 import MuiAccordion from '@mui/material/Accordion';
@@ -140,6 +140,7 @@ export function FileButton({
   variant = 'ghost',
   size = 'sm',
   startIcon,
+  disabled = false,
 }: {
   children: ReactNode;
   accept?: string;
@@ -147,6 +148,7 @@ export function FileButton({
   variant?: ButtonVariant;
   size?: ButtonSize;
   startIcon?: ReactNode;
+  disabled?: boolean;
 }) {
   const settings = buttonVariants[variant];
   return (
@@ -158,6 +160,7 @@ export function FileButton({
       variant={settings.variant}
       color={settings.color}
       startIcon={startIcon}
+      disabled={disabled}
       sx={settings.sx}
     >
       {children}
@@ -165,6 +168,7 @@ export function FileButton({
         type="file"
         accept={accept}
         hidden
+        disabled={disabled}
         onChange={(event) => {
           const file = event.target.files?.[0];
           if (file) onFile(file);
@@ -320,6 +324,7 @@ export function Input({
       slotProps={{
         htmlInput: inputProps,
         inputLabel: label ? { shrink: true } : undefined,
+        input: label ? { notched: true } : undefined,
       }}
     />
   );
@@ -363,6 +368,7 @@ export function Textarea({
       slotProps={{
         htmlInput: inputProps,
         inputLabel: label ? { shrink: true } : undefined,
+        input: label ? { notched: true } : undefined,
       }}
     />
   );
@@ -375,11 +381,15 @@ export function Select({
   value,
   onChange,
   disabled,
-  size: _size,
   label,
   helperText,
-  ...selectProps
-}: SelectHTMLAttributes<HTMLSelectElement> & {
+}: {
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+  value?: string;
+  onChange?: (event: { target: { value: string } }) => void;
+  disabled?: boolean;
   label?: ReactNode;
   helperText?: ReactNode;
 }) {
@@ -401,11 +411,8 @@ export function Select({
       fullWidth
       select
       slotProps={{
-        select: {
-          native: true,
-          ...(selectProps as Record<string, unknown>),
-        } as never,
         inputLabel: label ? { shrink: true } : undefined,
+        input: label ? { notched: true } : undefined,
       }}
     >
       {children}
@@ -498,7 +505,19 @@ export function ScoreBar({ score }: { score: number }) {
           },
         }}
       />
-      <span className="score-value">{value}</span>
+      <Typography
+        component="span"
+        variant="caption"
+        sx={{
+          minWidth: 22,
+          color: 'text.primary',
+          fontWeight: 700,
+          fontVariantNumeric: 'tabular-nums',
+          textAlign: 'right',
+        }}
+      >
+        {value}
+      </Typography>
     </div>
   );
 }
@@ -618,14 +637,24 @@ export function EmptyState({
 
 export function Spinner({ label }: { label?: string }) {
   return (
-    <span className="spinner-wrap" role="status">
+    <Stack
+      component="span"
+      direction="row"
+      spacing={1}
+      role="status"
+      sx={{ alignItems: 'center', color: 'text.secondary' }}
+    >
       <CircularProgress
         size={14}
         thickness={5}
         sx={{ color: 'var(--ink-deep)' }}
       />
-      {label && <span className="spinner-label">{label}</span>}
-    </span>
+      {label && (
+        <Typography component="span" variant="caption">
+          {label}
+        </Typography>
+      )}
+    </Stack>
   );
 }
 
@@ -660,7 +689,19 @@ export function Tabs<T extends string>({
         >
           {tab.label}
           {typeof tab.badge === 'number' && tab.badge > 0 && (
-            <span className="tab-badge">{tab.badge}</span>
+            <MuiChip
+              label={tab.badge}
+              size="small"
+              sx={{
+                height: 18,
+                ml: 0.75,
+                fontSize: 10,
+                fontWeight: 700,
+                color: 'inherit',
+                bgcolor: 'rgba(127, 127, 127, 0.18)',
+                '& .MuiChip-label': { px: 0.75 },
+              }}
+            />
           )}
         </MuiToggleButton>
       ))}

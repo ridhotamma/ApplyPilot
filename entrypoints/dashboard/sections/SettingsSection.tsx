@@ -3,6 +3,7 @@ import { browser } from 'wxt/browser';
 import {
   Checkbox,
   FormControlLabel,
+  MenuItem,
   Typography,
 } from '@mui/material';
 import {
@@ -184,9 +185,9 @@ export function SettingsSection({
                 }
               >
                 {Object.entries(PROVIDER_PRESETS).map(([id, preset]) => (
-                  <option key={id} value={id}>
+                  <MenuItem key={id} value={id}>
                     {preset.label}
-                  </option>
+                  </MenuItem>
                 ))}
               </Select>
             </Field>
@@ -218,10 +219,10 @@ export function SettingsSection({
               <Button size="sm" onClick={() => void requestPermission()}>
                 Grant host permission
               </Button>
-              <span className="tiny muted">
+              <Typography variant="caption" color="text.secondary">
                 Chrome needs explicit access before an extension can call a new
                 domain.
-              </span>
+              </Typography>
             </div>
           )}
           {permissionMessage && (
@@ -281,9 +282,9 @@ export function SettingsSection({
               {testing ? 'Testing…' : 'Test connection'}
             </Button>
             {dirty && (
-              <span className="tiny muted">
+              <Typography variant="caption" color="text.secondary">
                 You have unsaved changes. Test uses the saved configuration.
-              </span>
+              </Typography>
             )}
           </div>
 
@@ -309,9 +310,9 @@ export function SettingsSection({
                   })
                 }
               >
-                <option value="auto">Auto from JD</option>
-                <option value="en">English</option>
-                <option value="id">Bahasa Indonesia</option>
+                <MenuItem value="auto">Auto from JD</MenuItem>
+                <MenuItem value="en">English</MenuItem>
+                <MenuItem value="id">Bahasa Indonesia</MenuItem>
               </Select>
             </Field>
             <Field label="Daily application cap" hint="1–100. Resets at midnight.">
@@ -476,8 +477,10 @@ export function SettingsSection({
       <Card title="About">
         <div className="small muted" style={{ display: 'grid', gap: 6 }}>
           <div>
-            <strong style={{ color: 'var(--ink)' }}>ApplyPilot 0.1.0</strong> ·
-            Manifest V3 · local-first
+            <Typography component="span" sx={{ fontWeight: 700 }}>
+              ApplyPilot 0.1.0
+            </Typography>{' '}
+            · Manifest V3 · local-first
           </div>
           <div>
             Five job boards, three model endpoints, storage, tabs, side panel.

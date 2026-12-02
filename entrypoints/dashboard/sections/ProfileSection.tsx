@@ -1,4 +1,3 @@
-import { useRef } from 'react';
 import Divider from '@mui/material/Divider';
 import Paper from '@mui/material/Paper';
 import Typography from '@mui/material/Typography';
@@ -6,6 +5,7 @@ import {
   Button,
   Card,
   Field,
+  FileButton,
   IconButton,
   Input,
   Spinner,
@@ -59,8 +59,6 @@ export function ProfileSection({
   onImportPdf: (file: File) => void;
   onLoadSample: () => void;
 }) {
-  const fileInput = useRef<HTMLInputElement>(null);
-
   const patch = (values: Partial<Profile>) => onChange({ ...draft, ...values });
   const patchExperience = (id: string, values: Partial<ExperienceItem>) =>
     patch({
@@ -104,32 +102,21 @@ export function ProfileSection({
         title="Import CV"
         subtitle="PDF, parsed locally and structured by your model."
         actions={
-          <Button
-            size="sm"
+          <FileButton
+            accept="application/pdf"
+            onFile={onImportPdf}
             variant="ghost"
             startIcon={<UploadFileIcon />}
-            onClick={() => fileInput.current?.click()}
             disabled={importing}
           >
             {importing ? 'Parsing…' : 'Choose PDF'}
-          </Button>
+          </FileButton>
         }
       >
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/pdf"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) onImportPdf(file);
-            event.target.value = '';
-          }}
-        />
         <div className="split">
-          <p className="small muted">
+          <Typography variant="body2" color="text.secondary">
             Text is extracted in your browser. Review every field before saving.
-          </p>
+          </Typography>
           {importing && <Spinner label="Reading PDF…" />}
         </div>
         {isEmpty && (
@@ -137,9 +124,9 @@ export function ProfileSection({
             <Button variant="ghost" size="sm" onClick={onLoadSample}>
               Load example profile
             </Button>
-            <span className="tiny muted">
+            <Typography variant="caption" color="text.secondary">
               Clearly fictional data for trying the flow. Replace it before applying.
-            </span>
+            </Typography>
           </div>
         )}
       </Card>
@@ -167,7 +154,9 @@ export function ProfileSection({
               >
                 Profile completeness
               </Typography>
-              <span className="small strong">{completeness.pct}%</span>
+              <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                {completeness.pct}%
+              </Typography>
             </div>
             <div className="progress">
               <div
@@ -176,9 +165,13 @@ export function ProfileSection({
               />
             </div>
             {completeness.missing.length > 0 && (
-              <p className="tiny muted mt-2">
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: 'block', mt: 1 }}
+              >
                 Missing: {completeness.missing.join(' · ')}
-              </p>
+              </Typography>
             )}
           </div>
 
@@ -284,9 +277,9 @@ export function ProfileSection({
             >
               {saving ? 'Saving…' : 'Save'}
             </Button>
-            <span className="small muted">
+            <Typography variant="caption" color="text.secondary">
               {dirty ? 'Unsaved changes' : 'Saved locally'}
-            </span>
+            </Typography>
           </div>
         </div>
       </Card>
@@ -321,10 +314,10 @@ export function ProfileSection({
         }
       >
         {draft.experience.length === 0 && (
-          <p className="small muted">
+          <Typography variant="body2" color="text.secondary">
             No experience yet. Add your most recent role first. You can paste
             bullets straight from your current CV.
-          </p>
+          </Typography>
         )}
         <div className="stack">
           {draft.experience.map((experience, index) => (
@@ -551,7 +544,9 @@ export function ProfileSection({
             </Paper>
           ))}
           {draft.education.length === 0 && (
-            <p className="small muted">No education entries yet.</p>
+            <Typography variant="body2" color="text.secondary">
+              No education entries yet.
+            </Typography>
           )}
         </div>
       </Card>
@@ -659,7 +654,9 @@ export function ProfileSection({
             </Paper>
           ))}
           {draft.projects.length === 0 && (
-            <p className="small muted">No projects yet. Optional but useful.</p>
+            <Typography variant="body2" color="text.secondary">
+              No projects yet. Optional but useful.
+            </Typography>
           )}
         </div>
       </Card>
@@ -803,9 +800,9 @@ export function ProfileSection({
         <Button variant="primary" onClick={onSave} disabled={saving || importing}>
           {saving ? 'Saving…' : 'Save'}
         </Button>
-        <span className="small muted">
+        <Typography variant="caption" color="text.secondary">
           {dirty ? 'Unsaved changes' : 'All changes saved locally'}
-        </span>
+        </Typography>
       </div>
     </div>
   );
