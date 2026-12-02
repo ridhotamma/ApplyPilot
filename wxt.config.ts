@@ -18,6 +18,7 @@ export default defineConfig({
       'https://api.openai.com/*',
       'https://openrouter.ai/*',
       'https://generativelanguage.googleapis.com/*',
+      'https://api.commandcode.ai/*',
     ],
     optional_host_permissions: ['https://*/*'],
     minimum_chrome_version: '116',

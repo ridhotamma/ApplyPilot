@@ -210,6 +210,7 @@ async function requestCompletion(
     choices?: {
       message?: { content?: string | { type?: string; text?: string }[] };
       text?: string;
+      finish_reason?: string;
     }[];
   };
   try {
@@ -232,6 +233,14 @@ async function requestCompletion(
     throw new LlmError('bad_response', 'The provider returned an empty message.', {
       details: truncate(text, 300),
     });
+  }
+
+  if (choice?.finish_reason === 'length') {
+    throw new LlmError(
+      'bad_response',
+      'The model ran out of output tokens before it finished. Try again or switch models.',
+      { details: truncate(content, 300) },
+    );
   }
 
   return { content, model };
@@ -472,8 +481,9 @@ export async function generateDocs(
 
   let raw = await chat(messages, settings, {
     json: true,
-    maxTokens: 2400,
+    maxTokens: 4096,
     temperature: 0.35,
+    timeoutMs: 150_000,
   });
 
   let parsedValue = parseJsonObject(raw);
@@ -501,8 +511,9 @@ export async function generateDocs(
     );
     raw = await chat(repairMessages, settings, {
       json: true,
-      maxTokens: 2400,
+      maxTokens: 4096,
       temperature: 0.2,
+      timeoutMs: 120_000,
     });
     parsedValue = parseJsonObject(raw);
     parsed = GeneratedSchema.safeParse(parsedValue);
@@ -545,7 +556,7 @@ export async function parseCvText(text: string): Promise<ParsedCv> {
   const settings = await getSettings();
   const raw = await chat(buildCvParsePrompt(text), settings, {
     json: true,
-    maxTokens: 3200,
+    maxTokens: 4096,
     temperature: 0.1,
     timeoutMs: 120_000,
   });

@@ -41,6 +41,11 @@ export const PROVIDER_PRESETS: Record<
     baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai',
     model: 'gemini-2.5-flash',
   },
+  commandcode: {
+    label: 'Command Code',
+    baseUrl: 'https://api.commandcode.ai/provider/v1',
+    model: 'deepseek/deepseek-v4.1-flash',
+  },
   custom: {
     label: 'Custom (OpenAI-compatible)',
     baseUrl: '',

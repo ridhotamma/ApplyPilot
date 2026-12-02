@@ -107,9 +107,26 @@ Search: `https://id.indeed.com/jobs?q=backend+engineer`
 
 `https://www.linkedin.com/jobs/search/?keywords=backend%20engineer&location=Indonesia` redirected to `linkedin.com/authwall`. No selectors could be verified. The adapter keeps the standard `.jobs-apply-button`, `.jobs-description__content`, `.base-search-card`, and `.job-card-container` selectors. Use a logged-in profile and keep volume low; LinkedIn automation detection is aggressive.
 
-### Kalibrr — page unavailable
+### Kalibrr — search, detail, and apply detection verified (2026-12-02)
 
-`https://www.kalibrr.com/id/jobs` returned "Page not available in our platform, sorry!" during calibration. The adapter is best-effort. If Kalibrr matters, log in, find the current job-board URL, and re-calibrate.
+Search: `https://www.kalibrr.com/job-board/te/frontend-developer-jobs` redirects to `https://www.kalibrr.com/id-ID/home/te/frontend-developer-jobs`.
+
+- Cards: `div.k-group.k-rounded-lg` (Tailwind classes; cards are not `article` or `li`)
+- Title: `h2 > a[itemprop="name"]`
+- Company: `a[href*="/jobs?"]` (the avatar link has no text) or `a.k-text-subdued`
+- Location: first `span.k-text-gray-500` in the card info block
+- Salary: `p.k-text-gray-500`
+- Detail title: `h1`
+- Detail company: first non-empty `a[href*="/c/"]`
+- Detail location: `span` inside the `h1` header with `City, Country`
+- Description: no stable class. Find the `Deskripsi Pekerjaan` / `Job Description` heading and take its parent block text.
+- Apply: text `Lamar Sekarang`, matched by the generic Apply label pattern.
+
+A logged-out scan on 2026-12-02 returned 15 cards with title, company, location, and salary. The detail page returned title, company, location, and a ~1,965-character description. Apply detection reported the live button without clicking it.
+
+### Glints — blocked in the automation profile
+
+Glints loaded as a Cloudflare challenge in Chrome for Testing ("Apologies! Your access is currently restricted..."). The scan returned 0 cards and recorded the empty result. This is a bot wall, not a selector failure. The adapter was previously calibrated against a logged-in page; do not attempt to solve the challenge.
 
 ## 4. Safety tests
 
@@ -215,18 +232,23 @@ Run with `--load-extension=.output/chrome-mv3` in an isolated profile. Stable Ch
 | Side panel page renders | Pass, no console exceptions |
 | Real content script `PING` on JobStreet detail | Pass (`platform: jobstreet`) |
 | Real content script `GET_JOB` on JobStreet detail | Pass: title, company, location, salary, 1,212-char description, language `id` |
-| Search scan on a fresh headless profile | Blocked by Cloudflare / Indeed "Request Blocked"; 0 cards. Not a parser failure — the same pages loaded in the user's logged-in Chrome during calibration. |
-| CV PDF generation | Pass: 5,750 bytes, 1 page, selectable text verified with PDF.js |
-| Cover letter PDF generation | Pass: 4,276 bytes, 1 page, selectable text verified |
-| PDF import in dashboard | Pass: `pdfjs-dist` worker extracted the CV and reached `LLM_PARSE_CV`; blocked only by the intentionally absent API key |
-| LLM tailoring with a real key | Not run (requires the user's key) |
-| Live form fill on JobStreet | Not run (avoided uploading files to the user's real account during calibration) |
+| Kalibrr search scan | Pass: 15 cards with title, company, location, and salary |
+| Kalibrr detail `GET_JOB` | Pass: `Frontend Developer`, `GTech Group`, `Tangerang, Indonesia`, 1,965-char description |
+| Kalibrr apply detection | Pass: `Lamar Sekarang` found; not clicked on the live employer page |
+| Glints scan | Blocked by a Cloudflare challenge in the automation profile; 0 cards. Not a parser failure. |
+| CV PDF generation | Pass: `Ridho_Tamma_CV_...pdf`, 2 pages, 8,193 bytes, 5,141 selectable characters verified with PDF.js |
+| Cover letter PDF generation | Pass: 1 page, 4,817 bytes, 1,703 selectable characters verified |
+| PDF import in dashboard | Pass with a real key: parsed name, headline, email, links, summary, skills, and 6 roles; warnings surfaced before save |
+| LLM tailoring with Command Code | Pass: EN manual JD and ID Kalibrr JD, using `deepseek/deepseek-v4.1-flash` |
+| Form fill | Pass on an isolated Kalibrr-shaped test form: 12 fields filled, 2 PDFs attached, 0 submits. Not run against a live employer form. |
+| Export → import round trip | Pass: JSON excludes the API key; import restores profile, 1 job, and 1 application |
+| Full name mapping | Fixed: the old `lname` rule matched the substring in `fullname`, filling `Tamma` into Full Name. Rules are now word-bounded. |
 
 ### What this does and does not prove
 
-Proven: the extension boots, React pages render, content-script messaging works, the JobStreet adapter extracts a real job, the PDF engine produces valid ATS-friendly files, and the PDF import worker runs.
+Proven: the extension boots, React pages render, content-script messaging works, the JobStreet and Kalibrr adapters extract real jobs, Command Code tailors EN and ID documents, the PDF engine produces valid ATS-friendly files, PDF import parses a real CV, export/import round-trips, and form filling works on an isolated Kalibrr-shaped form without submitting.
 
-Still needs a human pass with a real key: model output quality, form filling on each platform, and selector drift on logged-in pages.
+Still needs a human pass on each live platform's application form, plus logged-in Glints and LinkedIn runs. Selector drift is expected; re-calibrate with the checklist above.
 
 ## 8. Known runtime risks
 

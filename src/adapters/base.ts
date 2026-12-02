@@ -26,8 +26,12 @@ export interface AdapterConfig {
   description: string[];
   postedAt?: string[];
   apply?: string[];
+  companyFallback?: (doc: Document) => string;
+  locationFallback?: (doc: Document) => string;
+  descriptionFallback?: (doc: Document) => string;
   search: CardExtractionOptions;
   normalizeCardUrl?: (url: string) => string;
+  normalizeJobUrl?: (url: string) => string;
   afterFill?: (
     doc: Document,
     payload: FillPayload,
@@ -51,10 +55,15 @@ export function createAdapter(config: AdapterConfig): PlatformAdapter {
       const structured = jsonLdJob(doc, url, config.id);
 
       const title = firstText(doc, config.title);
-      const company = firstText(doc, config.company);
-      const location = firstText(doc, config.location);
+      const company =
+        firstText(doc, config.company) || config.companyFallback?.(doc) || '';
+      const location =
+        firstText(doc, config.location) || config.locationFallback?.(doc) || '';
       const salary = firstText(doc, config.salary);
-      const description = blockTextOf(firstElement(doc, config.description));
+      const description =
+        blockTextOf(firstElement(doc, config.description)) ||
+        config.descriptionFallback?.(doc) ||
+        '';
       const postedAt = config.postedAt ? firstText(doc, config.postedAt) : '';
 
       const primary: Partial<JobContext> = {
@@ -66,7 +75,8 @@ export function createAdapter(config: AdapterConfig): PlatformAdapter {
         postedAt,
       };
 
-      return mergeJob(config.id, url, primary, structured ?? {});
+      const jobUrl = config.normalizeJobUrl ? config.normalizeJobUrl(url) : url;
+      return mergeJob(config.id, jobUrl, primary, structured ?? {});
     },
 
     getSearchResults(doc: Document): JobCardLike[] {

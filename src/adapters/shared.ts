@@ -53,7 +53,17 @@ export function firstElement(
 }
 
 export function firstText(doc: Document, selectors: string[]): string {
-  return textOf(firstElement(doc, selectors));
+  for (const selector of selectors) {
+    try {
+      for (const element of doc.querySelectorAll(selector)) {
+        const text = textOf(element);
+        if (text) return text;
+      }
+    } catch {
+      // Ignore invalid selectors from a stale adapter.
+    }
+  }
+  return '';
 }
 
 export function metaContent(doc: Document, key: string): string {
@@ -246,12 +256,12 @@ export function mergeJob(
     (primary?.description?.length ?? 0) >= (fallback.description?.length ?? 0)
       ? primary?.description ?? ''
       : fallback.description ?? '';
-  if (!title && !description) return null;
+  if (!title) return null;
 
   return {
     platform,
     url,
-    title: title || 'Untitled role',
+    title,
     company: cleanText(primary?.company) || cleanText(fallback.company),
     location: cleanText(primary?.location) || cleanText(fallback.location) || undefined,
     salary: cleanText(primary?.salary) || cleanText(fallback.salary) || undefined,
@@ -375,8 +385,11 @@ const FIELD_RULES: { key: FieldKey; regex: RegExp }[] = [
   { key: 'linkedin', regex: /linkedin/i },
   { key: 'github', regex: /github/i },
   { key: 'portfolio', regex: /portfolio|personal (web)?site|website|karya|portofolio/i },
-  { key: 'firstName', regex: /first.?name|given.?name|nama depan|fname/i },
-  { key: 'lastName', regex: /last.?name|family.?name|surname|nama belakang|lname/i },
+  { key: 'firstName', regex: /\bfirst.?name\b|\bgiven.?name\b|nama depan|\bfname\b/i },
+  {
+    key: 'lastName',
+    regex: /\blast.?name\b|\bfamily.?name\b|\bsurname\b|nama belakang|\blname\b/i,
+  },
   { key: 'currentCompany', regex: /(current|present).?(company|employer)|perusahaan (saat ini|sekarang)|organi[sz]ation|employer/i },
   { key: 'currentTitle', regex: /(current|present).?(job.?title|position|role)|jabatan (saat ini|sekarang)/i },
   { key: 'salaryExpectation', regex: /expected.?salary|salary expectation|gaji (yang )?di(harapkan|inginkan)|ekspektasi gaji|desired salary/i },

@@ -4,7 +4,7 @@
 
 ApplyPilot is built for the "10–20 applications a day" problem without becoming a spam bot. It reads the job page, scores the fit against a structured master profile, rewrites only the facts you already have, renders ATS-friendly PDFs, and fills the platform's form. You review and submit.
 
-> **Status:** MVP scaffold (v0.1.0). Builds, loads unpacked, and was runtime-verified in Chrome for Testing (dashboard + side panel render, JobStreet detail extraction, PDF generation and PDF import). LLM generation still needs your key. JobStreet selectors were calibrated against a live logged-in page; Glints and Indeed search/detail selectors were checked against live pages. LinkedIn and Kalibrr need a logged-in calibration pass. See [docs/TESTING.md](docs/TESTING.md).
+> **Status:** MVP (v0.1.0). Builds, loads unpacked, and was runtime-verified end to end in Chrome for Testing with Command Code: profile, PDF import, live Kalibrr scans, tailoring in English and Bahasa Indonesia, ATS PDFs, form fill with attachments, and export/import. Glints shows a Cloudflare challenge in the automation profile; LinkedIn needs a logged-in pass. See [docs/TESTING.md](docs/TESTING.md).
 
 ---
 
@@ -33,7 +33,7 @@ Generic auto-appliers fail because they send the same CV everywhere. AI resume b
 - Form filling: identity fields, links, summary, screening defaults, and CV/cover-letter file uploads. Never submits.
 - External ATS detection and hand-off.
 - Application history, notes, status pipeline, duplicate warning, daily cap.
-- BYO key: OpenAI, OpenRouter, Google Gemini (OpenAI-compatible), or a custom OpenAI-compatible endpoint.
+- BYO key: OpenAI, OpenRouter, Google Gemini, Command Code (OpenAI-compatible), or a custom OpenAI-compatible endpoint.
 - Export/import all data as JSON. Delete everything with one confirm.
 
 ## Quick start

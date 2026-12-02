@@ -483,8 +483,8 @@ export function SettingsSection({
             · Manifest V3 · local-first
           </div>
           <div>
-            Five job boards, three model endpoints, storage, tabs, side panel.
-            Custom endpoints need an explicit grant.
+            Five job boards, four model presets plus custom endpoints, storage,
+            tabs, and a side panel. Custom endpoints need an explicit grant.
           </div>
           <div>
             Never submits, never solves CAPTCHAs, never bypasses rate limits.

@@ -106,7 +106,7 @@ Existing tools fail in three ways:
 - Form filling with human confirmation; file upload injection for CV/letter where supported.
 - External ATS detection and hand-off.
 - Application history, status tracking, duplicate detection.
-- BYO key for OpenAI, OpenRouter, Gemini (OpenAI-compatible endpoint), and custom OpenAI-compatible base URLs.
+- BYO key for OpenAI, OpenRouter, Gemini, Command Code, and custom OpenAI-compatible base URLs.
 - Local diagnostics: last error, adapter status, export/import of all data as JSON.
 
 ### Out of scope for v0.1 (roadmap)
@@ -452,6 +452,7 @@ OpenAI-compatible `POST {baseUrl}/chat/completions` for all presets:
 | OpenAI | `https://api.openai.com/v1` | `gpt-4.1-mini` |
 | OpenRouter | `https://openrouter.ai/api/v1` | `google/gemini-2.5-flash` |
 | Gemini (compat) | `https://generativelanguage.googleapis.com/v1beta/openai` | `gemini-2.5-flash` |
+| Command Code | `https://api.commandcode.ai/provider/v1` | `deepseek/deepseek-v4.1-flash` |
 | Custom | user-entered | user-entered |
 
 Model names are editable; defaults are conveniences, not guarantees.

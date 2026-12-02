@@ -215,7 +215,12 @@ export interface Application {
   duplicateOf?: string;
 }
 
-export type LlmProvider = 'openai' | 'openrouter' | 'gemini' | 'custom';
+export type LlmProvider =
+  | 'openai'
+  | 'openrouter'
+  | 'gemini'
+  | 'commandcode'
+  | 'custom';
 
 export interface LlmSettings {
   provider: LlmProvider;
