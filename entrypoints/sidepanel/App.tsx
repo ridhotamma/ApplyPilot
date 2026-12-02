@@ -870,20 +870,11 @@ export function App() {
             >
               A
             </Avatar>
-            <Box>
-              <Typography
-                sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}
-              >
-                ApplyPilot
-              </Typography>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ display: 'block', fontSize: 10 }}
-              >
-                Job copilot
-              </Typography>
-            </Box>
+            <Typography
+              sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}
+            >
+              ApplyPilot
+            </Typography>
           </Stack>
           <IconButton
             label="Open dashboard"

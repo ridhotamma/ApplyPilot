@@ -489,16 +489,11 @@ export function App() {
         >
           A
         </Avatar>
-        <Box>
-          <Typography
-            sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}
-          >
-            ApplyPilot
-          </Typography>
-          <Typography variant="caption" color="text.secondary">
-            Job copilot
-          </Typography>
-        </Box>
+        <Typography
+          sx={{ fontSize: 17, fontWeight: 700, lineHeight: 1.2 }}
+        >
+          ApplyPilot
+        </Typography>
       </Stack>
 
       <List component="nav" aria-label="Sections" disablePadding>
