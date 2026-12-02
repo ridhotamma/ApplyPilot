@@ -1,0 +1,769 @@
+import { useRef } from 'react';
+import {
+  Button,
+  Card,
+  Field,
+  Input,
+  ScoreBar,
+  Spinner,
+  Textarea,
+} from '../../../src/ui/components';
+import type {
+  CertificationItem,
+  EducationItem,
+  ExperienceItem,
+  LanguageItem,
+  Profile,
+  ProjectItem,
+} from '../../../src/lib/types';
+import { uid } from '../../../src/lib/util';
+
+function linesToList(value: string): string[] {
+  return value.split('\n').map((line) => line.trim());
+}
+
+function listToLines(values: string[]): string {
+  return values.join('\n');
+}
+
+function commaToList(value: string): string[] {
+  return value.split(',').map((item) => item.trim());
+}
+
+export function ProfileSection({
+  draft,
+  completeness,
+  saving,
+  importing,
+  dirty,
+  onChange,
+  onSave,
+  onImportPdf,
+  onLoadSample,
+}: {
+  draft: Profile;
+  completeness: { pct: number; missing: string[] };
+  saving: boolean;
+  importing: boolean;
+  dirty: boolean;
+  onChange: (next: Profile) => void;
+  onSave: () => void;
+  onImportPdf: (file: File) => void;
+  onLoadSample: () => void;
+}) {
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  const patch = (values: Partial<Profile>) => onChange({ ...draft, ...values });
+  const patchExperience = (id: string, values: Partial<ExperienceItem>) =>
+    patch({
+      experience: draft.experience.map((item) =>
+        item.id === id ? { ...item, ...values } : item,
+      ),
+    });
+  const patchEducation = (id: string, values: Partial<EducationItem>) =>
+    patch({
+      education: draft.education.map((item) =>
+        item.id === id ? { ...item, ...values } : item,
+      ),
+    });
+  const patchProject = (id: string, values: Partial<ProjectItem>) =>
+    patch({
+      projects: draft.projects.map((item) =>
+        item.id === id ? { ...item, ...values } : item,
+      ),
+    });
+  const patchCertification = (
+    id: string,
+    values: Partial<CertificationItem>,
+  ) =>
+    patch({
+      certifications: draft.certifications.map((item) =>
+        item.id === id ? { ...item, ...values } : item,
+      ),
+    });
+  const patchLanguage = (index: number, values: Partial<LanguageItem>) =>
+    patch({
+      languages: draft.languages.map((item, itemIndex) =>
+        itemIndex === index ? { ...item, ...values } : item,
+      ),
+    });
+
+  const isEmpty = !draft.fullName && draft.experience.length === 0;
+
+  return (
+    <div className="stack">
+      <Card
+        title="Import an existing CV"
+        subtitle="Upload a PDF, then review the parsed facts. Nothing is saved until you click Save profile."
+        actions={
+          <Button
+            size="sm"
+            onClick={() => fileInput.current?.click()}
+            disabled={importing}
+          >
+            {importing ? 'Parsing…' : 'Choose PDF'}
+          </Button>
+        }
+      >
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/pdf"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) onImportPdf(file);
+            event.target.value = '';
+          }}
+        />
+        <div className="split">
+          <p className="small muted">
+            PDF text is extracted in your browser, then sent once to your model to
+            structure it. Scanned image PDFs will not work — paste the text instead.
+          </p>
+          {importing && <Spinner label="Reading PDF…" />}
+        </div>
+        {isEmpty && (
+          <div className="row mt-3">
+            <Button variant="ghost" size="sm" onClick={onLoadSample}>
+              Load example profile
+            </Button>
+            <span className="tiny muted">
+              Clearly fictional data for trying the flow. Replace it before applying.
+            </span>
+          </div>
+        )}
+      </Card>
+
+      <Card
+        title="Master profile"
+        subtitle="This is the only source of truth for generated CVs and letters."
+        actions={
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={onSave}
+            disabled={saving || importing}
+          >
+            {saving ? 'Saving…' : 'Save profile'}
+          </Button>
+        }
+      >
+        <div className="stack">
+          <div>
+            <div className="row-between">
+              <span className="field-label">Profile completeness</span>
+              <span className="small strong">{completeness.pct}%</span>
+            </div>
+            <ScoreBar score={completeness.pct} />
+            {completeness.missing.length > 0 && (
+              <p className="tiny muted mt-2">
+                Missing: {completeness.missing.join(' · ')}
+              </p>
+            )}
+          </div>
+
+          <div className="grid-2">
+            <Field label="Full name">
+              <Input
+                value={draft.fullName}
+                onChange={(event) => patch({ fullName: event.target.value })}
+                placeholder="Ridho Pratama"
+              />
+            </Field>
+            <Field label="Headline">
+              <Input
+                value={draft.headline}
+                onChange={(event) => patch({ headline: event.target.value })}
+                placeholder="Senior Backend Engineer"
+              />
+            </Field>
+            <Field label="Email">
+              <Input
+                type="email"
+                value={draft.email}
+                onChange={(event) => patch({ email: event.target.value })}
+                placeholder="you@example.com"
+              />
+            </Field>
+            <Field label="Phone">
+              <Input
+                value={draft.phone}
+                onChange={(event) => patch({ phone: event.target.value })}
+                placeholder="+62 812 …"
+              />
+            </Field>
+            <Field label="Location">
+              <Input
+                value={draft.location}
+                onChange={(event) => patch({ location: event.target.value })}
+                placeholder="Jakarta, Indonesia"
+              />
+            </Field>
+            <Field label="LinkedIn">
+              <Input
+                value={draft.links.linkedin ?? ''}
+                onChange={(event) =>
+                  patch({ links: { ...draft.links, linkedin: event.target.value } })
+                }
+                placeholder="https://linkedin.com/in/…"
+              />
+            </Field>
+            <Field label="GitHub">
+              <Input
+                value={draft.links.github ?? ''}
+                onChange={(event) =>
+                  patch({ links: { ...draft.links, github: event.target.value } })
+                }
+                placeholder="https://github.com/…"
+              />
+            </Field>
+            <Field label="Portfolio">
+              <Input
+                value={draft.links.portfolio ?? ''}
+                onChange={(event) =>
+                  patch({
+                    links: { ...draft.links, portfolio: event.target.value },
+                  })
+                }
+                placeholder="https://…"
+              />
+            </Field>
+          </div>
+
+          <Field
+            label="Professional summary"
+            hint="3–5 sentences. The model rephrases this per job but cannot add facts."
+          >
+            <Textarea
+              rows={5}
+              value={draft.summary}
+              onChange={(event) => patch({ summary: event.target.value })}
+              placeholder="What you build, the scale you work at, and what you are looking for."
+            />
+          </Field>
+
+          <Field
+            label="Skills"
+            hint="Comma separated. Skills not listed here are never added to a generated CV."
+          >
+            <Textarea
+              rows={3}
+              value={draft.skills.join(', ')}
+              onChange={(event) =>
+                patch({ skills: commaToList(event.target.value) })
+              }
+              placeholder="Go, TypeScript, PostgreSQL, Kafka, Kubernetes…"
+            />
+          </Field>
+
+          <div className="row">
+            <Button
+              variant="primary"
+              onClick={onSave}
+              disabled={saving || importing}
+            >
+              {saving ? 'Saving…' : 'Save profile'}
+            </Button>
+            <span className="small muted">
+              {dirty ? 'Unsaved changes' : 'Saved locally'}
+            </span>
+          </div>
+        </div>
+      </Card>
+
+      <Card
+        title="Experience"
+        subtitle="Bullets are the raw material. Tailoring may rephrase them but never invent new ones."
+        actions={
+          <Button
+            size="sm"
+            onClick={() =>
+              patch({
+                experience: [
+                  ...draft.experience,
+                  {
+                    id: uid('exp'),
+                    company: '',
+                    title: '',
+                    start: '',
+                    end: 'present',
+                    location: '',
+                    bullets: [],
+                    tech: [],
+                  },
+                ],
+              })
+            }
+          >
+            + Add role
+          </Button>
+        }
+      >
+        {draft.experience.length === 0 && (
+          <p className="small muted">
+            No experience yet. Add your most recent role first. You can paste
+            bullets straight from your current CV.
+          </p>
+        )}
+        <div className="stack">
+          {draft.experience.map((experience, index) => (
+            <div className="job-card" key={experience.id}>
+              <div className="row-between">
+                <strong className="small">Role {index + 1}</strong>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    patch({
+                      experience: draft.experience.filter(
+                        (item) => item.id !== experience.id,
+                      ),
+                    })
+                  }
+                >
+                  Remove
+                </Button>
+              </div>
+              <div className="grid-2">
+                <Field label="Company">
+                  <Input
+                    value={experience.company}
+                    onChange={(event) =>
+                      patchExperience(experience.id, {
+                        company: event.target.value,
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Job title">
+                  <Input
+                    value={experience.title}
+                    onChange={(event) =>
+                      patchExperience(experience.id, {
+                        title: event.target.value,
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Start (YYYY-MM)">
+                  <Input
+                    value={experience.start}
+                    onChange={(event) =>
+                      patchExperience(experience.id, {
+                        start: event.target.value,
+                      })
+                    }
+                    placeholder="2022-03"
+                  />
+                </Field>
+                <Field label="End (YYYY-MM or present)">
+                  <Input
+                    value={experience.end}
+                    onChange={(event) =>
+                      patchExperience(experience.id, {
+                        end: event.target.value,
+                      })
+                    }
+                    placeholder="present"
+                  />
+                </Field>
+              </div>
+              <Field label="Location">
+                <Input
+                  value={experience.location ?? ''}
+                  onChange={(event) =>
+                    patchExperience(experience.id, {
+                      location: event.target.value,
+                    })
+                  }
+                  placeholder="Jakarta, Indonesia"
+                />
+              </Field>
+              <Field label="Bullets (one per line)">
+                <Textarea
+                  rows={5}
+                  value={listToLines(experience.bullets)}
+                  onChange={(event) =>
+                    patchExperience(experience.id, {
+                      bullets: linesToList(event.target.value),
+                    })
+                  }
+                  placeholder={
+                    'Led the redesign of checkout, reducing p95 latency by 38%.\nDesigned an idempotency layer that eliminated duplicate captures.'
+                  }
+                />
+              </Field>
+              <Field label="Tech (comma separated)">
+                <Input
+                  value={experience.tech.join(', ')}
+                  onChange={(event) =>
+                    patchExperience(experience.id, {
+                      tech: commaToList(event.target.value),
+                    })
+                  }
+                />
+              </Field>
+            </div>
+          ))}
+        </div>
+      </Card>
+
+      <Card
+        title="Education"
+        actions={
+          <Button
+            size="sm"
+            onClick={() =>
+              patch({
+                education: [
+                  ...draft.education,
+                  {
+                    id: uid('edu'),
+                    school: '',
+                    degree: '',
+                    field: '',
+                    start: '',
+                    end: '',
+                    notes: '',
+                  },
+                ],
+              })
+            }
+          >
+            + Add education
+          </Button>
+        }
+      >
+        <div className="stack">
+          {draft.education.map((education) => (
+            <div className="job-card" key={education.id}>
+              <div className="row-between">
+                <strong className="small">Education</strong>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    patch({
+                      education: draft.education.filter(
+                        (item) => item.id !== education.id,
+                      ),
+                    })
+                  }
+                >
+                  Remove
+                </Button>
+              </div>
+              <div className="grid-2">
+                <Field label="School">
+                  <Input
+                    value={education.school}
+                    onChange={(event) =>
+                      patchEducation(education.id, {
+                        school: event.target.value,
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Degree">
+                  <Input
+                    value={education.degree}
+                    onChange={(event) =>
+                      patchEducation(education.id, {
+                        degree: event.target.value,
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Field">
+                  <Input
+                    value={education.field ?? ''}
+                    onChange={(event) =>
+                      patchEducation(education.id, {
+                        field: event.target.value,
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Notes">
+                  <Input
+                    value={education.notes ?? ''}
+                    onChange={(event) =>
+                      patchEducation(education.id, {
+                        notes: event.target.value,
+                      })
+                    }
+                    placeholder="GPA 3.6/4.0"
+                  />
+                </Field>
+                <Field label="Start">
+                  <Input
+                    value={education.start ?? ''}
+                    onChange={(event) =>
+                      patchEducation(education.id, {
+                        start: event.target.value,
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="End">
+                  <Input
+                    value={education.end ?? ''}
+                    onChange={(event) =>
+                      patchEducation(education.id, {
+                        end: event.target.value,
+                      })
+                    }
+                  />
+                </Field>
+              </div>
+            </div>
+          ))}
+          {draft.education.length === 0 && (
+            <p className="small muted">No education entries yet.</p>
+          )}
+        </div>
+      </Card>
+
+      <Card
+        title="Projects"
+        actions={
+          <Button
+            size="sm"
+            onClick={() =>
+              patch({
+                projects: [
+                  ...draft.projects,
+                  {
+                    id: uid('proj'),
+                    name: '',
+                    description: '',
+                    bullets: [],
+                    link: '',
+                    tech: [],
+                  },
+                ],
+              })
+            }
+          >
+            + Add project
+          </Button>
+        }
+      >
+        <div className="stack">
+          {draft.projects.map((project) => (
+            <div className="job-card" key={project.id}>
+              <div className="row-between">
+                <strong className="small">Project</strong>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    patch({
+                      projects: draft.projects.filter(
+                        (item) => item.id !== project.id,
+                      ),
+                    })
+                  }
+                >
+                  Remove
+                </Button>
+              </div>
+              <div className="grid-2">
+                <Field label="Name">
+                  <Input
+                    value={project.name}
+                    onChange={(event) =>
+                      patchProject(project.id, { name: event.target.value })
+                    }
+                  />
+                </Field>
+                <Field label="Link">
+                  <Input
+                    value={project.link ?? ''}
+                    onChange={(event) =>
+                      patchProject(project.id, { link: event.target.value })
+                    }
+                  />
+                </Field>
+              </div>
+              <Field label="Description">
+                <Textarea
+                  rows={2}
+                  value={project.description}
+                  onChange={(event) =>
+                    patchProject(project.id, {
+                      description: event.target.value,
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Bullets (one per line)">
+                <Textarea
+                  rows={3}
+                  value={listToLines(project.bullets)}
+                  onChange={(event) =>
+                    patchProject(project.id, {
+                      bullets: linesToList(event.target.value),
+                    })
+                  }
+                />
+              </Field>
+              <Field label="Tech (comma separated)">
+                <Input
+                  value={project.tech.join(', ')}
+                  onChange={(event) =>
+                    patchProject(project.id, {
+                      tech: commaToList(event.target.value),
+                    })
+                  }
+                />
+              </Field>
+            </div>
+          ))}
+          {draft.projects.length === 0 && (
+            <p className="small muted">No projects yet. Optional but useful.</p>
+          )}
+        </div>
+      </Card>
+
+      <Card
+        title="Certifications and languages"
+        actions={
+          <Button
+            size="sm"
+            onClick={() =>
+              patch({
+                certifications: [
+                  ...draft.certifications,
+                  { id: uid('cert'), name: '', issuer: '', year: '', url: '' },
+                ],
+              })
+            }
+          >
+            + Add certification
+          </Button>
+        }
+      >
+        <div className="stack">
+          {draft.certifications.map((certification) => (
+            <div className="job-card" key={certification.id}>
+              <div className="row-between">
+                <strong className="small">Certification</strong>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() =>
+                    patch({
+                      certifications: draft.certifications.filter(
+                        (item) => item.id !== certification.id,
+                      ),
+                    })
+                  }
+                >
+                  Remove
+                </Button>
+              </div>
+              <div className="grid-2">
+                <Field label="Name">
+                  <Input
+                    value={certification.name}
+                    onChange={(event) =>
+                      patchCertification(certification.id, {
+                        name: event.target.value,
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Issuer">
+                  <Input
+                    value={certification.issuer ?? ''}
+                    onChange={(event) =>
+                      patchCertification(certification.id, {
+                        issuer: event.target.value,
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="Year">
+                  <Input
+                    value={certification.year ?? ''}
+                    onChange={(event) =>
+                      patchCertification(certification.id, {
+                        year: event.target.value,
+                      })
+                    }
+                  />
+                </Field>
+                <Field label="URL">
+                  <Input
+                    value={certification.url ?? ''}
+                    onChange={(event) =>
+                      patchCertification(certification.id, {
+                        url: event.target.value,
+                      })
+                    }
+                  />
+                </Field>
+              </div>
+            </div>
+          ))}
+
+          <div className="divider" />
+
+          {draft.languages.map((language, index) => (
+            <div className="row" key={`${language.name}-${index}`}>
+              <Input
+                value={language.name}
+                onChange={(event) =>
+                  patchLanguage(index, { name: event.target.value })
+                }
+                placeholder="Indonesian"
+              />
+              <Input
+                value={language.level}
+                onChange={(event) =>
+                  patchLanguage(index, { level: event.target.value })
+                }
+                placeholder="Native"
+              />
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() =>
+                  patch({
+                    languages: draft.languages.filter(
+                      (_, itemIndex) => itemIndex !== index,
+                    ),
+                  })
+                }
+              >
+                Remove
+              </Button>
+            </div>
+          ))}
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() =>
+              patch({
+                languages: [...draft.languages, { name: '', level: '' }],
+              })
+            }
+          >
+            + Add language
+          </Button>
+        </div>
+      </Card>
+
+      <div className="row">
+        <Button variant="primary" onClick={onSave} disabled={saving || importing}>
+          {saving ? 'Saving…' : 'Save profile'}
+        </Button>
+        <span className="small muted">
+          {dirty ? 'Unsaved changes' : 'All changes saved locally'}
+        </span>
+      </div>
+    </div>
+  );
+}

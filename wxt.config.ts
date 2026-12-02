@@ -1,0 +1,35 @@
+import { defineConfig } from 'wxt';
+
+export default defineConfig({
+  modules: ['@wxt-dev/module-react'],
+  manifest: {
+    name: 'ApplyPilot',
+    description:
+      'Tailors your CV and cover letter to each job description, fills applications, and stops before submit.',
+    version: '0.1.0',
+    permissions: ['storage', 'sidePanel', 'tabs'],
+    host_permissions: [
+      'https://*.jobstreet.co.id/*',
+      'https://*.jobstreet.com/*',
+      'https://*.glints.com/*',
+      'https://*.linkedin.com/*',
+      'https://*.kalibrr.com/*',
+      'https://*.indeed.com/*',
+      'https://api.openai.com/*',
+      'https://openrouter.ai/*',
+      'https://generativelanguage.googleapis.com/*',
+    ],
+    optional_host_permissions: ['https://*/*'],
+    minimum_chrome_version: '116',
+    action: {
+      default_title: 'ApplyPilot',
+    },
+    icons: {
+      16: 'icon/16.png',
+      32: 'icon/32.png',
+      48: 'icon/48.png',
+      96: 'icon/96.png',
+      128: 'icon/128.png',
+    },
+  },
+});

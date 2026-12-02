@@ -1,0 +1,28 @@
+{
+  "name": "applypilot",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Local-first Chrome extension that tailors your CV and cover letter per job, fills applications, and stops before submit.",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "compile": "wxt prepare && tsc --noEmit",
+    "postinstall": "wxt prepare"
+  },
+  "dependencies": {
+    "jspdf": "^4.2.1",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@wxt-dev/module-react": "^1.2.2",
+    "typescript": "~5.9.3",
+    "wxt": "^0.21.5"
+  }
+}

@@ -1,0 +1,477 @@
+import { useEffect, useMemo, useState } from 'react';
+import { browser } from 'wxt/browser';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  Field,
+  Input,
+  Select,
+} from '../../../src/ui/components';
+import { PROVIDER_PRESETS } from '../../../src/lib/constants';
+import type { LlmProvider, Settings } from '../../../src/lib/types';
+
+interface TestResponse {
+  ok: boolean;
+  data?: { model: string; latencyMs: number; sample: string };
+  error?: string;
+}
+
+export function SettingsSection({
+  settings,
+  keyStatus,
+  onSave,
+  onExport,
+  onImport,
+  onDeleteAll,
+}: {
+  settings: Settings;
+  keyStatus: { hasLocal: boolean; hasSession: boolean };
+  onSave: (settings: Settings, apiKey: string) => Promise<void>;
+  onExport: () => void;
+  onImport: (file: File) => void;
+  onDeleteAll: () => void;
+}) {
+  const [draft, setDraft] = useState<Settings>(settings);
+  const [apiKey, setApiKey] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [testing, setTesting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [testResult, setTestResult] = useState<string | null>(null);
+  const [permissionMessage, setPermissionMessage] = useState<string | null>(
+    null,
+  );
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  useEffect(() => {
+    setDraft(settings);
+  }, [settings]);
+
+  const dirty = useMemo(
+    () => JSON.stringify(draft) !== JSON.stringify(settings),
+    [draft, settings],
+  );
+
+  const hasKey = keyStatus.hasLocal || keyStatus.hasSession;
+
+  const patchLlm = (patch: Partial<Settings['llm']>) =>
+    setDraft({ ...draft, llm: { ...draft.llm, ...patch } });
+  const patchDefaults = (patch: Partial<Settings['defaults']>) =>
+    setDraft({ ...draft, defaults: { ...draft.defaults, ...patch } });
+
+  const changeProvider = (provider: LlmProvider) => {
+    const preset = PROVIDER_PRESETS[provider];
+    setDraft({
+      ...draft,
+      llm: {
+        ...draft.llm,
+        provider,
+        baseUrl: preset.baseUrl,
+        model: preset.model,
+      },
+    });
+  };
+
+  const save = async () => {
+    setError(null);
+    setMessage(null);
+    if (!draft.llm.model.trim()) {
+      setError('Add a model name.');
+      return;
+    }
+    if (!draft.llm.baseUrl.trim()) {
+      setError('Add a base URL.');
+      return;
+    }
+    if (!Number.isFinite(draft.dailyCap) || draft.dailyCap < 1) {
+      setError('Daily cap must be at least 1.');
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await onSave(
+        { ...draft, dailyCap: Math.min(100, Math.round(draft.dailyCap)) },
+        apiKey.trim(),
+      );
+      setApiKey('');
+      setMessage('Settings saved locally.');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not save settings.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const test = async () => {
+    setTesting(true);
+    setTestResult(null);
+    setError(null);
+    try {
+      const response = (await browser.runtime.sendMessage({
+        type: 'LLM_TEST',
+      })) as TestResponse;
+      if (!response.ok || !response.data) {
+        throw new Error(response.error ?? 'Connection test failed.');
+      }
+      setTestResult(
+        `Connected to ${response.data.model} in ${response.data.latencyMs} ms.`,
+      );
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : 'Connection test failed.',
+      );
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const requestPermission = async () => {
+    setPermissionMessage(null);
+    try {
+      const origin = new URL(draft.llm.baseUrl).origin;
+      const granted = await browser.permissions.request({
+        origins: [`${origin}/*`],
+      });
+      setPermissionMessage(
+        granted
+          ? `Access granted for ${origin}.`
+          : 'Permission denied. The extension cannot call that endpoint.',
+      );
+    } catch {
+      setPermissionMessage('Enter a valid base URL first.');
+    }
+  };
+
+  const isCustom = draft.llm.provider === 'custom';
+
+  return (
+    <div className="stack">
+      <Card
+        title="Model provider"
+        subtitle="Bring your own key. It is stored on this device and sent only to the endpoint you choose."
+        actions={
+          <Button
+            size="sm"
+            variant="primary"
+            onClick={() => void save()}
+            disabled={saving}
+          >
+            {saving ? 'Saving…' : 'Save settings'}
+          </Button>
+        }
+      >
+        <div className="stack">
+          <div className="grid-2">
+            <Field label="Provider">
+              <Select
+                value={draft.llm.provider}
+                onChange={(event) =>
+                  changeProvider(event.target.value as LlmProvider)
+                }
+              >
+                {Object.entries(PROVIDER_PRESETS).map(([id, preset]) => (
+                  <option key={id} value={id}>
+                    {preset.label}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field
+              label="Model"
+              hint="Editable. Use the exact model id your provider expects."
+            >
+              <Input
+                value={draft.llm.model}
+                onChange={(event) => patchLlm({ model: event.target.value })}
+                placeholder="google/gemini-2.5-flash"
+              />
+            </Field>
+          </div>
+
+          <Field
+            label="Base URL"
+            hint="OpenAI-compatible endpoint. /chat/completions is appended automatically."
+          >
+            <Input
+              value={draft.llm.baseUrl}
+              onChange={(event) => patchLlm({ baseUrl: event.target.value })}
+              placeholder="https://openrouter.ai/api/v1"
+            />
+          </Field>
+
+          {isCustom && (
+            <div className="row">
+              <Button size="sm" onClick={() => void requestPermission()}>
+                Grant host permission
+              </Button>
+              <span className="tiny muted">
+                Chrome needs explicit access before an extension can call a new
+                domain.
+              </span>
+            </div>
+          )}
+          {permissionMessage && (
+            <Alert tone={permissionMessage.startsWith('Access granted') ? 'success' : 'warn'}>
+              {permissionMessage}
+            </Alert>
+          )}
+
+          <div className="grid-2">
+            <Field
+              label="API key"
+              hint={
+                hasKey
+                  ? 'A key is saved. Leave blank to keep it.'
+                  : 'Paste a key with access to the selected model.'
+              }
+            >
+              <Input
+                type="password"
+                value={apiKey}
+                onChange={(event) => setApiKey(event.target.value)}
+                placeholder={hasKey ? '••••••••••••' : 'sk-…'}
+                autoComplete="off"
+              />
+            </Field>
+            <Field label="Key storage">
+              <label className="row small" style={{ paddingTop: 8 }}>
+                <input
+                  type="checkbox"
+                  checked={draft.llm.sessionOnly}
+                  onChange={(event) =>
+                    patchLlm({ sessionOnly: event.target.checked })
+                  }
+                />
+                Session-only (clears when Chrome restarts)
+              </label>
+              <span className="field-hint">
+                {keyStatus.hasLocal && 'Saved in local storage. '}
+                {keyStatus.hasSession && 'Saved in session storage. '}
+                {!hasKey && 'No key saved yet.'}
+              </span>
+            </Field>
+          </div>
+
+          <div className="row">
+            <Button
+              onClick={() => void test()}
+              disabled={testing || saving}
+            >
+              {testing ? 'Testing…' : 'Test connection'}
+            </Button>
+            {dirty && (
+              <span className="tiny muted">
+                You have unsaved changes. Test uses the saved configuration.
+              </span>
+            )}
+          </div>
+
+          {testResult && <Alert tone="success">{testResult}</Alert>}
+          {error && <Alert tone="error">{error}</Alert>}
+          {message && <Alert tone="success">{message}</Alert>}
+        </div>
+      </Card>
+
+      <Card
+        title="Application defaults"
+        subtitle="These answers fill common screening fields. They are never invented per job."
+      >
+        <div className="stack">
+          <div className="grid-3">
+            <Field label="Output language">
+              <Select
+                value={draft.languageMode}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    languageMode: event.target.value as Settings['languageMode'],
+                  })
+                }
+              >
+                <option value="auto">Auto from JD</option>
+                <option value="en">English</option>
+                <option value="id">Bahasa Indonesia</option>
+              </Select>
+            </Field>
+            <Field label="Daily application cap" hint="1–100. Resets at midnight.">
+              <Input
+                type="number"
+                min={1}
+                max={100}
+                value={draft.dailyCap}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    dailyCap: Number.parseInt(event.target.value, 10) || 1,
+                  })
+                }
+              />
+            </Field>
+            <Field
+              label="Must-have keywords"
+              hint="Comma separated. Missing keywords lower a job's score."
+            >
+              <Input
+                value={draft.mustHaveKeywords.join(', ')}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    mustHaveKeywords: event.target.value
+                      .split(',')
+                      .map((item) => item.trim()),
+                  })
+                }
+                placeholder="backend, remote"
+              />
+            </Field>
+          </div>
+
+          <div className="grid-2">
+            <Field label="Expected salary">
+              <Input
+                value={draft.defaults.salaryExpectation}
+                onChange={(event) =>
+                  patchDefaults({ salaryExpectation: event.target.value })
+                }
+                placeholder="Rp 25–30 million/month"
+              />
+            </Field>
+            <Field label="Notice period">
+              <Input
+                value={draft.defaults.noticePeriod}
+                onChange={(event) =>
+                  patchDefaults({ noticePeriod: event.target.value })
+                }
+                placeholder="30 days"
+              />
+            </Field>
+            <Field label="Work authorization">
+              <Input
+                value={draft.defaults.workAuthorization}
+                onChange={(event) =>
+                  patchDefaults({ workAuthorization: event.target.value })
+                }
+                placeholder="Yes"
+              />
+            </Field>
+            <Field label="Willing to relocate">
+              <Input
+                value={draft.defaults.willingToRelocate}
+                onChange={(event) =>
+                  patchDefaults({ willingToRelocate: event.target.value })
+                }
+                placeholder="Yes"
+              />
+            </Field>
+            <Field label="Earliest start">
+              <Input
+                value={draft.defaults.earliestStart}
+                onChange={(event) =>
+                  patchDefaults({ earliestStart: event.target.value })
+                }
+                placeholder="Within 30 days"
+              />
+            </Field>
+          </div>
+
+          <div className="row">
+            <Button
+              variant="primary"
+              onClick={() => void save()}
+              disabled={saving}
+            >
+              {saving ? 'Saving…' : 'Save settings'}
+            </Button>
+            {dirty && <Badge tone="warn">unsaved changes</Badge>}
+          </div>
+        </div>
+      </Card>
+
+      <Card
+        title="Data and privacy"
+        subtitle="There is no ApplyPilot server. Storage lives in this Chrome profile."
+      >
+        <div className="stack">
+          <p className="small muted">
+            Export includes your profile, settings, jobs, CV versions, and
+            application history. The API key is never included. Delete removes
+            everything from local and session storage.
+          </p>
+          <div className="row">
+            <Button size="sm" onClick={onExport}>
+              Export all data
+            </Button>
+            <label className="btn btn-default btn-sm">
+              Import data
+              <input
+                type="file"
+                accept="application/json"
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) onImport(file);
+                  event.target.value = '';
+                }}
+              />
+            </label>
+            {!confirmDelete ? (
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => setConfirmDelete(true)}
+              >
+                Delete all local data
+              </Button>
+            ) : (
+              <>
+                <Button
+                  size="sm"
+                  variant="danger"
+                  onClick={() => {
+                    setConfirmDelete(false);
+                    onDeleteAll();
+                  }}
+                >
+                  Yes, delete everything
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setConfirmDelete(false)}
+                >
+                  Cancel
+                </Button>
+              </>
+            )}
+          </div>
+          <p className="tiny muted-2">
+            Your CV and job descriptions are sent to the model provider only when
+            you generate documents. Use a provider whose API terms do not train
+            on your data.
+          </p>
+        </div>
+      </Card>
+
+      <Card title="About this build">
+        <div className="small muted" style={{ display: 'grid', gap: 6 }}>
+          <div>
+            <strong style={{ color: 'var(--text)' }}>ApplyPilot 0.1.0</strong> ·
+            Manifest V3 · local-first
+          </div>
+          <div>
+            Permissions: five job boards, three model endpoints, storage, tabs,
+            side panel, downloads. Custom endpoints need an explicit grant.
+          </div>
+          <div>
+            The extension never clicks Submit, never solves CAPTCHAs, and never
+            bypasses a platform's rate limits. You are responsible for your
+            accounts and the accuracy of every application.
+          </div>
+        </div>
+      </Card>
+    </div>
+  );
+}
