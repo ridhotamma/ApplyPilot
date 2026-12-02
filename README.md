@@ -4,7 +4,7 @@
 
 ApplyPilot is built for the "10–20 applications a day" problem without becoming a spam bot. It reads the job page, scores the fit against a structured master profile, rewrites only the facts you already have, renders ATS-friendly PDFs, and fills the platform's form. You review and submit.
 
-> **Status:** MVP scaffold (v0.1.0). Builds and loads unpacked. JobStreet selectors were calibrated against a live logged-in page; Glints and Indeed search/detail selectors were checked against live pages. LinkedIn and Kalibrr need a logged-in calibration pass. See [docs/TESTING.md](docs/TESTING.md).
+> **Status:** MVP scaffold (v0.1.0). Builds, loads unpacked, and was runtime-verified in Chrome for Testing (dashboard + side panel render, JobStreet detail extraction, PDF generation and PDF import). LLM generation still needs your key. JobStreet selectors were calibrated against a live logged-in page; Glints and Indeed search/detail selectors were checked against live pages. LinkedIn and Kalibrr need a logged-in calibration pass. See [docs/TESTING.md](docs/TESTING.md).
 
 ---
 

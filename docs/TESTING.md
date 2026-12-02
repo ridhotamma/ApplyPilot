@@ -201,7 +201,31 @@ eval "() => ({ cards: document.querySelectorAll('article[data-automation=\"norma
 tab close <id>
 ```
 
-## 7. Known runtime risks
+## 7. Runtime verification (Chrome for Testing, 158.0.8127.91)
+
+Run with `--load-extension=.output/chrome-mv3` in an isolated profile. Stable Chrome 158 ignored the flag; Chrome for Testing accepted it.
+
+| Check | Result |
+| --- | --- |
+| Extension loads, install handler opens dashboard | Pass |
+| Dashboard renders (6 cards, 16 buttons, storage available) | Pass, no console exceptions |
+| Side panel page renders | Pass, no console exceptions |
+| Real content script `PING` on JobStreet detail | Pass (`platform: jobstreet`) |
+| Real content script `GET_JOB` on JobStreet detail | Pass: title, company, location, salary, 1,212-char description, language `id` |
+| Search scan on a fresh headless profile | Blocked by Cloudflare / Indeed "Request Blocked"; 0 cards. Not a parser failure — the same pages loaded in the user's logged-in Chrome during calibration. |
+| CV PDF generation | Pass: 5,750 bytes, 1 page, selectable text verified with PDF.js |
+| Cover letter PDF generation | Pass: 4,276 bytes, 1 page, selectable text verified |
+| PDF import in dashboard | Pass: `pdfjs-dist` worker extracted the CV and reached `LLM_PARSE_CV`; blocked only by the intentionally absent API key |
+| LLM tailoring with a real key | Not run (requires the user's key) |
+| Live form fill on JobStreet | Not run (avoided uploading files to the user's real account during calibration) |
+
+### What this does and does not prove
+
+Proven: the extension boots, React pages render, content-script messaging works, the JobStreet adapter extracts a real job, the PDF engine produces valid ATS-friendly files, and the PDF import worker runs.
+
+Still needs a human pass with a real key: model output quality, form filling on each platform, and selector drift on logged-in pages.
+
+## 8. Known runtime risks
 
 - **PDF.js worker in an extension page.** `pdfjs-dist` loads its worker from an extension URL. If import fails with a worker/CSP error, check the dashboard console and the `assets/pdf.worker.*.mjs` file in the build.
 - **MV3 service worker lifetime.** LLM calls keep the worker alive while the fetch is in flight. Scans run in the dashboard tab, not the worker, by design.
