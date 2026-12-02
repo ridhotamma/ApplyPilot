@@ -22,7 +22,7 @@ Generic auto-appliers fail because they send the same CV everywhere. AI resume b
 
 - Structured master profile with experience, education, skills, projects, certifications, languages, and application defaults.
 - Responsive MUI dashboard with a left sidebar, an Overview home, shortlist/application summaries, and a mobile drawer.
-- Shape-only ApplyPilot mark (squircle + apply arrow) with matching favicons; small Pixabay illustrations in empty states, served locally.
+- Shape-only ApplyPilot mark (squircle + apply arrow) with matching favicons; small transparent Pixabay illustrations in empty states, served locally.
 - PDF import: extract text in the browser (`pdfjs-dist`), structure it with your model, review every field before saving.
 - Fit score with matched/missing skills and reasons, all computed locally.
 - Saved searches for JobStreet, Glints, LinkedIn, Kalibrr, and Indeed; scan in background tabs; build a scored shortlist.

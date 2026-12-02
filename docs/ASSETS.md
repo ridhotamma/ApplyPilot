@@ -10,7 +10,7 @@ The ApplyPilot mark is an original squircle + apply-arrow shape, maintained as S
 
 ## Illustrations
 
-Downloaded through the Pixabay API using a key read from the local `pesanle` environment at build time. The key is not stored in this repository. The downloaded images are copied into `public/illustrations/`, resized to 720px wide, and converted to WebP; they are not hotlinked.
+Downloaded through the Pixabay API using a key read from the local `pesanle` environment at build time. The key is not stored in this repository. The downloaded images are copied into `public/illustrations/`, cropped to their content, have their flat background removed locally with a color-distance alpha mask, and are saved as transparent WebP; they are not hotlinked.
 
 | File | Pixabay ID | Author | Source |
 | --- | --- | --- | --- |
