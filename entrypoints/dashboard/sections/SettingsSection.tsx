@@ -150,8 +150,8 @@ export function SettingsSection({
   return (
     <div className="stack">
       <Card
-        title="Model provider"
-        subtitle="Bring your own key. It is stored on this device and sent only to the endpoint you choose."
+        title="Model"
+        subtitle="Bring your own key. It stays on this device."
         actions={
           <Button
             size="sm"
@@ -159,7 +159,7 @@ export function SettingsSection({
             onClick={() => void save()}
             disabled={saving}
           >
-            {saving ? 'Saving…' : 'Save settings'}
+            {saving ? 'Saving…' : 'Save'}
           </Button>
         }
       >
@@ -257,6 +257,7 @@ export function SettingsSection({
 
           <div className="row">
             <Button
+              variant="secondary"
               onClick={() => void test()}
               disabled={testing || saving}
             >
@@ -276,8 +277,8 @@ export function SettingsSection({
       </Card>
 
       <Card
-        title="Application defaults"
-        subtitle="These answers fill common screening fields. They are never invented per job."
+        title="Defaults"
+        subtitle="Used to fill common screening fields."
       >
         <div className="stack">
           <div className="grid-3">
@@ -383,22 +384,21 @@ export function SettingsSection({
               onClick={() => void save()}
               disabled={saving}
             >
-              {saving ? 'Saving…' : 'Save settings'}
+              {saving ? 'Saving…' : 'Save'}
             </Button>
-            {dirty && <Badge tone="warn">unsaved changes</Badge>}
+            {dirty && <Badge tone="warn">unsaved</Badge>}
           </div>
         </div>
       </Card>
 
       <Card
-        title="Data and privacy"
-        subtitle="There is no ApplyPilot server. Storage lives in this Chrome profile."
+        title="Data"
+        subtitle="No server. Everything stays in this Chrome profile."
       >
         <div className="stack">
           <p className="small muted">
             Export includes your profile, settings, jobs, CV versions, and
-            application history. The API key is never included. Delete removes
-            everything from local and session storage.
+            history. The API key is never included. Delete removes everything.
           </p>
           <div className="row">
             <Button size="sm" onClick={onExport}>
@@ -455,20 +455,20 @@ export function SettingsSection({
         </div>
       </Card>
 
-      <Card title="About this build">
+      <Card title="About">
         <div className="small muted" style={{ display: 'grid', gap: 6 }}>
           <div>
-            <strong style={{ color: 'var(--text)' }}>ApplyPilot 0.1.0</strong> ·
+            <strong style={{ color: 'var(--ink)' }}>ApplyPilot 0.1.0</strong> ·
             Manifest V3 · local-first
           </div>
           <div>
-            Permissions: five job boards, three model endpoints, storage, tabs,
-            side panel, downloads. Custom endpoints need an explicit grant.
+            Five job boards, three model endpoints, storage, tabs, side panel.
+            Custom endpoints need an explicit grant.
           </div>
           <div>
-            The extension never clicks Submit, never solves CAPTCHAs, and never
-            bypasses a platform's rate limits. You are responsible for your
-            accounts and the accuracy of every application.
+            Never submits, never solves CAPTCHAs, never bypasses rate limits.
+            You are responsible for your accounts and the accuracy of every
+            application.
           </div>
         </div>
       </Card>

@@ -1,3 +1,4 @@
+import '@fontsource-variable/montserrat';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import '../../src/ui/styles.css';

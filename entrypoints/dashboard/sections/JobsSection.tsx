@@ -8,7 +8,6 @@ import {
   EmptyState,
   Field,
   Input,
-  ScoreBar,
   Select,
   Spinner,
 } from '../../../src/ui/components';
@@ -90,7 +89,7 @@ export function JobsSection({
     <div className="stack">
       <Card
         title="Saved searches"
-        subtitle="ApplyPilot opens each search in a background tab, reads the job cards, closes the tab, and scores what it finds."
+        subtitle="Scan results in a background tab. Scoring stays local."
         actions={
           searches.length > 0 ? (
             <Button
@@ -175,12 +174,12 @@ export function JobsSection({
                         {running && <Spinner label={update.message} />}
                         {!running && update.phase === 'done' && update.message}
                         {!running && update.phase === 'error' && (
-                          <span style={{ color: 'var(--bad)' }}>{update.message}</span>
+                          <span style={{ color: 'var(--critical)' }}>{update.message}</span>
                         )}
                       </div>
                     )}
                     {!update && search.lastError && (
-                      <div className="tiny" style={{ color: 'var(--bad)' }}>
+                      <div className="tiny" style={{ color: 'var(--critical)' }}>
                         {search.lastError}
                       </div>
                     )}
@@ -208,15 +207,14 @@ export function JobsSection({
 
         {searches.length === 0 && (
           <p className="small muted mt-3">
-            No saved searches yet. Add one above, then scan to build a scored
-            shortlist without opening every job manually.
+            Add a search URL above, then scan to build a scored shortlist.
           </p>
         )}
       </Card>
 
       <Card
         title={`Shortlist (${visibleJobs.length})`}
-        subtitle="Scores are deterministic and local. Open a job, then click the ApplyPilot toolbar icon to tailor."
+        subtitle="Open a role, then click the ApplyPilot icon to tailor."
         actions={
           <div className="row">
             <Input
@@ -230,7 +228,7 @@ export function JobsSection({
               className="select"
               value={minScore}
               onChange={(event) => setMinScore(event.target.value)}
-              style={{ width: 110 }}
+              style={{ width: 140 }}
             >
               <option value="0">Any score</option>
               <option value="50">50+</option>
@@ -243,7 +241,7 @@ export function JobsSection({
               onChange={(event) =>
                 setPlatform(event.target.value as 'all' | Platform)
               }
-              style={{ width: 130 }}
+              style={{ width: 160 }}
             >
               <option value="all">All platforms</option>
               <option value="jobstreet">JobStreet</option>
@@ -257,8 +255,8 @@ export function JobsSection({
       >
         {visibleJobs.length === 0 ? (
           <EmptyState
-            title="No scored jobs yet"
-            body="Add a saved search and scan it. Or open a job page and click the ApplyPilot icon; the side panel captures it automatically."
+            title="No jobs yet"
+            body="Add a search and scan it, or open a job page and capture it from the side panel."
             action={
               <Button
                 variant="primary"
@@ -270,7 +268,7 @@ export function JobsSection({
             }
           />
         ) : (
-          <div className="dashboard-grid">
+          <div className="jobs-grid">
             {visibleJobs.map((job) => (
               <div className="job-card" key={job.id}>
                 <div className="row-between">
@@ -290,8 +288,6 @@ export function JobsSection({
                       .join(' · ') || 'No location details'}
                   </div>
                 </div>
-
-                <ScoreBar score={job.score ?? 0} />
 
                 {job.snippet && (
                   <p className="tiny muted">{truncate(job.snippet, 150)}</p>
@@ -325,7 +321,7 @@ export function JobsSection({
                       )
                     }
                   >
-                    {job.status === 'shortlisted' ? 'Unshortlist' : 'Shortlist'}
+                    {job.status === 'shortlisted' ? 'Saved' : 'Save'}
                   </Button>
                   <Button
                     size="sm"

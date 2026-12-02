@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
 import {
   Alert,
@@ -8,12 +8,14 @@ import {
   Chip,
   EmptyState,
   Field,
+  IconButton,
   Input,
   ScoreBar,
   Spinner,
   Tabs,
   Textarea,
 } from '../../src/ui/components';
+import { HomeIcon, RefreshIcon } from '../../src/ui/icons';
 import { CvPreview, LetterPreview } from '../../src/ui/previews';
 import {
   KNOWN_ATS,
@@ -35,7 +37,6 @@ import {
   openPdf,
   type PdfResult,
 } from '../../src/lib/pdf';
-import { profileCompleteness } from '../../src/lib/profile';
 import { scoreJob } from '../../src/lib/scoring';
 import {
   countAppliedToday,
@@ -80,10 +81,6 @@ function letterText(letter: CvVersion['coverLetter']): string {
     .join('\n\n');
 }
 
-function splitList(value: string): string[] {
-  return value.split(',').map((item) => item.trim());
-}
-
 function atsLabel(url: string): string | null {
   try {
     const parsed = new URL(url);
@@ -105,7 +102,7 @@ function statusTone(
     case 'offer':
       return 'good';
     case 'ready':
-      return 'accent';
+      return 'neutral';
     case 'external':
       return 'warn';
     case 'failed':
@@ -324,11 +321,6 @@ export function App() {
     browser.storage.onChanged.addListener(listener);
     return () => browser.storage.onChanged.removeListener(listener);
   }, []);
-
-  const completeness = useMemo(
-    () => (profile ? profileCompleteness(profile) : null),
-    [profile],
-  );
 
   const missingCore = Boolean(
     profile && (!profile.fullName.trim() || !profile.email.trim() || profile.experience.length === 0),
@@ -828,7 +820,7 @@ export function App() {
   const tabs = [
     { id: 'cv' as const, label: 'CV' },
     { id: 'letter' as const, label: 'Letter' },
-    { id: 'fill' as const, label: 'Fill', badge: fill ? 1 : undefined },
+    { id: 'fill' as const, label: 'Form', badge: fill ? 1 : undefined },
   ];
 
   const wordCount = cv ? letterText(cv.coverLetter).split(/\s+/).filter(Boolean).length : 0;
@@ -838,73 +830,64 @@ export function App() {
     <div className="app-shell sidepanel-shell">
       <div className="topbar">
         <div className="brand">
-          <div className="brand-mark">AP</div>
-          <div>
-            <div className="brand-name">ApplyPilot</div>
-            <div className="brand-sub">local-first · human-approved</div>
-          </div>
+          <div className="brand-name">ApplyPilot</div>
+          <div className="brand-sub">Job copilot</div>
         </div>
         <div className="top-actions">
-          <Button
-            variant="ghost"
-            size="sm"
+          <IconButton
+            label="Open dashboard"
             onClick={() => void openDashboard()}
-            title="Open dashboard"
           >
-            Dashboard
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
+            <HomeIcon />
+          </IconButton>
+          <IconButton
+            label="Refresh this job"
             onClick={() => setReload((value) => value + 1)}
-            title="Refresh this job"
           >
-            ↻
-          </Button>
+            <RefreshIcon />
+          </IconButton>
         </div>
       </div>
 
       {!ready && (
-        <Card>
+        <div className="row mt-3">
           <Spinner label="Loading your profile…" />
-        </Card>
+        </div>
       )}
 
-      {ready && !hasKey && (
-        <Alert
-          tone="warn"
-          title="No model key yet"
-          action={
-            <Button size="sm" onClick={() => void openDashboard('settings')}>
-              Add key
-            </Button>
-          }
-        >
-          Your profile stays on this device. It is only sent to the model provider
-          you choose.
-        </Alert>
-      )}
-
-      {ready && missingCore && (
-        <Alert
-          tone="warn"
-          title="Profile needs a few facts"
-          action={
-            <Button size="sm" onClick={() => void openDashboard('profile')}>
-              Open profile
-            </Button>
-          }
-        >
-          Add your full name, email, and at least one work experience before
-          tailoring.
-        </Alert>
-      )}
-
-      {ready && completeness && completeness.pct < 100 && !missingCore && (
-        <Alert tone="info" title={`Profile is ${completeness.pct}% complete`}>
-          Missing: {completeness.missing.slice(0, 3).join(', ')}
-          {completeness.missing.length > 3 ? '…' : ''}
-        </Alert>
+      {ready && (!hasKey || missingCore) && (
+        <div className="setup-notice">
+          <div>
+            <strong>Finish setup</strong>
+            <p>
+              {missingCore && !hasKey
+                ? 'Add your profile and a model key.'
+                : missingCore
+                  ? 'Add your name, email, and one role.'
+                  : 'Add a model key to start tailoring.'}
+            </p>
+          </div>
+          <div className="row">
+            {missingCore && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => void openDashboard('profile')}
+              >
+                Profile
+              </Button>
+            )}
+            {!hasKey && (
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => void openDashboard('settings')}
+              >
+                Add key
+              </Button>
+            )}
+          </div>
+        </div>
       )}
 
       {capReached && settings && (
@@ -962,21 +945,21 @@ export function App() {
       )}
 
       {busyLabel && (
-        <Card>
+        <div className="row">
           <Spinner label={busyLabel} />
-        </Card>
+        </div>
       )}
 
       {ready && detecting && !jobForView && (
-        <Card>
-          <Spinner label="Reading this job page…" />
-        </Card>
+        <div className="row">
+          <Spinner label="Reading this page…" />
+        </div>
       )}
 
       {ready && !jobForView && view === 'manual' && (
         <Card
-          title="Capture this job manually"
-          subtitle="Use this when the adapter cannot read the page. The description is required for tailoring."
+          title="Capture a job"
+          subtitle="Paste the description; tailoring needs it."
           actions={
             <Button
               size="sm"
@@ -1006,17 +989,14 @@ export function App() {
                 placeholder="Acme Indonesia"
               />
             </Field>
-            <Field
-              label="Job description"
-              hint="Paste the full description. At least a few sentences."
-            >
+            <Field label="Description">
               <Textarea
                 rows={9}
                 value={manual.description}
                 onChange={(event) =>
                   setManual({ ...manual, description: event.target.value })
                 }
-                placeholder="Responsibilities, requirements, nice-to-haves…"
+                placeholder="Paste the full job description…"
               />
             </Field>
             <Button variant="primary" onClick={() => void captureManual()}>
@@ -1031,7 +1011,7 @@ export function App() {
           {!tabInfo && (
             <EmptyState
               title="Open a job page"
-              body="ApplyPilot reads JobStreet, Glints, LinkedIn, Kalibrr, and Indeed. Keep this panel open while you browse."
+              body="Choose a role on JobStreet, Glints, LinkedIn, Kalibrr, or Indeed. The panel reads it automatically."
               action={
                 <Button variant="primary" onClick={() => void openDashboard()}>
                   Dashboard
@@ -1042,14 +1022,16 @@ export function App() {
 
           {tabInfo && !isSupportedPlatform(tabInfo.url) && (
             <EmptyState
-              title="This page is not a supported job board"
-              body={`${safeHostname(tabInfo.url)} is outside the five v1 adapters. You can still capture the job manually and generate documents.`}
+              title="No job detected"
+              body="Open a role on a supported board, or capture this one manually."
               action={
                 <>
                   <Button variant="primary" onClick={() => setView('manual')}>
                     Capture manually
                   </Button>
-                  <Button onClick={() => void openDashboard()}>Dashboard</Button>
+                  <Button variant="ghost" onClick={() => void openDashboard()}>
+                    Dashboard
+                  </Button>
                 </>
               }
             />
@@ -1057,8 +1039,8 @@ export function App() {
 
           {tabInfo && isSupportedPlatform(tabInfo.url) && (
             <EmptyState
-              title="Waiting for the job page"
-              body="If this stays empty, wait for the page to finish loading, then hit refresh. Or capture the job manually."
+              title="Waiting for this page"
+              body="Reload the page, then try again."
               action={
                 <>
                   <Button onClick={() => setReload((value) => value + 1)}>
@@ -1076,74 +1058,87 @@ export function App() {
 
       {jobForView && profile && settings && (
         <>
-          <Card>
-            <div className="job-summary">
-              <div className="row-between">
-                <Badge tone="accent">
-                  {PLATFORM_LABELS[jobForView.platform]}
+          <section className="job-hero">
+            <div className="row">
+              <Badge tone="neutral">
+                {PLATFORM_LABELS[jobForView.platform]}
+              </Badge>
+              {application && (
+                <Badge tone={statusTone(application.status)}>
+                  {application.status}
                 </Badge>
-                {application && (
-                  <Badge tone={statusTone(application.status)}>
-                    {application.status}
-                  </Badge>
-                )}
-              </div>
-              <div>
-                <div className="job-title">{jobForView.title}</div>
-                <div className="job-company">
-                  {jobForView.company || 'Company not detected'}
-                </div>
-                <div className="job-meta">
-                  {[jobForView.location, jobForView.salary]
-                    .filter(Boolean)
-                    .join(' · ') || 'Location not listed'}
-                </div>
-              </div>
-
-              {score && (
-                <>
-                  <ScoreBar score={score.score} />
-                  <div className="pill-row">
-                    {score.matchedSkills.slice(0, 8).map((skill) => (
-                      <Chip key={skill} tone="match">
-                        {skill}
-                      </Chip>
-                    ))}
-                    {score.missingSkills.slice(0, 6).map((skill) => (
-                      <Chip key={skill} tone="miss">
-                        {skill}
-                      </Chip>
-                    ))}
-                  </div>
-                  <details className="reasons">
-                    <summary>Why this score</summary>
-                    <ul>
-                      {score.reasons.map((reason) => (
-                        <li key={reason}>{reason}</li>
-                      ))}
-                    </ul>
-                  </details>
-                </>
               )}
             </div>
-          </Card>
+            <div>
+              <div className="job-title">{jobForView.title}</div>
+              <div className="job-company">
+                {jobForView.company || 'Company not detected'}
+              </div>
+              <div className="job-meta">
+                {[jobForView.location, jobForView.salary]
+                  .filter(Boolean)
+                  .join(' · ') || 'Location not listed'}
+              </div>
+            </div>
 
-          <div className="row">
-            <Button
-              variant="primary"
-              onClick={() => void tailor()}
-              disabled={Boolean(busy) || detecting || !hasKey}
-            >
-              {cv ? 'Re-tailor documents' : 'Tailor documents'}
-            </Button>
+            {score && (
+              <>
+                <div className="score-row">
+                  <span className="field-label">Fit score</span>
+                  <ScoreBar score={score.score} />
+                </div>
+                <div className="pill-row">
+                  {score.matchedSkills.slice(0, 6).map((skill) => (
+                    <Chip key={skill} tone="match">
+                      {skill}
+                    </Chip>
+                  ))}
+                  {score.missingSkills.slice(0, 4).map((skill) => (
+                    <Chip key={skill} tone="miss">
+                      {skill}
+                    </Chip>
+                  ))}
+                </div>
+                <details className="reasons">
+                  <summary>Why this score</summary>
+                  <ul>
+                    {score.reasons.map((reason) => (
+                      <li key={reason}>{reason}</li>
+                    ))}
+                  </ul>
+                </details>
+              </>
+            )}
+          </section>
+
+          <div className="sp-actions">
+            {!cv && (
+              <Button
+                variant="primary"
+                onClick={() => void tailor()}
+                disabled={Boolean(busy) || detecting || !hasKey}
+              >
+                Tailor documents
+              </Button>
+            )}
             {cv && (
               <Button
+                variant="buy"
                 onClick={() => void startApply()}
                 disabled={Boolean(busy) || detecting || capReached}
               >
                 {application?.status === 'applied'
                   ? 'Fill again'
-                  : 'Open & fill form'}
+                  : 'Fill application'}
+              </Button>
+            )}
+            {cv && (
+              <Button
+                variant="ghost"
+                onClick={() => void tailor()}
+                disabled={Boolean(busy) || detecting || !hasKey}
+              >
+                Re-tailor
               </Button>
             )}
             {cv && (
@@ -1156,9 +1151,10 @@ export function App() {
               </Button>
             )}
           </div>
-          <p className="tiny muted">
-            ApplyPilot fills fields and attaches documents. It never clicks
-            Submit.
+          <p className="sp-actions-note">
+            {cv
+              ? 'Fills the form and attaches your CV. Never submits.'
+              : 'Uses only the facts in your profile.'}
           </p>
 
           {external && (
@@ -1194,8 +1190,8 @@ export function App() {
 
               {view === 'cv' && (
                 <Card
-                  title="Tailored CV"
-                  subtitle={`${cv.language.toUpperCase()} · updated ${formatDate(cv.updatedAt)}`}
+                  title="CV draft"
+                  subtitle={cv.language === 'id' ? 'Bahasa Indonesia' : 'English'}
                   actions={
                     <>
                       <Button
@@ -1242,6 +1238,7 @@ export function App() {
                       <Field label="Summary">
                         <Textarea
                           rows={5}
+                          className="auto-grow"
                           value={cv.summary}
                           onChange={(event) =>
                             patchCv({ summary: event.target.value })
@@ -1251,16 +1248,14 @@ export function App() {
 
                       <div className="review-section">
                         <h4>Skills</h4>
-                        <Input
-                          value={cv.skills.join(', ')}
-                          onChange={(event) =>
-                            patchCv({ skills: splitList(event.target.value) })
-                          }
-                        />
+                        <div className="pill-row">
+                          {cv.skills.map((skill) => (
+                            <Chip key={skill}>{skill}</Chip>
+                          ))}
+                        </div>
                         {cv.gaps.length > 0 && (
                           <p className="tiny muted mt-2">
-                            Gaps from the JD (not in your profile):{' '}
-                            {cv.gaps.join(', ')}
+                            Gaps from the JD: {cv.gaps.join(', ')}
                           </p>
                         )}
                       </div>
@@ -1279,6 +1274,7 @@ export function App() {
                               {tailored.bullets.map((bullet, index) => (
                                 <div className="bullet-edit" key={index}>
                                   <Textarea
+                                    className="auto-grow"
                                     value={bullet}
                                     onChange={(event) =>
                                       updateBullet(
@@ -1319,7 +1315,7 @@ export function App() {
               {view === 'letter' && (
                 <Card
                   title="Cover letter"
-                  subtitle={`${cv.language.toUpperCase()} · ${wordCount} words`}
+                  subtitle={`${wordCount} words`}
                   actions={
                     <>
                       <Button
@@ -1369,6 +1365,7 @@ export function App() {
                         <Field label={`Paragraph ${index + 1}`} key={index}>
                           <Textarea
                             rows={4}
+                            className="auto-grow"
                             value={paragraph}
                             onChange={(event) =>
                               patchCv({
@@ -1389,6 +1386,7 @@ export function App() {
                       <Field label="Closing">
                         <Textarea
                           rows={3}
+                          className="auto-grow"
                           value={cv.coverLetter.closing}
                           onChange={(event) =>
                             patchCv({
@@ -1421,8 +1419,8 @@ export function App() {
 
               {view === 'fill' && (
                 <Card
-                  title="Application form"
-                  subtitle="Nothing is submitted by ApplyPilot. You click the final Submit."
+                  title="Form"
+                  subtitle="Review fields and uploads, then submit on the page."
                 >
                   {external && (
                     <Alert
@@ -1448,8 +1446,8 @@ export function App() {
 
                   {!fill && !external && (
                     <EmptyState
-                      title="Fill the form on the page"
-                      body="If you already clicked Apply yourself, use this to fill the current step. ApplyPilot will not press Submit."
+                      title="Nothing filled yet"
+                      body="If you already clicked Apply yourself, fill the current step here. ApplyPilot will not press Submit."
                       action={
                         <Button
                           variant="primary"
@@ -1470,7 +1468,7 @@ export function App() {
                           {fill.filled.length === 1 ? '' : 's'} filled
                         </Badge>
                         {fill.files.length > 0 && (
-                          <Badge tone="accent">{fill.files.length} file attached</Badge>
+                          <Badge tone="good">{fill.files.length} file attached</Badge>
                         )}
                       </div>
 
@@ -1563,24 +1561,6 @@ export function App() {
                 </Card>
               )}
             </>
-          )}
-
-          {!cv && (
-            <Card>
-              <EmptyState
-                title="No tailored CV yet"
-                body="Tailoring reads the job description and rewrites only the facts already in your profile. It never invents experience."
-                action={
-                  <Button
-                    variant="primary"
-                    onClick={() => void tailor()}
-                    disabled={Boolean(busy) || detecting || !hasKey}
-                  >
-                    Tailor documents
-                  </Button>
-                }
-              />
-            </Card>
           )}
         </>
       )}

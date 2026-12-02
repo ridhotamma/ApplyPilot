@@ -23,26 +23,6 @@ const STATUS_OPTIONS: { value: ApplicationStatus; label: string }[] = [
   { value: 'skipped', label: 'Skipped' },
 ];
 
-function statusTone(
-  status: ApplicationStatus,
-): 'neutral' | 'accent' | 'good' | 'warn' | 'bad' {
-  switch (status) {
-    case 'applied':
-    case 'interview':
-    case 'offer':
-      return 'good';
-    case 'ready':
-      return 'accent';
-    case 'external':
-      return 'warn';
-    case 'failed':
-    case 'rejected':
-      return 'bad';
-    default:
-      return 'neutral';
-  }
-}
-
 function NoteCell({
   value,
   onCommit,
@@ -117,7 +97,7 @@ export function ApplicationsSection({
       <div className="dashboard-grid">
         <div className="card kpi">
           <span className="kpi-value">{counts.total}</span>
-          <span className="kpi-label">Applications tracked</span>
+          <span className="kpi-label">Tracked</span>
         </div>
         <div className="card kpi">
           <span className="kpi-value">{counts.applied}</span>
@@ -134,8 +114,8 @@ export function ApplicationsSection({
       </div>
 
       <Card
-        title="Application history"
-        subtitle="Everything stays local. Update the status as replies arrive."
+        title="History"
+        subtitle="Update status as replies arrive."
         actions={
           <div className="row">
             <Input
@@ -160,7 +140,7 @@ export function ApplicationsSection({
               ))}
             </Select>
             <Button size="sm" onClick={onExport}>
-              Export JSON
+              Export
             </Button>
           </div>
         }
@@ -168,10 +148,10 @@ export function ApplicationsSection({
         {visible.length === 0 ? (
           <EmptyState
             title="No applications yet"
-            body="Tailor a job from the side panel and fill its form. Every attempt lands here with its status and documents."
+            body="Tailor a job from the side panel, fill its form, then record it here."
             action={
               <label className="btn btn-default btn-sm">
-                Import JSON
+                Import
                 <input
                   type="file"
                   accept="application/json"
@@ -190,11 +170,11 @@ export function ApplicationsSection({
             <table className="table">
               <thead>
                 <tr>
-                  <th>Job</th>
+                  <th>Role</th>
                   <th>Platform</th>
                   <th>Status</th>
                   <th>Updated</th>
-                  <th>Score</th>
+                  <th>Fit</th>
                   <th>Notes</th>
                   <th />
                 </tr>
@@ -238,11 +218,6 @@ export function ApplicationsSection({
                           </option>
                         ))}
                       </Select>
-                      <div className="mt-2">
-                        <Badge tone={statusTone(application.status)}>
-                          {application.status}
-                        </Badge>
-                      </div>
                     </td>
                     <td className="small muted">
                       {formatDate(

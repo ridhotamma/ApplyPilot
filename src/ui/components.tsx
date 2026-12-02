@@ -6,7 +6,13 @@ import type {
   TextareaHTMLAttributes,
 } from 'react';
 
-type ButtonVariant = 'primary' | 'default' | 'ghost' | 'danger';
+type ButtonVariant =
+  | 'primary'
+  | 'buy'
+  | 'secondary'
+  | 'default'
+  | 'ghost'
+  | 'danger';
 type ButtonSize = 'sm' | 'md';
 
 export function Button({
@@ -25,6 +31,26 @@ export function Button({
       className={`btn btn-${variant} btn-${size} ${className}`.trim()}
       {...props}
     />
+  );
+}
+
+export function IconButton({
+  label,
+  className = '',
+  children,
+  type = 'button',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
+  return (
+    <button
+      type={type}
+      className={`icon-btn ${className}`.trim()}
+      aria-label={label}
+      title={label}
+      {...props}
+    >
+      {children}
+    </button>
   );
 }
 

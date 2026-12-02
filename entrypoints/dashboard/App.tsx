@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { browser } from 'wxt/browser';
-import { Alert, Badge, Button, Spinner } from '../../src/ui/components';
+import { Alert, Button, Spinner } from '../../src/ui/components';
 import { ApplicationsSection } from './sections/ApplicationsSection';
 import { JobsSection } from './sections/JobsSection';
 import { ProfileSection } from './sections/ProfileSection';
@@ -51,6 +51,25 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'applications', label: 'Applications' },
   { id: 'settings', label: 'Settings' },
 ];
+
+const TAB_META: Record<Tab, { title: string; subtitle: string }> = {
+  profile: {
+    title: 'Profile',
+    subtitle: 'The facts every tailored CV and cover letter is built from.',
+  },
+  jobs: {
+    title: 'Jobs',
+    subtitle: 'Scan saved searches, then open the roles worth tailoring.',
+  },
+  applications: {
+    title: 'Applications',
+    subtitle: 'Everything you have sent, with status and notes.',
+  },
+  settings: {
+    title: 'Settings',
+    subtitle: 'Model, defaults, and local data.',
+  },
+};
 
 interface Banner {
   tone: 'info' | 'success' | 'warn' | 'error';
@@ -380,63 +399,58 @@ export function App() {
 
   if (loading) {
     return (
-      <div className="app-shell dashboard-shell">
-        <div className="topbar">
-          <div className="brand">
-            <div className="brand-mark">AP</div>
-            <div>
+      <div className="app-shell">
+        <header className="topbar">
+          <div className="topbar-inner">
+            <div className="brand">
               <div className="brand-name">ApplyPilot</div>
-              <div className="brand-sub">local-first · human-approved</div>
+              <div className="brand-sub">Local-first job applications</div>
             </div>
           </div>
-        </div>
-        <div className="card" style={{ padding: 24 }}>
-          <Spinner label="Loading local data…" />
+        </header>
+        <div className="dashboard-shell">
+          <div className="page-head">
+            <h1>Loading</h1>
+          </div>
+          <Spinner label="Reading local data…" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className="app-shell dashboard-shell">
-      <div className="topbar">
-        <div className="brand">
-          <div className="brand-mark">AP</div>
-          <div>
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="topbar-inner">
+          <div className="brand">
             <div className="brand-name">ApplyPilot</div>
-            <div className="brand-sub">local-first · human-approved</div>
+            <div className="brand-sub">Local-first job applications</div>
           </div>
-        </div>
-        <div className="row">
-          <Badge tone="neutral">{appliedToday} today</Badge>
-          <Badge tone="accent">no backend</Badge>
-        </div>
-      </div>
 
-      <header className="dashboard-header">
-        <div>
-          <h1 className="dashboard-title">Application command center</h1>
-          <p className="dashboard-sub">
-            Build the master profile once. Tailor it per job in the side panel.
-            Nothing is submitted without you.
-          </p>
+          <nav className="dashboard-nav" aria-label="Dashboard sections">
+            {TABS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`tab ${tab === item.id ? 'tab-active' : ''}`}
+                onClick={() => changeTab(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="top-meta">{appliedToday} today</div>
         </div>
-        <nav className="dashboard-nav" aria-label="Dashboard sections">
-          {TABS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`tab ${tab === item.id ? 'tab-active' : ''}`}
-              onClick={() => changeTab(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
-        </nav>
       </header>
 
-      {banner && (
-        <div className="mt-3">
+      <div className="dashboard-shell">
+        <div className="page-head">
+          <h1>{TAB_META[tab].title}</h1>
+          <p>{TAB_META[tab].subtitle}</p>
+        </div>
+
+        {banner && (
           <Alert
             tone={banner.tone}
             title={banner.title}
@@ -452,22 +466,26 @@ export function App() {
           >
             {banner.text}
           </Alert>
-        </div>
-      )}
+        )}
 
-      {(!profile?.fullName || (!keyStatus.hasLocal && !keyStatus.hasSession)) && (
-        <div className="mt-3">
-          <Alert tone="info" title="Finish setup">
+        {(!profile?.fullName ||
+          (!keyStatus.hasLocal && !keyStatus.hasSession)) && (
+          <div className="setup-notice mt-3">
+            <div>
+              <strong>Finish setup</strong>
+              <p>
+                {!profile?.fullName && !keyStatus.hasLocal && !keyStatus.hasSession
+                  ? 'Add your profile and a model key to start.'
+                  : !profile?.fullName
+                    ? 'Add your profile to start tailoring.'
+                    : 'Add a model key to start tailoring.'}
+              </p>
+            </div>
             <div className="row">
-              <span>
-                {!profile?.fullName && 'Add your profile details.'}{' '}
-                {!keyStatus.hasLocal &&
-                  !keyStatus.hasSession &&
-                  'Add a model key.'}
-              </span>
               {!profile?.fullName && (
                 <Button
                   size="sm"
+                  variant="secondary"
                   onClick={() => changeTab('profile')}
                 >
                   Profile
@@ -476,17 +494,17 @@ export function App() {
               {!keyStatus.hasLocal && !keyStatus.hasSession && (
                 <Button
                   size="sm"
+                  variant="primary"
                   onClick={() => changeTab('settings')}
                 >
-                  Settings
+                  Add model key
                 </Button>
               )}
             </div>
-          </Alert>
-        </div>
-      )}
+          </div>
+        )}
 
-      <main className="mt-4">
+        <main className="mt-4">
         {tab === 'profile' && profileDraft && (
           <ProfileSection
             draft={profileDraft}
@@ -543,12 +561,12 @@ export function App() {
         )}
       </main>
 
-      <footer className="mt-4">
+      <footer>
         <p className="tiny muted-2">
-          ApplyPilot runs locally in Chrome. No telemetry, no server, no
-          auto-submit. Review every generated claim before sending.
+          Local-only. Nothing is submitted without you.
         </p>
       </footer>
+      </div>
     </div>
   );
 }

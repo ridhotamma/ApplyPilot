@@ -4,7 +4,6 @@ import {
   Card,
   Field,
   Input,
-  ScoreBar,
   Spinner,
   Textarea,
 } from '../../../src/ui/components';
@@ -93,11 +92,12 @@ export function ProfileSection({
   return (
     <div className="stack">
       <Card
-        title="Import an existing CV"
-        subtitle="Upload a PDF, then review the parsed facts. Nothing is saved until you click Save profile."
+        title="Import CV"
+        subtitle="PDF, parsed locally and structured by your model."
         actions={
           <Button
             size="sm"
+            variant="ghost"
             onClick={() => fileInput.current?.click()}
             disabled={importing}
           >
@@ -118,8 +118,7 @@ export function ProfileSection({
         />
         <div className="split">
           <p className="small muted">
-            PDF text is extracted in your browser, then sent once to your model to
-            structure it. Scanned image PDFs will not work — paste the text instead.
+            Text is extracted in your browser. Review every field before saving.
           </p>
           {importing && <Spinner label="Reading PDF…" />}
         </div>
@@ -136,8 +135,8 @@ export function ProfileSection({
       </Card>
 
       <Card
-        title="Master profile"
-        subtitle="This is the only source of truth for generated CVs and letters."
+        title="Profile details"
+        subtitle="Only facts from this page can appear in a tailored document."
         actions={
           <Button
             size="sm"
@@ -145,7 +144,7 @@ export function ProfileSection({
             onClick={onSave}
             disabled={saving || importing}
           >
-            {saving ? 'Saving…' : 'Save profile'}
+            {saving ? 'Saving…' : 'Save'}
           </Button>
         }
       >
@@ -155,7 +154,12 @@ export function ProfileSection({
               <span className="field-label">Profile completeness</span>
               <span className="small strong">{completeness.pct}%</span>
             </div>
-            <ScoreBar score={completeness.pct} />
+            <div className="progress">
+              <div
+                className="progress-fill"
+                style={{ width: `${completeness.pct}%` }}
+              />
+            </div>
             {completeness.missing.length > 0 && (
               <p className="tiny muted mt-2">
                 Missing: {completeness.missing.join(' · ')}
@@ -233,7 +237,7 @@ export function ProfileSection({
 
           <Field
             label="Professional summary"
-            hint="3–5 sentences. The model rephrases this per job but cannot add facts."
+            hint="3–5 sentences. Rephrased per job, never invented."
           >
             <Textarea
               rows={5}
@@ -245,7 +249,7 @@ export function ProfileSection({
 
           <Field
             label="Skills"
-            hint="Comma separated. Skills not listed here are never added to a generated CV."
+            hint="Comma separated. Never added to a CV unless listed here."
           >
             <Textarea
               rows={3}
@@ -263,7 +267,7 @@ export function ProfileSection({
               onClick={onSave}
               disabled={saving || importing}
             >
-              {saving ? 'Saving…' : 'Save profile'}
+              {saving ? 'Saving…' : 'Save'}
             </Button>
             <span className="small muted">
               {dirty ? 'Unsaved changes' : 'Saved locally'}
@@ -274,7 +278,7 @@ export function ProfileSection({
 
       <Card
         title="Experience"
-        subtitle="Bullets are the raw material. Tailoring may rephrase them but never invent new ones."
+        subtitle="The raw material. Tailoring may rephrase, never invent."
         actions={
           <Button
             size="sm"
@@ -758,7 +762,7 @@ export function ProfileSection({
 
       <div className="row">
         <Button variant="primary" onClick={onSave} disabled={saving || importing}>
-          {saving ? 'Saving…' : 'Save profile'}
+          {saving ? 'Saving…' : 'Save'}
         </Button>
         <span className="small muted">
           {dirty ? 'Unsaved changes' : 'All changes saved locally'}

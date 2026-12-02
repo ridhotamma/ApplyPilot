@@ -82,7 +82,8 @@ A typical tailored application is ~4k–8k input tokens plus ~1.5k output tokens
 | PDF | jsPDF (CV and cover letter) |
 | PDF import | pdfjs-dist (text-based PDFs only) |
 | Scoring | Deterministic keyword taxonomy + title/seniority/location/freshness |
-| Styling | Hand-written CSS, dark theme, no UI framework |
+| UI | Meta commerce design language adapted: white canvas, Montserrat as the Optimistic VF fallback, pill controls, black marketing CTAs, cobalt reserved for the fill flow |
+| Styling | Hand-written CSS, light theme, no UI framework |
 
 No server. No database. No analytics.
 
