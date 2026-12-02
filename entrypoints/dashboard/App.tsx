@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { browser } from 'wxt/browser';
+import AppBar from '@mui/material/AppBar';
+import Box from '@mui/material/Box';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Toolbar from '@mui/material/Toolbar';
+import Typography from '@mui/material/Typography';
 import { Alert, Button, Spinner, Tabs } from '../../src/ui/components';
 import { ApplicationsSection } from './sections/ApplicationsSection';
 import { JobsSection } from './sections/JobsSection';
@@ -399,33 +405,60 @@ export function App() {
 
   if (loading) {
     return (
-      <div className="app-shell">
-        <header className="topbar">
-          <div className="topbar-inner">
-            <div className="brand">
-              <div className="brand-name">ApplyPilot</div>
-              <div className="brand-sub">Local-first job applications</div>
-            </div>
-          </div>
-        </header>
-        <div className="dashboard-shell">
-          <div className="page-head">
-            <h1>Loading</h1>
-          </div>
-          <Spinner label="Reading local data…" />
-        </div>
-      </div>
+      <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
+        <Spinner label="Reading local data…" />
+      </Box>
     );
   }
 
+  const setupNeeded =
+    !profile?.fullName ||
+    (!keyStatus.hasLocal && !keyStatus.hasSession);
+
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="brand">
-            <div className="brand-name">ApplyPilot</div>
-            <div className="brand-sub">Local-first job applications</div>
-          </div>
+    <Box className="app-shell">
+      <AppBar
+        position="sticky"
+        color="inherit"
+        elevation={0}
+        sx={{
+          borderBottom: 1,
+          borderColor: 'divider',
+          bgcolor: 'rgba(255, 255, 255, 0.94)',
+          backdropFilter: 'blur(12px)',
+        }}
+      >
+        <Toolbar
+          sx={{
+            maxWidth: 1280,
+            width: '100%',
+            mx: 'auto',
+            px: { xs: 2.5, md: 5 },
+            minHeight: { xs: 'auto', sm: 64 },
+            flexWrap: { xs: 'wrap', md: 'nowrap' },
+            gap: { xs: 1, md: 3 },
+            py: { xs: 1, md: 0 },
+          }}
+        >
+          <Box sx={{ mr: 'auto' }}>
+            <Typography
+              sx={{
+                fontSize: 18,
+                fontWeight: 700,
+                lineHeight: 1.2,
+                letterSpacing: '-0.02em',
+              }}
+            >
+              ApplyPilot
+            </Typography>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ display: 'block' }}
+            >
+              Local-first job applications
+            </Typography>
+          </Box>
 
           <Tabs
             tabs={TABS}
@@ -434,71 +467,111 @@ export function App() {
             className="dashboard-nav"
           />
 
-          <div className="top-meta">{appliedToday} today</div>
-        </div>
-      </header>
-
-      <div className="dashboard-shell">
-        <div className="page-head">
-          <h1>{TAB_META[tab].title}</h1>
-          <p>{TAB_META[tab].subtitle}</p>
-        </div>
-
-        {banner && (
-          <Alert
-            tone={banner.tone}
-            title={banner.title}
-            action={
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setBanner(null)}
-              >
-                Dismiss
-              </Button>
-            }
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ whiteSpace: 'nowrap' }}
           >
-            {banner.text}
-          </Alert>
-        )}
+            {appliedToday} today
+          </Typography>
+        </Toolbar>
+      </AppBar>
 
-        {(!profile?.fullName ||
-          (!keyStatus.hasLocal && !keyStatus.hasSession)) && (
-          <div className="setup-notice mt-3">
-            <div>
-              <strong>Finish setup</strong>
-              <p>
-                {!profile?.fullName && !keyStatus.hasLocal && !keyStatus.hasSession
-                  ? 'Add your profile and a model key to start.'
-                  : !profile?.fullName
-                    ? 'Add your profile to start tailoring.'
-                    : 'Add a model key to start tailoring.'}
-              </p>
-            </div>
-            <div className="row">
-              {!profile?.fullName && (
+      <Box
+        sx={{
+          maxWidth: 1280,
+          mx: 'auto',
+          px: { xs: 2.5, md: 5 },
+          pb: 10,
+        }}
+      >
+        <Box sx={{ pt: { xs: 4, md: 7 }, pb: { xs: 2.5, md: 3.5 } }}>
+          <Typography
+            variant="h1"
+            sx={{ fontSize: { xs: 30, md: 36 } }}
+          >
+            {TAB_META[tab].title}
+          </Typography>
+          <Typography
+            variant="body1"
+            color="text.secondary"
+            sx={{ mt: 1, maxWidth: 560 }}
+          >
+            {TAB_META[tab].subtitle}
+          </Typography>
+        </Box>
+
+        <Stack spacing={2}>
+          {banner && (
+            <Alert
+              tone={banner.tone}
+              title={banner.title}
+              action={
                 <Button
                   size="sm"
-                  variant="secondary"
-                  onClick={() => changeTab('profile')}
+                  variant="ghost"
+                  onClick={() => setBanner(null)}
                 >
-                  Profile
+                  Dismiss
                 </Button>
-              )}
-              {!keyStatus.hasLocal && !keyStatus.hasSession && (
-                <Button
-                  size="sm"
-                  variant="primary"
-                  onClick={() => changeTab('settings')}
-                >
-                  Add model key
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
+              }
+            >
+              {banner.text}
+            </Alert>
+          )}
 
-        <main className="mt-4">
+          {setupNeeded && (
+            <Paper
+              variant="outlined"
+              sx={{
+                p: 2,
+                display: 'flex',
+                flexDirection: { xs: 'column', sm: 'row' },
+                alignItems: { xs: 'flex-start', sm: 'center' },
+                justifyContent: 'space-between',
+                gap: 2,
+                bgcolor: 'grey.50',
+              }}
+            >
+              <Box>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  Finish setup
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {!profile?.fullName &&
+                  !keyStatus.hasLocal &&
+                  !keyStatus.hasSession
+                    ? 'Add your profile and a model key to start.'
+                    : !profile?.fullName
+                      ? 'Add your profile to start tailoring.'
+                      : 'Add a model key to start tailoring.'}
+                </Typography>
+              </Box>
+              <Stack direction="row" spacing={1}>
+                {!profile?.fullName && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => changeTab('profile')}
+                  >
+                    Profile
+                  </Button>
+                )}
+                {!keyStatus.hasLocal && !keyStatus.hasSession && (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() => changeTab('settings')}
+                  >
+                    Add model key
+                  </Button>
+                )}
+              </Stack>
+            </Paper>
+          )}
+        </Stack>
+
+        <Box component="main" sx={{ mt: 3 }}>
         {tab === 'profile' && profileDraft && (
           <ProfileSection
             draft={profileDraft}
@@ -553,14 +626,17 @@ export function App() {
             onDeleteAll={() => void deleteAll()}
           />
         )}
-      </main>
+        </Box>
 
-      <footer>
-        <p className="tiny muted-2">
-          Local-only. Nothing is submitted without you.
-        </p>
-      </footer>
-      </div>
-    </div>
+        <Box
+          component="footer"
+          sx={{ mt: 7, pt: 3, borderTop: 1, borderColor: 'divider' }}
+        >
+          <Typography variant="caption" color="text.secondary">
+            Local-only. Nothing is submitted without you.
+          </Typography>
+        </Box>
+      </Box>
+    </Box>
   );
 }

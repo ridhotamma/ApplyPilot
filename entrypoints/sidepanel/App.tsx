@@ -1,11 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
+import AppBar from '@mui/material/AppBar';
+import Box from '@mui/material/Box';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import Toolbar from '@mui/material/Toolbar';
+import Typography from '@mui/material/Typography';
 import {
   Alert,
   Badge,
   Button,
   Card,
   Chip,
+  Disclosure,
   EmptyState,
   Field,
   IconButton,
@@ -15,7 +22,18 @@ import {
   Tabs,
   Textarea,
 } from '../../src/ui/components';
-import { HomeIcon, RefreshIcon } from '../../src/ui/icons';
+import {
+  AutoAwesomeIcon,
+  CheckIcon,
+  ContentCopyIcon,
+  DownloadIcon,
+  EditIcon,
+  HomeIcon,
+  OpenInNewIcon,
+  RefreshIcon,
+  SendIcon,
+  VisibilityIcon,
+} from '../../src/ui/icons';
 import { CvPreview, LetterPreview } from '../../src/ui/previews';
 import { ConfirmDialog } from '../../src/ui/ConfirmDialog';
 import {
@@ -824,12 +842,34 @@ export function App() {
 
   return (
     <div className="app-shell sidepanel-shell">
-      <div className="topbar">
-        <div className="brand">
-          <div className="brand-name">ApplyPilot</div>
-          <div className="brand-sub">Job copilot</div>
-        </div>
-        <div className="top-actions">
+      <AppBar
+        position="sticky"
+        color="inherit"
+        elevation={0}
+        sx={{
+          mx: -2,
+          mb: 2,
+          borderBottom: 1,
+          borderColor: 'divider',
+          bgcolor: 'rgba(255, 255, 255, 0.94)',
+          backdropFilter: 'blur(12px)',
+        }}
+      >
+        <Toolbar variant="dense" sx={{ minHeight: 56, px: 2, gap: 1 }}>
+          <Box sx={{ mr: 'auto' }}>
+            <Typography
+              sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}
+            >
+              ApplyPilot
+            </Typography>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{ display: 'block', fontSize: 10 }}
+            >
+              Job copilot
+            </Typography>
+          </Box>
           <IconButton
             label="Open dashboard"
             onClick={() => void openDashboard()}
@@ -842,8 +882,8 @@ export function App() {
           >
             <RefreshIcon />
           </IconButton>
-        </div>
-      </div>
+        </Toolbar>
+      </AppBar>
 
       {!ready && (
         <div className="row mt-3">
@@ -852,18 +892,30 @@ export function App() {
       )}
 
       {ready && (!hasKey || missingCore) && (
-        <div className="setup-notice">
-          <div>
-            <strong>Finish setup</strong>
-            <p>
+        <Paper
+          variant="outlined"
+          sx={{
+            p: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            gap: 1.5,
+            bgcolor: 'grey.50',
+          }}
+        >
+          <Box>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+              Finish setup
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
               {missingCore && !hasKey
                 ? 'Add your profile and a model key.'
                 : missingCore
                   ? 'Add your name, email, and one role.'
                   : 'Add a model key to start tailoring.'}
-            </p>
-          </div>
-          <div className="row">
+            </Typography>
+          </Box>
+          <Stack direction="row" spacing={1}>
             {missingCore && (
               <Button
                 size="sm"
@@ -882,8 +934,8 @@ export function App() {
                 Add key
               </Button>
             )}
-          </div>
-        </div>
+          </Stack>
+        </Paper>
       )}
 
       {capReached && settings && (
@@ -1054,8 +1106,18 @@ export function App() {
 
       {jobForView && profile && settings && (
         <>
-          <section className="job-hero">
-            <div className="row">
+          <Box
+            component="section"
+            sx={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 1.25,
+              pb: 2.5,
+              borderBottom: 1,
+              borderColor: 'divider',
+            }}
+          >
+            <Stack direction="row" spacing={1}>
               <Badge tone="neutral">
                 {PLATFORM_LABELS[jobForView.platform]}
               </Badge>
@@ -1064,26 +1126,60 @@ export function App() {
                   {application.status}
                 </Badge>
               )}
-            </div>
-            <div>
-              <div className="job-title">{jobForView.title}</div>
-              <div className="job-company">
+            </Stack>
+
+            <Box>
+              <Typography
+                variant="h2"
+                sx={{ fontSize: 24, fontWeight: 500, lineHeight: 1.25 }}
+              >
+                {jobForView.title}
+              </Typography>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 700, mt: 0.25 }}
+              >
                 {jobForView.company || 'Company not detected'}
-              </div>
-              <div className="job-meta">
+              </Typography>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: 'block', mt: 0.5 }}
+              >
                 {[jobForView.location, jobForView.salary]
                   .filter(Boolean)
                   .join(' · ') || 'Location not listed'}
-              </div>
-            </div>
+              </Typography>
+            </Box>
 
             {score && (
               <>
-                <div className="score-row">
-                  <span className="field-label">Fit score</span>
-                  <ScoreBar score={score.score} />
-                </div>
-                <div className="pill-row">
+                <Stack
+                  direction="row"
+                  spacing={1.5}
+                  sx={{ alignItems: 'center' }}
+                >
+                  <Typography
+                    variant="caption"
+                    sx={{
+                      fontWeight: 700,
+                      color: 'text.secondary',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    Fit score
+                  </Typography>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <ScoreBar score={score.score} />
+                  </Box>
+                </Stack>
+
+                <Stack
+                  direction="row"
+                  spacing={0.75}
+                  useFlexGap
+                  sx={{ flexWrap: 'wrap' }}
+                >
                   {score.matchedSkills.slice(0, 6).map((skill) => (
                     <Chip key={skill} tone="match">
                       {skill}
@@ -1094,23 +1190,31 @@ export function App() {
                       {skill}
                     </Chip>
                   ))}
-                </div>
-                <details className="reasons">
-                  <summary>Why this score</summary>
-                  <ul>
+                </Stack>
+
+                <Disclosure title="Why this score">
+                  <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                     {score.reasons.map((reason) => (
-                      <li key={reason}>{reason}</li>
+                      <Typography
+                        key={reason}
+                        component="li"
+                        variant="caption"
+                        color="text.secondary"
+                      >
+                        {reason}
+                      </Typography>
                     ))}
-                  </ul>
-                </details>
+                  </Box>
+                </Disclosure>
               </>
             )}
-          </section>
+          </Box>
 
           <div className="sp-actions">
             {!cv && (
               <Button
                 variant="primary"
+                startIcon={<AutoAwesomeIcon />}
                 onClick={() => void tailor()}
                 disabled={Boolean(busy) || detecting || !hasKey}
               >
@@ -1120,6 +1224,7 @@ export function App() {
             {cv && (
               <Button
                 variant="buy"
+                startIcon={<SendIcon />}
                 onClick={() => void startApply()}
                 disabled={Boolean(busy) || detecting || capReached}
               >
@@ -1140,6 +1245,7 @@ export function App() {
             {cv && (
               <Button
                 variant="ghost"
+                startIcon={<DownloadIcon />}
                 onClick={() => void downloadDocument('cv')}
                 disabled={Boolean(busy)}
               >
@@ -1147,11 +1253,15 @@ export function App() {
               </Button>
             )}
           </div>
-          <p className="sp-actions-note">
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: 'block', mt: -1, mb: 1.5 }}
+          >
             {cv
               ? 'Fills the form and attaches your CV. Never submits.'
               : 'Uses only the facts in your profile.'}
-          </p>
+          </Typography>
 
           {external && (
             <Alert
@@ -1160,6 +1270,7 @@ export function App() {
               action={
                 <Button
                   size="sm"
+                  startIcon={<OpenInNewIcon />}
                   onClick={() => {
                     if (external.url) void browser.tabs.create({ url: external.url });
                   }}
@@ -1190,30 +1301,38 @@ export function App() {
                   subtitle={cv.language === 'id' ? 'Bahasa Indonesia' : 'English'}
                   actions={
                     <>
-                      <Button
-                        size="sm"
-                        variant="ghost"
+                      <IconButton
+                        label={previewMode ? 'Edit' : 'Preview'}
                         onClick={() => setPreviewMode((value) => !value)}
                       >
-                        {previewMode ? 'Edit' : 'Preview'}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
+                        {previewMode ? (
+                          <EditIcon fontSize="small" />
+                        ) : (
+                          <VisibilityIcon fontSize="small" />
+                        )}
+                      </IconButton>
+                      <IconButton
+                        label="Open PDF"
                         onClick={() => void previewDocument('cv')}
                       >
-                        Open PDF
-                      </Button>
+                        <OpenInNewIcon fontSize="small" />
+                      </IconButton>
                     </>
                   }
                 >
                   {cv.warnings.length > 0 && (
                     <Alert tone="warn" title="Review notes">
-                      <ul className="bullet-list">
+                      <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                         {cv.warnings.map((warning) => (
-                          <li key={warning}>{warning}</li>
+                          <Typography
+                            key={warning}
+                            component="li"
+                            variant="caption"
+                          >
+                            {warning}
+                          </Typography>
                         ))}
-                      </ul>
+                      </Box>
                     </Alert>
                   )}
 
@@ -1242,19 +1361,43 @@ export function App() {
                         />
                       </Field>
 
-                      <div className="review-section">
-                        <h4>Skills</h4>
-                        <div className="pill-row">
+                      <Box
+                        sx={{
+                          pt: 2,
+                          borderTop: 1,
+                          borderColor: 'divider',
+                        }}
+                      >
+                        <Typography
+                          variant="overline"
+                          sx={{
+                            fontWeight: 700,
+                            color: 'text.secondary',
+                            lineHeight: 1.5,
+                          }}
+                        >
+                          Skills
+                        </Typography>
+                        <Stack
+                          direction="row"
+                          spacing={0.75}
+                          useFlexGap
+                          sx={{ flexWrap: 'wrap' }}
+                        >
                           {cv.skills.map((skill) => (
                             <Chip key={skill}>{skill}</Chip>
                           ))}
-                        </div>
+                        </Stack>
                         {cv.gaps.length > 0 && (
-                          <p className="tiny muted mt-2">
+                          <Typography
+                            variant="caption"
+                            color="text.secondary"
+                            sx={{ display: 'block', mt: 0.75 }}
+                          >
                             Gaps from the JD: {cv.gaps.join(', ')}
-                          </p>
+                          </Typography>
                         )}
-                      </div>
+                      </Box>
 
                       {profile.experience.map((experience) => {
                         const tailored = cv.experience.find(
@@ -1262,36 +1405,71 @@ export function App() {
                         );
                         if (!tailored) return null;
                         return (
-                          <div className="review-section" key={experience.id}>
-                            <h4>
+                          <Box
+                            key={experience.id}
+                            sx={{
+                              pt: 2,
+                              borderTop: 1,
+                              borderColor: 'divider',
+                            }}
+                          >
+                            <Typography
+                              variant="overline"
+                              sx={{
+                                fontWeight: 700,
+                                color: 'text.secondary',
+                                lineHeight: 1.5,
+                              }}
+                            >
                               {experience.title} · {experience.company}
-                            </h4>
-                            <div className="stack-sm">
+                            </Typography>
+                            <Stack spacing={1} sx={{ mt: 0.5 }}>
                               {tailored.bullets.map((bullet, index) => (
-                                <div className="bullet-edit" key={index}>
-                                  <Textarea
-                                    className="auto-grow"
-                                    value={bullet}
-                                    onChange={(event) =>
-                                      updateBullet(
-                                        experience.id,
-                                        index,
-                                        event.target.value,
-                                      )
-                                    }
-                                  />
-                                </div>
+                                <Stack
+                                  key={index}
+                                  direction="row"
+                                  spacing={1}
+                                  sx={{ alignItems: 'flex-start' }}
+                                >
+                                  <Typography
+                                    sx={{
+                                      color: 'text.disabled',
+                                      lineHeight: 2.5,
+                                    }}
+                                  >
+                                    •
+                                  </Typography>
+                                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                                    <Textarea
+                                      className="auto-grow"
+                                      value={bullet}
+                                      onChange={(event) =>
+                                        updateBullet(
+                                          experience.id,
+                                          index,
+                                          event.target.value,
+                                        )
+                                      }
+                                    />
+                                  </Box>
+                                </Stack>
                               ))}
-                            </div>
-                            <details className="reasons mt-2">
-                              <summary>Original bullets (source of truth)</summary>
-                              <ul>
+                            </Stack>
+                            <Disclosure title="Original bullets">
+                              <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                                 {experience.bullets.map((bullet, index) => (
-                                  <li key={index}>{bullet}</li>
+                                  <Typography
+                                    key={index}
+                                    component="li"
+                                    variant="caption"
+                                    color="text.secondary"
+                                  >
+                                    {bullet}
+                                  </Typography>
                                 ))}
-                              </ul>
-                            </details>
-                          </div>
+                              </Box>
+                            </Disclosure>
+                          </Box>
                         );
                       })}
 
@@ -1314,27 +1492,28 @@ export function App() {
                   subtitle={`${wordCount} words`}
                   actions={
                     <>
-                      <Button
-                        size="sm"
-                        variant="ghost"
+                      <IconButton
+                        label={previewMode ? 'Edit' : 'Preview'}
                         onClick={() => setPreviewMode((value) => !value)}
                       >
-                        {previewMode ? 'Edit' : 'Preview'}
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
+                        {previewMode ? (
+                          <EditIcon fontSize="small" />
+                        ) : (
+                          <VisibilityIcon fontSize="small" />
+                        )}
+                      </IconButton>
+                      <IconButton
+                        label="Copy cover letter"
                         onClick={() => void copyLetter()}
                       >
-                        Copy
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
+                        <ContentCopyIcon fontSize="small" />
+                      </IconButton>
+                      <IconButton
+                        label="Open PDF"
                         onClick={() => void previewDocument('letter')}
                       >
-                        Open PDF
-                      </Button>
+                        <OpenInNewIcon fontSize="small" />
+                      </IconButton>
                     </>
                   }
                 >
@@ -1404,6 +1583,7 @@ export function App() {
                       )}
                       <Button
                         variant="ghost"
+                        startIcon={<DownloadIcon />}
                         onClick={() => void downloadDocument('letter')}
                       >
                         Download PDF
@@ -1470,47 +1650,83 @@ export function App() {
 
                       {fill.warnings.length > 0 && (
                         <Alert tone="warn" title="Check these">
-                          <ul className="bullet-list">
+                          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                             {fill.warnings.map((warning) => (
-                              <li key={warning}>{warning}</li>
+                              <Typography
+                                key={warning}
+                                component="li"
+                                variant="caption"
+                              >
+                                {warning}
+                              </Typography>
                             ))}
-                          </ul>
+                          </Box>
                         </Alert>
                       )}
 
                       {fill.filled.length > 0 && (
-                        <div>
-                          <div className="field-label">Filled</div>
-                          <ul className="bullet-list">
+                        <Box>
+                          <Typography
+                            variant="caption"
+                            sx={{ fontWeight: 700, color: 'text.secondary' }}
+                          >
+                            Filled
+                          </Typography>
+                          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                             {fill.filled.map((field) => (
-                              <li key={field}>{field}</li>
+                              <Typography
+                                key={field}
+                                component="li"
+                                variant="caption"
+                                color="text.secondary"
+                              >
+                                {field}
+                              </Typography>
                             ))}
-                          </ul>
-                        </div>
+                          </Box>
+                        </Box>
                       )}
 
                       {fill.files.length > 0 && (
-                        <div>
-                          <div className="field-label">Files</div>
-                          <ul className="bullet-list">
+                        <Box>
+                          <Typography
+                            variant="caption"
+                            sx={{ fontWeight: 700, color: 'text.secondary' }}
+                          >
+                            Files
+                          </Typography>
+                          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                             {fill.files.map((file) => (
-                              <li key={file}>{file}</li>
+                              <Typography
+                                key={file}
+                                component="li"
+                                variant="caption"
+                                color="text.secondary"
+                              >
+                                {file}
+                              </Typography>
                             ))}
-                          </ul>
-                        </div>
+                          </Box>
+                        </Box>
                       )}
 
                       {fill.skipped.length > 0 && (
-                        <details className="reasons">
-                          <summary>
-                            Skipped fields ({fill.skipped.length})
-                          </summary>
-                          <ul>
+                        <Disclosure
+                          title={`Skipped fields (${fill.skipped.length})`}
+                        >
+                          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
                             {fill.skipped.map((field) => (
-                              <li key={field}>{field}</li>
+                              <Typography
+                                key={field}
+                                component="li"
+                                variant="caption"
+                                color="text.secondary"
+                              >
+                                {field}
+                              </Typography>
                             ))}
-                          </ul>
-                        </details>
+                          </Box>
+                        </Disclosure>
                       )}
 
                       <Alert tone="info" title="Review before submitting">
@@ -1518,9 +1734,15 @@ export function App() {
                         Then click the platform's Submit button yourself.
                       </Alert>
 
-                      <div className="row">
+                      <Stack
+                        direction="row"
+                        spacing={1}
+                        useFlexGap
+                        sx={{ flexWrap: 'wrap' }}
+                      >
                         <Button
                           variant="primary"
+                          startIcon={<CheckIcon />}
                           onClick={() => void markApplied()}
                           disabled={Boolean(busy)}
                         >
@@ -1535,24 +1757,26 @@ export function App() {
                         </Button>
                         <Button
                           variant="ghost"
+                          startIcon={<OpenInNewIcon />}
                           onClick={() => void previewDocument('cv')}
                         >
                           Open CV PDF
                         </Button>
-                      </div>
+                      </Stack>
                     </div>
                   )}
 
                   {external && (
-                    <div className="row mt-2">
+                    <Stack direction="row" sx={{ mt: 2 }}>
                       <Button
                         variant="primary"
+                        startIcon={<CheckIcon />}
                         onClick={() => void markApplied()}
                         disabled={Boolean(busy)}
                       >
                         I submitted it externally
                       </Button>
-                    </div>
+                    </Stack>
                   )}
                 </Card>
               )}

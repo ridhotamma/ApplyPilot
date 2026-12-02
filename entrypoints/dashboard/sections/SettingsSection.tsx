@@ -3,6 +3,7 @@ import { browser } from 'wxt/browser';
 import {
   Checkbox,
   FormControlLabel,
+  Typography,
 } from '@mui/material';
 import {
   Alert,
@@ -14,6 +15,11 @@ import {
   Input,
   Select,
 } from '../../../src/ui/components';
+import {
+  DeleteIcon,
+  DownloadIcon,
+  UploadFileIcon,
+} from '../../../src/ui/icons';
 import { PROVIDER_PRESETS } from '../../../src/lib/constants';
 import type { LlmProvider, Settings } from '../../../src/lib/types';
 
@@ -258,11 +264,11 @@ export function SettingsSection({
                   '& .MuiFormControlLabel-label': { fontSize: 14 },
                 }}
               />
-              <span className="field-hint">
+              <Typography variant="caption" color="text.secondary">
                 {keyStatus.hasLocal && 'Saved in local storage. '}
                 {keyStatus.hasSession && 'Saved in session storage. '}
                 {!hasKey && 'No key saved yet.'}
-              </span>
+              </Typography>
             </Field>
           </div>
 
@@ -407,18 +413,23 @@ export function SettingsSection({
         subtitle="No server. Everything stays in this Chrome profile."
       >
         <div className="stack">
-          <p className="small muted">
+          <Typography variant="body2" color="text.secondary">
             Export includes your profile, settings, jobs, CV versions, and
             history. The API key is never included. Delete removes everything.
-          </p>
+          </Typography>
           <div className="row">
-            <Button size="sm" onClick={onExport}>
+            <Button
+              size="sm"
+              startIcon={<DownloadIcon />}
+              onClick={onExport}
+            >
               Export all data
             </Button>
             <FileButton
               accept="application/json"
               onFile={onImport}
               variant="default"
+              startIcon={<UploadFileIcon />}
             >
               Import data
             </FileButton>
@@ -426,6 +437,7 @@ export function SettingsSection({
               <Button
                 size="sm"
                 variant="danger"
+                startIcon={<DeleteIcon />}
                 onClick={() => setConfirmDelete(true)}
               >
                 Delete all local data
@@ -435,6 +447,7 @@ export function SettingsSection({
                 <Button
                   size="sm"
                   variant="danger"
+                  startIcon={<DeleteIcon />}
                   onClick={() => {
                     setConfirmDelete(false);
                     onDeleteAll();
@@ -452,11 +465,11 @@ export function SettingsSection({
               </>
             )}
           </div>
-          <p className="tiny muted-2">
+          <Typography variant="caption" color="text.secondary">
             Your CV and job descriptions are sent to the model provider only when
             you generate documents. Use a provider whose API terms do not train
             on your data.
-          </p>
+          </Typography>
         </div>
       </Card>
 

@@ -1,7 +1,6 @@
 import {
   cloneElement,
   isValidElement,
-  useId,
   type ButtonHTMLAttributes,
   type ChangeEventHandler,
   type InputHTMLAttributes,
@@ -10,19 +9,31 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
+import MuiAccordion from '@mui/material/Accordion';
+import MuiAccordionDetails from '@mui/material/AccordionDetails';
+import MuiAccordionSummary from '@mui/material/AccordionSummary';
 import MuiAlert from '@mui/material/Alert';
 import MuiAlertTitle from '@mui/material/AlertTitle';
+import Box from '@mui/material/Box';
 import MuiButton from '@mui/material/Button';
 import MuiCard from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import CardHeader from '@mui/material/CardHeader';
 import MuiChip from '@mui/material/Chip';
 import CircularProgress from '@mui/material/CircularProgress';
 import MuiDivider from '@mui/material/Divider';
+import FormControl from '@mui/material/FormControl';
+import FormHelperText from '@mui/material/FormHelperText';
+import FormLabel from '@mui/material/FormLabel';
 import MuiIconButton from '@mui/material/IconButton';
 import LinearProgress from '@mui/material/LinearProgress';
+import Stack from '@mui/material/Stack';
 import MuiTextField from '@mui/material/TextField';
 import MuiToggleButton from '@mui/material/ToggleButton';
 import MuiToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
+import Typography from '@mui/material/Typography';
+import { WorkIcon, ExpandMoreIcon } from './icons';
 
 type ButtonVariant =
   | 'primary'
@@ -73,10 +84,14 @@ export function Button({
   size = 'md',
   className = '',
   type = 'button',
+  startIcon,
+  endIcon,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  startIcon?: ReactNode;
+  endIcon?: ReactNode;
 }) {
   const settings = buttonVariants[variant];
   return (
@@ -88,6 +103,8 @@ export function Button({
       disableElevation
       variant={settings.variant}
       color={settings.color}
+      startIcon={startIcon}
+      endIcon={endIcon}
       sx={settings.sx}
     />
   );
@@ -122,12 +139,14 @@ export function FileButton({
   onFile,
   variant = 'ghost',
   size = 'sm',
+  startIcon,
 }: {
   children: ReactNode;
   accept?: string;
   onFile: (file: File) => void;
   variant?: ButtonVariant;
   size?: ButtonSize;
+  startIcon?: ReactNode;
 }) {
   const settings = buttonVariants[variant];
   return (
@@ -138,6 +157,7 @@ export function FileButton({
       disableElevation
       variant={settings.variant}
       color={settings.color}
+      startIcon={startIcon}
       sx={settings.sx}
     >
       {children}
@@ -171,15 +191,52 @@ export function Card({
   return (
     <MuiCard variant="outlined" className={`card ${className}`.trim()}>
       {(title || actions) && (
-        <header className="card-head">
-          <div>
-            {title && <h2 className="card-title">{title}</h2>}
-            {subtitle && <p className="card-sub">{subtitle}</p>}
-          </div>
-          {actions && <div className="card-actions">{actions}</div>}
-        </header>
+        <CardHeader
+          title={title}
+          subheader={subtitle}
+          action={
+            actions ? (
+              <Stack
+                direction="row"
+                spacing={1}
+                useFlexGap
+                sx={{ justifyContent: 'flex-end', flexWrap: 'wrap' }}
+              >
+                {actions}
+              </Stack>
+            ) : undefined
+          }
+          slotProps={{
+            root: {
+              sx: {
+                px: { xs: 2, sm: 3 },
+                pt: { xs: 2, sm: 3 },
+                pb: 0,
+                alignItems: 'flex-start',
+              },
+            },
+            title: {
+              variant: 'h2',
+              component: 'h2',
+              sx: {
+                fontSize: { xs: 20, sm: 24 },
+                fontWeight: 500,
+                lineHeight: 1.25,
+                letterSpacing: '-0.02em',
+              },
+            },
+            subheader: {
+              variant: 'body2',
+              color: 'text.secondary',
+              sx: { mt: 0.5 },
+            },
+            action: { sx: { m: 0, alignSelf: 'flex-start', ml: 2 } },
+          }}
+        />
       )}
-      <div className="card-body">{children}</div>
+      <CardContent sx={{ px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 } }}>
+        {children}
+      </CardContent>
     </MuiCard>
   );
 }
@@ -195,33 +252,35 @@ export function Field({
   children: ReactNode;
   className?: string;
 }) {
-  const generatedId = useId();
-  const childProps = isValidElement(children)
-    ? (children.props as Record<string, unknown>)
-    : {};
-  const targetId =
-    typeof childProps.id === 'string' && childProps.id
-      ? childProps.id
-      : generatedId;
-  const isLabelElement = isValidElement(children) && children.type === 'label';
-  const labelText = typeof label === 'string' ? label : undefined;
+  const isTextField =
+    isValidElement(children) &&
+    (children.type === Input ||
+      children.type === Textarea ||
+      children.type === Select);
 
-  const content =
-    isValidElement(children) && !isLabelElement
-      ? cloneElement(children as ReactElement<Record<string, unknown>>, {
-          id: targetId,
-          'aria-label': childProps['aria-label'] ?? labelText,
-        })
-      : children;
+  if (isTextField) {
+    return cloneElement(children as ReactElement<Record<string, unknown>>, {
+      label,
+      helperText: hint,
+      ...(className ? { className } : {}),
+    });
+  }
 
   return (
-    <div className={`field ${className}`.trim()}>
-      <label className="field-label" htmlFor={targetId}>
+    <FormControl fullWidth className={className} sx={{ gap: 0.5 }}>
+      <FormLabel
+        sx={{
+          fontSize: 12,
+          fontWeight: 700,
+          color: 'text.secondary',
+          '&.Mui-focused': { color: 'text.secondary' },
+        }}
+      >
         {label}
-      </label>
-      {content}
-      {hint && <span className="field-hint">{hint}</span>}
-    </div>
+      </FormLabel>
+      {children}
+      {hint && <FormHelperText sx={{ mx: 0 }}>{hint}</FormHelperText>}
+    </FormControl>
   );
 }
 
@@ -233,8 +292,13 @@ export function Input({
   type,
   placeholder,
   disabled,
+  label,
+  helperText,
   ...inputProps
-}: InputHTMLAttributes<HTMLInputElement>) {
+}: InputHTMLAttributes<HTMLInputElement> & {
+  label?: ReactNode;
+  helperText?: ReactNode;
+}) {
   return (
     <MuiTextField
       className={className}
@@ -248,10 +312,15 @@ export function Input({
       type={type}
       placeholder={placeholder}
       disabled={disabled}
+      label={label}
+      helperText={helperText}
       variant="outlined"
       size="small"
       fullWidth
-      slotProps={{ htmlInput: inputProps }}
+      slotProps={{
+        htmlInput: inputProps,
+        inputLabel: label ? { shrink: true } : undefined,
+      }}
     />
   );
 }
@@ -264,8 +333,13 @@ export function Textarea({
   onChange,
   placeholder,
   disabled,
+  label,
+  helperText,
   ...inputProps
-}: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+}: TextareaHTMLAttributes<HTMLTextAreaElement> & {
+  label?: ReactNode;
+  helperText?: ReactNode;
+}) {
   return (
     <MuiTextField
       className={className}
@@ -278,13 +352,18 @@ export function Textarea({
       }
       placeholder={placeholder}
       disabled={disabled}
+      label={label}
+      helperText={helperText}
       variant="outlined"
       size="small"
       fullWidth
       multiline
       minRows={rows ?? 3}
       maxRows={16}
-      slotProps={{ htmlInput: inputProps }}
+      slotProps={{
+        htmlInput: inputProps,
+        inputLabel: label ? { shrink: true } : undefined,
+      }}
     />
   );
 }
@@ -297,8 +376,13 @@ export function Select({
   onChange,
   disabled,
   size: _size,
+  label,
+  helperText,
   ...selectProps
-}: SelectHTMLAttributes<HTMLSelectElement>) {
+}: SelectHTMLAttributes<HTMLSelectElement> & {
+  label?: ReactNode;
+  helperText?: ReactNode;
+}) {
   return (
     <MuiTextField
       className={className}
@@ -310,6 +394,8 @@ export function Select({
         >
       }
       disabled={disabled}
+      label={label}
+      helperText={helperText}
       variant="outlined"
       size="small"
       fullWidth
@@ -319,6 +405,7 @@ export function Select({
           native: true,
           ...(selectProps as Record<string, unknown>),
         } as never,
+        inputLabel: label ? { shrink: true } : undefined,
       }}
     >
       {children}
@@ -450,12 +537,58 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="empty">
-      <div className="empty-mark">◎</div>
-      <h3>{title}</h3>
-      {body && <p>{body}</p>}
-      {action && <div className="empty-action">{action}</div>}
-    </div>
+    <Box
+      sx={{
+        textAlign: 'center',
+        px: 3,
+        py: { xs: 4, sm: 6 },
+        border: '1px dashed',
+        borderColor: 'divider',
+        borderRadius: 3,
+        bgcolor: 'background.paper',
+      }}
+    >
+      <Box
+        sx={{
+          width: 42,
+          height: 42,
+          borderRadius: '50%',
+          bgcolor: 'grey.50',
+          color: 'text.secondary',
+          display: 'grid',
+          placeItems: 'center',
+          mx: 'auto',
+          mb: 1.5,
+        }}
+      >
+        <WorkIcon fontSize="small" />
+      </Box>
+      <Typography
+        variant="h3"
+        sx={{ fontSize: { xs: 20, sm: 22 }, fontWeight: 500 }}
+      >
+        {title}
+      </Typography>
+      {body && (
+        <Typography
+          variant="body2"
+          color="text.secondary"
+          sx={{ maxWidth: 420, mx: 'auto', mt: 1 }}
+        >
+          {body}
+        </Typography>
+      )}
+      {action && (
+        <Stack
+          direction="row"
+          spacing={1}
+          useFlexGap
+          sx={{ justifyContent: 'center', flexWrap: 'wrap', mt: 2.5 }}
+        >
+          {action}
+        </Stack>
+      )}
+    </Box>
   );
 }
 
@@ -513,4 +646,40 @@ export function Tabs<T extends string>({
 
 export function Divider() {
   return <MuiDivider className="divider" />;
+}
+
+export function Disclosure({
+  title,
+  children,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <MuiAccordion
+      disableGutters
+      elevation={0}
+      sx={{
+        backgroundColor: 'transparent',
+        '&:before': { display: 'none' },
+      }}
+    >
+      <MuiAccordionSummary
+        expandIcon={<ExpandMoreIcon fontSize="small" />}
+        sx={{
+          px: 0,
+          minHeight: 32,
+          '& .MuiAccordionSummary-content': { my: 0.5 },
+        }}
+      >
+        <Typography
+          variant="caption"
+          sx={{ fontWeight: 700, color: 'text.secondary' }}
+        >
+          {title}
+        </Typography>
+      </MuiAccordionSummary>
+      <MuiAccordionDetails sx={{ px: 0, pt: 0 }}>{children}</MuiAccordionDetails>
+    </MuiAccordion>
+  );
 }

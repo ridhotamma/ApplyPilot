@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import Box from '@mui/material/Box';
+import Typography from '@mui/material/Typography';
 import {
   Badge,
   Button,
@@ -9,6 +11,13 @@ import {
   Select,
 } from '../../../src/ui/components';
 import { ConfirmDialog } from '../../../src/ui/ConfirmDialog';
+import {
+  DeleteIcon,
+  DownloadIcon,
+  OpenInNewIcon,
+  UploadFileIcon,
+} from '../../../src/ui/icons';
+import Link from '@mui/material/Link';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
 import TableCell from '@mui/material/TableCell';
@@ -103,24 +112,70 @@ export function ApplicationsSection({
 
   return (
     <div className="stack">
-      <div className="dashboard-grid">
-        <div className="card kpi">
-          <span className="kpi-value">{counts.total}</span>
-          <span className="kpi-label">Tracked</span>
-        </div>
-        <div className="card kpi">
-          <span className="kpi-value">{counts.applied}</span>
-          <span className="kpi-label">Submitted</span>
-        </div>
-        <div className="card kpi">
-          <span className="kpi-value">{counts.active}</span>
-          <span className="kpi-label">In play</span>
-        </div>
-        <div className="card kpi">
-          <span className="kpi-value">{counts.offers}</span>
-          <span className="kpi-label">Offers</span>
-        </div>
-      </div>
+      <Box
+        sx={{
+          display: 'grid',
+          gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(4, 1fr)' },
+          gap: 2,
+        }}
+      >
+        <Card>
+          <Typography
+            variant="h1"
+            sx={{ fontSize: 40, fontWeight: 500, lineHeight: 1.1 }}
+          >
+            {counts.total}
+          </Typography>
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 700, color: 'text.secondary' }}
+          >
+            Tracked
+          </Typography>
+        </Card>
+        <Card>
+          <Typography
+            variant="h1"
+            sx={{ fontSize: 40, fontWeight: 500, lineHeight: 1.1 }}
+          >
+            {counts.applied}
+          </Typography>
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 700, color: 'text.secondary' }}
+          >
+            Submitted
+          </Typography>
+        </Card>
+        <Card>
+          <Typography
+            variant="h1"
+            sx={{ fontSize: 40, fontWeight: 500, lineHeight: 1.1 }}
+          >
+            {counts.active}
+          </Typography>
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 700, color: 'text.secondary' }}
+          >
+            In play
+          </Typography>
+        </Card>
+        <Card>
+          <Typography
+            variant="h1"
+            sx={{ fontSize: 40, fontWeight: 500, lineHeight: 1.1 }}
+          >
+            {counts.offers}
+          </Typography>
+          <Typography
+            variant="caption"
+            sx={{ fontWeight: 700, color: 'text.secondary' }}
+          >
+            Offers
+          </Typography>
+        </Card>
+      </Box>
 
       <Card
         title="History"
@@ -148,7 +203,11 @@ export function ApplicationsSection({
                 </option>
               ))}
             </Select>
-            <Button size="sm" onClick={onExport}>
+            <Button
+              size="sm"
+              startIcon={<DownloadIcon />}
+              onClick={onExport}
+            >
               Export
             </Button>
           </div>
@@ -163,6 +222,7 @@ export function ApplicationsSection({
                 accept="application/json"
                 onFile={onImport}
                 variant="default"
+                startIcon={<UploadFileIcon />}
               >
                 Import
               </FileButton>
@@ -242,17 +302,26 @@ export function ApplicationsSection({
                     </TableCell>
                     <TableCell align="right">
                       <div className="row" style={{ justifyContent: 'flex-end' }}>
-                        <a
+                        <Link
                           href={application.job.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="small"
+                          underline="hover"
+                          sx={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 0.5,
+                            fontSize: 14,
+                            fontWeight: 600,
+                          }}
                         >
                           Open
-                        </a>
+                          <OpenInNewIcon sx={{ fontSize: 16 }} />
+                        </Link>
                         <Button
                           size="sm"
                           variant="ghost"
+                          startIcon={<DeleteIcon />}
                           onClick={() => setDeleteTarget(application)}
                         >
                           Delete

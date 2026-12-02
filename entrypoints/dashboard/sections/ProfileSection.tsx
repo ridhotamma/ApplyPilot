@@ -1,12 +1,21 @@
 import { useRef } from 'react';
+import Divider from '@mui/material/Divider';
+import Paper from '@mui/material/Paper';
+import Typography from '@mui/material/Typography';
 import {
   Button,
   Card,
   Field,
+  IconButton,
   Input,
   Spinner,
   Textarea,
 } from '../../../src/ui/components';
+import {
+  AddIcon,
+  DeleteIcon,
+  UploadFileIcon,
+} from '../../../src/ui/icons';
 import type {
   CertificationItem,
   EducationItem,
@@ -98,6 +107,7 @@ export function ProfileSection({
           <Button
             size="sm"
             variant="ghost"
+            startIcon={<UploadFileIcon />}
             onClick={() => fileInput.current?.click()}
             disabled={importing}
           >
@@ -151,7 +161,12 @@ export function ProfileSection({
         <div className="stack">
           <div>
             <div className="row-between">
-              <span className="field-label">Profile completeness</span>
+              <Typography
+                variant="caption"
+                sx={{ fontWeight: 700, color: 'text.secondary' }}
+              >
+                Profile completeness
+              </Typography>
               <span className="small strong">{completeness.pct}%</span>
             </div>
             <div className="progress">
@@ -282,6 +297,7 @@ export function ProfileSection({
         actions={
           <Button
             size="sm"
+            startIcon={<AddIcon />}
             onClick={() =>
               patch({
                 experience: [
@@ -300,7 +316,7 @@ export function ProfileSection({
               })
             }
           >
-            + Add role
+            Add role
           </Button>
         }
       >
@@ -312,12 +328,17 @@ export function ProfileSection({
         )}
         <div className="stack">
           {draft.experience.map((experience, index) => (
-            <div className="job-card" key={experience.id}>
+            <Paper
+              variant="outlined"
+              sx={{ p: 2, borderRadius: 2 }}
+              key={experience.id}
+            >
               <div className="row-between">
-                <strong className="small">Role {index + 1}</strong>
-                <Button
-                  size="sm"
-                  variant="ghost"
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  Role {index + 1}
+                </Typography>
+                <IconButton
+                  label="Remove role"
                   onClick={() =>
                     patch({
                       experience: draft.experience.filter(
@@ -326,8 +347,8 @@ export function ProfileSection({
                     })
                   }
                 >
-                  Remove
-                </Button>
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
               </div>
               <div className="grid-2">
                 <Field label="Company">
@@ -408,7 +429,7 @@ export function ProfileSection({
                   }
                 />
               </Field>
-            </div>
+            </Paper>
           ))}
         </div>
       </Card>
@@ -418,6 +439,7 @@ export function ProfileSection({
         actions={
           <Button
             size="sm"
+            startIcon={<AddIcon />}
             onClick={() =>
               patch({
                 education: [
@@ -435,18 +457,23 @@ export function ProfileSection({
               })
             }
           >
-            + Add education
+            Add education
           </Button>
         }
       >
         <div className="stack">
           {draft.education.map((education) => (
-            <div className="job-card" key={education.id}>
+            <Paper
+              variant="outlined"
+              sx={{ p: 2, borderRadius: 2 }}
+              key={education.id}
+            >
               <div className="row-between">
-                <strong className="small">Education</strong>
-                <Button
-                  size="sm"
-                  variant="ghost"
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  Education
+                </Typography>
+                <IconButton
+                  label="Remove education"
                   onClick={() =>
                     patch({
                       education: draft.education.filter(
@@ -455,8 +482,8 @@ export function ProfileSection({
                     })
                   }
                 >
-                  Remove
-                </Button>
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
               </div>
               <div className="grid-2">
                 <Field label="School">
@@ -521,7 +548,7 @@ export function ProfileSection({
                   />
                 </Field>
               </div>
-            </div>
+            </Paper>
           ))}
           {draft.education.length === 0 && (
             <p className="small muted">No education entries yet.</p>
@@ -534,6 +561,7 @@ export function ProfileSection({
         actions={
           <Button
             size="sm"
+            startIcon={<AddIcon />}
             onClick={() =>
               patch({
                 projects: [
@@ -550,18 +578,23 @@ export function ProfileSection({
               })
             }
           >
-            + Add project
+            Add project
           </Button>
         }
       >
         <div className="stack">
           {draft.projects.map((project) => (
-            <div className="job-card" key={project.id}>
+            <Paper
+              variant="outlined"
+              sx={{ p: 2, borderRadius: 2 }}
+              key={project.id}
+            >
               <div className="row-between">
-                <strong className="small">Project</strong>
-                <Button
-                  size="sm"
-                  variant="ghost"
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  Project
+                </Typography>
+                <IconButton
+                  label="Remove project"
                   onClick={() =>
                     patch({
                       projects: draft.projects.filter(
@@ -570,8 +603,8 @@ export function ProfileSection({
                     })
                   }
                 >
-                  Remove
-                </Button>
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
               </div>
               <div className="grid-2">
                 <Field label="Name">
@@ -623,7 +656,7 @@ export function ProfileSection({
                   }
                 />
               </Field>
-            </div>
+            </Paper>
           ))}
           {draft.projects.length === 0 && (
             <p className="small muted">No projects yet. Optional but useful.</p>
@@ -636,6 +669,7 @@ export function ProfileSection({
         actions={
           <Button
             size="sm"
+            startIcon={<AddIcon />}
             onClick={() =>
               patch({
                 certifications: [
@@ -645,18 +679,23 @@ export function ProfileSection({
               })
             }
           >
-            + Add certification
+            Add certification
           </Button>
         }
       >
         <div className="stack">
           {draft.certifications.map((certification) => (
-            <div className="job-card" key={certification.id}>
+            <Paper
+              variant="outlined"
+              sx={{ p: 2, borderRadius: 2 }}
+              key={certification.id}
+            >
               <div className="row-between">
-                <strong className="small">Certification</strong>
-                <Button
-                  size="sm"
-                  variant="ghost"
+                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                  Certification
+                </Typography>
+                <IconButton
+                  label="Remove certification"
                   onClick={() =>
                     patch({
                       certifications: draft.certifications.filter(
@@ -665,8 +704,8 @@ export function ProfileSection({
                     })
                   }
                 >
-                  Remove
-                </Button>
+                  <DeleteIcon fontSize="small" />
+                </IconButton>
               </div>
               <div className="grid-2">
                 <Field label="Name">
@@ -710,10 +749,10 @@ export function ProfileSection({
                   />
                 </Field>
               </div>
-            </div>
+            </Paper>
           ))}
 
-          <div className="divider" />
+          <Divider />
 
           {draft.languages.map((language, index) => (
             <div className="row" key={`${language.name}-${index}`}>
@@ -731,9 +770,8 @@ export function ProfileSection({
                 }
                 placeholder="Native"
               />
-              <Button
-                size="sm"
-                variant="ghost"
+              <IconButton
+                label="Remove language"
                 onClick={() =>
                   patch({
                     languages: draft.languages.filter(
@@ -742,12 +780,13 @@ export function ProfileSection({
                   })
                 }
               >
-                Remove
-              </Button>
+                <DeleteIcon fontSize="small" />
+              </IconButton>
             </div>
           ))}
           <Button
             size="sm"
+            startIcon={<AddIcon />}
             variant="ghost"
             onClick={() =>
               patch({
@@ -755,7 +794,7 @@ export function ProfileSection({
               })
             }
           >
-            + Add language
+            Add language
           </Button>
         </div>
       </Card>

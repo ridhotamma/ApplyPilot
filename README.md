@@ -82,9 +82,9 @@ A typical tailored application is ~4k–8k input tokens plus ~1.5k output tokens
 | PDF | jsPDF (CV and cover letter) |
 | PDF import | pdfjs-dist (text-based PDFs only) |
 | Scoring | Deterministic keyword taxonomy + title/seniority/location/freshness |
-| UI | Material UI 9 themed to the Meta commerce tokens: white canvas, Montserrat as the Optimistic VF fallback, pill controls, black marketing CTAs, cobalt reserved for the fill flow |
-| Styling | MUI theme + a small layout stylesheet; no ad-hoc component library |
-| Icons | Custom squircle monogram icon, generated PNGs (16–512), multi-size favicon.ico, SVG favicon, and Apple touch icon |
+| UI | Material UI 9 for all app chrome: AppBar, Card, TextField, Select, ToggleButtonGroup, Table, Dialog, Accordion, Alert, Chip, and progress. Themed to the Meta commerce tokens: white canvas, Montserrat as the Optimistic VF fallback, pill controls, black marketing CTAs, cobalt reserved for the fill flow |
+| Styling | MUI theme + a small layout stylesheet; no ad-hoc UI primitives |
+| Icons | Material UI icons in the app; custom squircle monogram for the toolbar and favicons, with generated PNGs (16–512), multi-size favicon.ico, SVG favicon, and Apple touch icon |
 
 No server. No database. No analytics.
 

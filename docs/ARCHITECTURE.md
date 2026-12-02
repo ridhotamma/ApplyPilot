@@ -37,7 +37,7 @@ Chrome
 
 ## 1.1 UI layer
 
-The interface uses **Material UI 9** for accessible controls, dialogs, tables, and feedback. A custom `theme.ts` maps MUI to the Meta-inspired commerce tokens: white canvas, hairline surfaces, pill buttons, Montserrat as the Optimistic VF fallback, black marketing CTAs, and cobalt reserved for the fill/buy flow. `styles.css` keeps only layout and custom surfaces (job cards, PDF preview, empty states). The theme is shared by the dashboard and side panel through `AppProviders`.
+The interface uses **Material UI 9** for all app chrome: `AppBar`/`Toolbar`, `Card`/`CardHeader`/`CardContent`, `TextField`/`Select`, `ToggleButtonGroup` tabs, `Table`, `Dialog`, `Accordion`, `Alert`, `Chip`, progress indicators, and Material icons. A custom `theme.ts` maps MUI to the Meta-inspired commerce tokens: white canvas, hairline surfaces, pill buttons, Montserrat as the Optimistic VF fallback, black marketing CTAs, and cobalt reserved for the fill/buy flow. `styles.css` keeps only layout and the CV document preview. The theme is shared by the dashboard and side panel through `AppProviders`.
 
 App icons are generated from `assets/brand/*.svg` with `npm run icons`: 16–512 px PNGs, a multi-size `favicon.ico`, SVG favicon, and Apple touch icon. `action.default_icon` and `manifest.icons` point at the generated files.
 

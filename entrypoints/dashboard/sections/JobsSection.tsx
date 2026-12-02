@@ -1,4 +1,9 @@
 import { useMemo, useState } from 'react';
+import Box from '@mui/material/Box';
+import MuiCard from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import {
   Alert,
   Badge,
@@ -11,6 +16,12 @@ import {
   Select,
   Spinner,
 } from '../../../src/ui/components';
+import {
+  AddIcon,
+  DeleteIcon,
+  OpenInNewIcon,
+  SearchIcon,
+} from '../../../src/ui/icons';
 import { PLATFORM_LABELS, platformFromUrl } from '../../../src/lib/constants';
 import type { Job, Platform, SearchSource } from '../../../src/lib/types';
 import type { ScanUpdate } from '../../../src/lib/scan';
@@ -95,6 +106,7 @@ export function JobsSection({
             <Button
               size="sm"
               variant="primary"
+              startIcon={<SearchIcon />}
               onClick={() => onScan()}
               disabled={scanning}
             >
@@ -131,12 +143,18 @@ export function JobsSection({
           </Field>
         </div>
         <div className="row mt-2">
-          <Button variant="primary" size="sm" onClick={() => void addSearch()} disabled={scanning}>
+          <Button
+            variant="primary"
+            size="sm"
+            startIcon={<AddIcon />}
+            onClick={() => void addSearch()}
+            disabled={scanning}
+          >
             Add search
           </Button>
-          <span className="tiny muted">
+          <Typography variant="caption" color="text.secondary">
             Use the results page, not a single job page.
-          </span>
+          </Typography>
         </div>
 
         {error && (
@@ -186,6 +204,7 @@ export function JobsSection({
                   </div>
                   <Button
                     size="sm"
+                    startIcon={<SearchIcon />}
                     onClick={() => onScan(search)}
                     disabled={scanning}
                   >
@@ -194,6 +213,7 @@ export function JobsSection({
                   <Button
                     size="sm"
                     variant="ghost"
+                    startIcon={<DeleteIcon />}
                     onClick={() => onRemoveSearch(search.id)}
                     disabled={scanning}
                   >
@@ -260,6 +280,7 @@ export function JobsSection({
             action={
               <Button
                 variant="primary"
+                startIcon={<SearchIcon />}
                 onClick={() => onScan()}
                 disabled={scanning || searches.length === 0}
               >
@@ -270,68 +291,117 @@ export function JobsSection({
         ) : (
           <div className="jobs-grid">
             {visibleJobs.map((job) => (
-              <div className="job-card" key={job.id}>
-                <div className="row-between">
-                  <Badge tone="neutral">{PLATFORM_LABELS[job.platform]}</Badge>
-                  <Badge tone={(job.score ?? 0) >= 70 ? 'good' : 'neutral'}>
-                    {job.score ?? 0}/100
-                  </Badge>
-                </div>
-                <div>
-                  <div className="job-card-title">{job.title}</div>
-                  <div className="job-card-company">
-                    {job.company || 'Company not detected'}
-                  </div>
-                  <div className="tiny muted-2 mt-2">
-                    {[job.location, job.salary, job.postedAt]
-                      .filter(Boolean)
-                      .join(' · ') || 'No location details'}
-                  </div>
-                </div>
-
-                {job.snippet && (
-                  <p className="tiny muted">{truncate(job.snippet, 150)}</p>
-                )}
-
-                {(job.matchedSkills?.length ?? 0) > 0 && (
-                  <div className="pill-row">
-                    {job.matchedSkills?.slice(0, 5).map((skill) => (
-                      <Chip key={skill} tone="match">
-                        {skill}
-                      </Chip>
-                    ))}
-                  </div>
-                )}
-
-                <div className="job-card-actions">
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    onClick={() => onOpenJob(job)}
+              <MuiCard
+                key={job.id}
+                variant="outlined"
+                sx={{ display: 'flex', flexDirection: 'column' }}
+              >
+                <CardContent
+                  sx={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 1.25,
+                    flex: 1,
+                    '&:last-child': { pb: 2 },
+                  }}
+                >
+                  <Stack
+                    direction="row"
+                    sx={{
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                    }}
                   >
-                    Open job
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      onSetJobStatus(
-                        job.id,
-                        job.status === 'shortlisted' ? 'discovered' : 'shortlisted',
-                      )
-                    }
+                    <Badge tone="neutral">
+                      {PLATFORM_LABELS[job.platform]}
+                    </Badge>
+                    <Badge
+                      tone={(job.score ?? 0) >= 70 ? 'good' : 'neutral'}
+                    >
+                      {job.score ?? 0}/100
+                    </Badge>
+                  </Stack>
+
+                  <Box>
+                    <Typography
+                      variant="h3"
+                      sx={{ fontSize: 18, fontWeight: 700 }}
+                    >
+                      {job.title}
+                    </Typography>
+                    <Typography variant="body2" color="text.secondary">
+                      {job.company || 'Company not detected'}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ display: 'block', mt: 0.5 }}
+                    >
+                      {[job.location, job.salary, job.postedAt]
+                        .filter(Boolean)
+                        .join(' · ') || 'No location details'}
+                    </Typography>
+                  </Box>
+
+                  {job.snippet && (
+                    <Typography variant="body2" color="text.secondary">
+                      {truncate(job.snippet, 150)}
+                    </Typography>
+                  )}
+
+                  {(job.matchedSkills?.length ?? 0) > 0 && (
+                    <Stack
+                      direction="row"
+                      spacing={0.75}
+                      useFlexGap
+                      sx={{ flexWrap: 'wrap' }}
+                    >
+                      {job.matchedSkills?.slice(0, 5).map((skill) => (
+                        <Chip key={skill} tone="match">
+                          {skill}
+                        </Chip>
+                      ))}
+                    </Stack>
+                  )}
+
+                  <Stack
+                    direction="row"
+                    spacing={0.75}
+                    useFlexGap
+                    sx={{ mt: 'auto', pt: 0.75, flexWrap: 'wrap' }}
                   >
-                    {job.status === 'shortlisted' ? 'Saved' : 'Save'}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => onSetJobStatus(job.id, 'archived')}
-                  >
-                    Archive
-                  </Button>
-                </div>
-              </div>
+                    <Button
+                      size="sm"
+                      variant="primary"
+                      startIcon={<OpenInNewIcon />}
+                      onClick={() => onOpenJob(job)}
+                    >
+                      Open job
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() =>
+                        onSetJobStatus(
+                          job.id,
+                          job.status === 'shortlisted'
+                            ? 'discovered'
+                            : 'shortlisted',
+                        )
+                      }
+                    >
+                      {job.status === 'shortlisted' ? 'Saved' : 'Save'}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => onSetJobStatus(job.id, 'archived')}
+                    >
+                      Archive
+                    </Button>
+                  </Stack>
+                </CardContent>
+              </MuiCard>
             ))}
           </div>
         )}
