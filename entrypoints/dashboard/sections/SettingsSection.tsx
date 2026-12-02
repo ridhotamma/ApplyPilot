@@ -488,6 +488,10 @@ export function SettingsSection({
             You are responsible for your accounts and the accuracy of every
             application.
           </div>
+          <div>
+            Illustrations from Pixabay (Mohamed_hassan). App icon and favicons
+            are original ApplyPilot assets.
+          </div>
         </div>
       </Card>
     </div>

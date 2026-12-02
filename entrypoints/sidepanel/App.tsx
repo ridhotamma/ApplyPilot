@@ -1075,6 +1075,9 @@ export function App() {
             <EmptyState
               title="Open a job page"
               body="Choose a role on JobStreet, Glints, LinkedIn, Kalibrr, or Indeed. The panel reads it automatically."
+              illustrationSrc="/illustrations/job-search.webp"
+              illustrationAlt="Person searching for jobs"
+              illustrationMaxWidth={180}
               action={
                 <Button variant="primary" onClick={() => void openDashboard()}>
                   Dashboard
@@ -1087,6 +1090,9 @@ export function App() {
             <EmptyState
               title="No job detected"
               body="Open a role on a supported board, or capture this one manually."
+              illustrationSrc="/illustrations/job-search.webp"
+              illustrationAlt="Person searching for jobs"
+              illustrationMaxWidth={180}
               action={
                 <>
                   <Button variant="primary" onClick={() => setView('manual')}>

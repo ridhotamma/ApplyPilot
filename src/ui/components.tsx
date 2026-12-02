@@ -531,10 +531,16 @@ export function EmptyState({
   title,
   body,
   action,
+  illustrationSrc,
+  illustrationAlt,
+  illustrationMaxWidth = 220,
 }: {
   title: ReactNode;
   body?: ReactNode;
   action?: ReactNode;
+  illustrationSrc?: string;
+  illustrationAlt?: string;
+  illustrationMaxWidth?: number;
 }) {
   return (
     <Box
@@ -548,21 +554,39 @@ export function EmptyState({
         bgcolor: 'background.paper',
       }}
     >
-      <Box
-        sx={{
-          width: 42,
-          height: 42,
-          borderRadius: '50%',
-          bgcolor: 'grey.50',
-          color: 'text.secondary',
-          display: 'grid',
-          placeItems: 'center',
-          mx: 'auto',
-          mb: 1.5,
-        }}
-      >
-        <WorkIcon fontSize="small" />
-      </Box>
+      {illustrationSrc ? (
+        <Box
+          component="img"
+          src={illustrationSrc}
+          alt={illustrationAlt ?? ''}
+          loading="lazy"
+          sx={{
+            display: 'block',
+            width: '100%',
+            maxWidth: illustrationMaxWidth,
+            height: 'auto',
+            mx: 'auto',
+            mb: 2,
+            borderRadius: 2,
+          }}
+        />
+      ) : (
+        <Box
+          sx={{
+            width: 42,
+            height: 42,
+            borderRadius: '50%',
+            bgcolor: 'grey.50',
+            color: 'text.secondary',
+            display: 'grid',
+            placeItems: 'center',
+            mx: 'auto',
+            mb: 1.5,
+          }}
+        >
+          <WorkIcon fontSize="small" />
+        </Box>
+      )}
       <Typography
         variant="h3"
         sx={{ fontSize: { xs: 20, sm: 22 }, fontWeight: 500 }}

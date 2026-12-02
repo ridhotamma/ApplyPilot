@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="ApplyPilot">
   <rect width="128" height="128" fill="#0A1317"/>
-  <path d="M40 94 64 34l24 60" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M52 72h24" fill="none" stroke="#FFFFFF" stroke-width="11" stroke-linecap="round"/>
-  <rect x="42" y="105" width="44" height="8" rx="4" fill="#0A4DFF"/>
+  <path d="M34 94 94 34" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round"/>
+  <path d="M62 34h32v32" fill="none" stroke="#FFFFFF" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="34" cy="94" r="7" fill="#0A4DFF"/>
 </svg>

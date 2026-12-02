@@ -22,6 +22,7 @@ Generic auto-appliers fail because they send the same CV everywhere. AI resume b
 
 - Structured master profile with experience, education, skills, projects, certifications, languages, and application defaults.
 - Responsive MUI dashboard with a left sidebar, an Overview home, shortlist/application summaries, and a mobile drawer.
+- Shape-only ApplyPilot mark (squircle + apply arrow) with matching favicons; small Pixabay illustrations in empty states, served locally.
 - PDF import: extract text in the browser (`pdfjs-dist`), structure it with your model, review every field before saving.
 - Fit score with matched/missing skills and reasons, all computed locally.
 - Saved searches for JobStreet, Glints, LinkedIn, Kalibrr, and Indeed; scan in background tabs; build a scored shortlist.
@@ -85,7 +86,7 @@ A typical tailored application is ~4k–8k input tokens plus ~1.5k output tokens
 | Scoring | Deterministic keyword taxonomy + title/seniority/location/freshness |
 | UI | Material UI 9 for all app chrome: AppBar, Card, TextField, Select, ToggleButtonGroup, Table, Dialog, Accordion, Alert, Chip, and progress. Themed to the Meta commerce tokens: white canvas, Montserrat as the Optimistic VF fallback, pill controls, black marketing CTAs, cobalt reserved for the fill flow. Dashboard shell uses a responsive MUI Drawer sidebar with an Overview home |
 | Styling | MUI theme + a small layout stylesheet; no ad-hoc UI primitives |
-| Icons | Material UI icons in the app; custom squircle monogram for the toolbar and favicons, with generated PNGs (16–512), multi-size favicon.ico, SVG favicon, and Apple touch icon |
+| Icons | Material UI icons in the app; an original squircle apply-arrow mark for the toolbar and favicons, with generated PNGs (16–512), multi-size favicon.ico, SVG favicon, and Apple touch icon |
 
 No server. No database. No analytics.
 
@@ -170,6 +171,7 @@ The extension itself only talks to the five job sites through content scripts an
 - [PRD](docs/PRD.md) — problem, goals, scope, flows, requirements, architecture, risks.
 - [Architecture](docs/ARCHITECTURE.md) — runtime map, message protocol, storage, LLM pipeline, adapters, failure handling.
 - [Testing](docs/TESTING.md) — live selector findings, smoke tests, safety tests, platform QA checklist.
+- [Assets](docs/ASSETS.md) — icon sources, illustration credits, and fonts.
 
 ## Disclaimer
 

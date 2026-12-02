@@ -130,6 +130,8 @@ export function OverviewSection({
             <EmptyState
               title="No applications yet"
               body="Find a role, tailor your CV, and fill the form when you are ready."
+              illustrationSrc="/illustrations/job-search.webp"
+              illustrationAlt="Person searching for jobs"
               action={
                 <Button variant="primary" onClick={() => onNavigate('jobs')}>
                   Browse jobs

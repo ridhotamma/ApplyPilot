@@ -217,6 +217,8 @@ export function ApplicationsSection({
           <EmptyState
             title="No applications yet"
             body="Tailor a job from the side panel, fill its form, then record it here."
+            illustrationSrc="/illustrations/interview.webp"
+            illustrationAlt="Two people in a job interview"
             action={
               <FileButton
                 accept="application/json"

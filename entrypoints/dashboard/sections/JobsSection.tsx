@@ -277,6 +277,8 @@ export function JobsSection({
           <EmptyState
             title="No jobs yet"
             body="Add a search and scan it, or open a job page and capture it from the side panel."
+            illustrationSrc="/illustrations/job-search-alt.webp"
+            illustrationAlt="Person searching through job listings"
             action={
               <Button
                 variant="primary"

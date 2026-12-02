@@ -41,6 +41,8 @@ The interface uses **Material UI 9** for all app chrome: `AppBar`/`Toolbar`, `Ca
 
 The dashboard uses a permanent MUI `Drawer` sidebar on desktop and a temporary drawer plus compact `AppBar` below 900px. The sidebar holds the Overview, Profile, Jobs, Applications, and Settings sections, with live counts and a local-only status footer. The side panel stays a focused single-column surface.
 
+Illustrations under `public/illustrations/` are downloaded from Pixabay and served locally as WebP; credits and sources are in [`ASSETS.md`](./ASSETS.md). The app mark itself is an original shape-only squircle/apply-arrow icon generated from `assets/brand/`.
+
 App icons are generated from `assets/brand/*.svg` with `npm run icons`: 16–512 px PNGs, a multi-size `favicon.ico`, SVG favicon, and Apple touch icon. `action.default_icon` and `manifest.icons` point at the generated files.
 
 ## 2. Source map
