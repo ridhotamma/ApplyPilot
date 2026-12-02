@@ -323,7 +323,13 @@ export function ProfileSection({
           {draft.experience.map((experience, index) => (
             <Paper
               variant="outlined"
-              sx={{ p: 2, borderRadius: 2 }}
+              sx={{
+                p: 2.5,
+                borderRadius: 2,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2.5,
+              }}
               key={experience.id}
             >
               <div className="row-between">
@@ -458,7 +464,13 @@ export function ProfileSection({
           {draft.education.map((education) => (
             <Paper
               variant="outlined"
-              sx={{ p: 2, borderRadius: 2 }}
+              sx={{
+                p: 2.5,
+                borderRadius: 2,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2.5,
+              }}
               key={education.id}
             >
               <div className="row-between">
@@ -581,7 +593,13 @@ export function ProfileSection({
           {draft.projects.map((project) => (
             <Paper
               variant="outlined"
-              sx={{ p: 2, borderRadius: 2 }}
+              sx={{
+                p: 2.5,
+                borderRadius: 2,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2.5,
+              }}
               key={project.id}
             >
               <div className="row-between">
@@ -684,7 +702,13 @@ export function ProfileSection({
           {draft.certifications.map((certification) => (
             <Paper
               variant="outlined"
-              sx={{ p: 2, borderRadius: 2 }}
+              sx={{
+                p: 2.5,
+                borderRadius: 2,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2.5,
+              }}
               key={certification.id}
             >
               <div className="row-between">
@@ -781,18 +805,20 @@ export function ProfileSection({
               </IconButton>
             </div>
           ))}
-          <Button
-            size="sm"
-            startIcon={<AddIcon />}
-            variant="ghost"
-            onClick={() =>
-              patch({
-                languages: [...draft.languages, { name: '', level: '' }],
-              })
-            }
-          >
-            Add language
-          </Button>
+          <div className="row">
+            <Button
+              size="sm"
+              startIcon={<AddIcon />}
+              variant="ghost"
+              onClick={() =>
+                patch({
+                  languages: [...draft.languages, { name: '', level: '' }],
+                })
+              }
+            >
+              Add language
+            </Button>
+          </div>
         </div>
       </Card>
 

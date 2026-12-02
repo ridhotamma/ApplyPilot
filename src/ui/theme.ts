@@ -200,8 +200,13 @@ export const theme = createTheme({
           minHeight: 44,
           borderRadius: 8,
           backgroundColor: brand.canvas,
-          fontSize: 14,
           letterSpacing: '-0.14px',
+          // Keep the input text compact without shrinking the root font size.
+          // The root size drives the floating-label notch width (0.75em), so
+          // lowering it here made the notch narrower than the label.
+          '& .MuiInputBase-input': {
+            fontSize: 14,
+          },
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: brand.hairline,
           },
