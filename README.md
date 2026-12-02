@@ -21,6 +21,7 @@ Generic auto-appliers fail because they send the same CV everywhere. AI resume b
 ## Features (v0.1)
 
 - Structured master profile with experience, education, skills, projects, certifications, languages, and application defaults.
+- Responsive MUI dashboard with a left sidebar, an Overview home, shortlist/application summaries, and a mobile drawer.
 - PDF import: extract text in the browser (`pdfjs-dist`), structure it with your model, review every field before saving.
 - Fit score with matched/missing skills and reasons, all computed locally.
 - Saved searches for JobStreet, Glints, LinkedIn, Kalibrr, and Indeed; scan in background tabs; build a scored shortlist.
@@ -82,7 +83,7 @@ A typical tailored application is ~4k–8k input tokens plus ~1.5k output tokens
 | PDF | jsPDF (CV and cover letter) |
 | PDF import | pdfjs-dist (text-based PDFs only) |
 | Scoring | Deterministic keyword taxonomy + title/seniority/location/freshness |
-| UI | Material UI 9 for all app chrome: AppBar, Card, TextField, Select, ToggleButtonGroup, Table, Dialog, Accordion, Alert, Chip, and progress. Themed to the Meta commerce tokens: white canvas, Montserrat as the Optimistic VF fallback, pill controls, black marketing CTAs, cobalt reserved for the fill flow |
+| UI | Material UI 9 for all app chrome: AppBar, Card, TextField, Select, ToggleButtonGroup, Table, Dialog, Accordion, Alert, Chip, and progress. Themed to the Meta commerce tokens: white canvas, Montserrat as the Optimistic VF fallback, pill controls, black marketing CTAs, cobalt reserved for the fill flow. Dashboard shell uses a responsive MUI Drawer sidebar with an Overview home |
 | Styling | MUI theme + a small layout stylesheet; no ad-hoc UI primitives |
 | Icons | Material UI icons in the app; custom squircle monogram for the toolbar and favicons, with generated PNGs (16–512), multi-size favicon.ico, SVG favicon, and Apple touch icon |
 

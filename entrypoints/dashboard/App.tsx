@@ -1,14 +1,34 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { browser } from 'wxt/browser';
 import AppBar from '@mui/material/AppBar';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
+import Chip from '@mui/material/Chip';
+import Divider from '@mui/material/Divider';
+import Drawer from '@mui/material/Drawer';
+import List from '@mui/material/List';
+import ListItemButton from '@mui/material/ListItemButton';
+import ListItemIcon from '@mui/material/ListItemIcon';
+import ListItemText from '@mui/material/ListItemText';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
-import { Alert, Button, Spinner, Tabs } from '../../src/ui/components';
+import { useTheme } from '@mui/material/styles';
+import useMediaQuery from '@mui/material/useMediaQuery';
+import { Alert, Button, IconButton, Spinner } from '../../src/ui/components';
+import {
+  ApplicationsIcon,
+  LockIcon,
+  MenuIcon,
+  OverviewIcon,
+  ProfileIcon,
+  SettingsIcon,
+  WorkIcon,
+} from '../../src/ui/icons';
 import { ApplicationsSection } from './sections/ApplicationsSection';
 import { JobsSection } from './sections/JobsSection';
+import { OverviewSection } from './sections/OverviewSection';
 import { ProfileSection } from './sections/ProfileSection';
 import { SettingsSection } from './sections/SettingsSection';
 import { platformFromUrl } from '../../src/lib/constants';
@@ -49,9 +69,10 @@ import type {
 } from '../../src/lib/types';
 import { uid } from '../../src/lib/util';
 
-type Tab = 'profile' | 'jobs' | 'applications' | 'settings';
+type Tab = 'overview' | 'profile' | 'jobs' | 'applications' | 'settings';
 
 const TABS: { id: Tab; label: string }[] = [
+  { id: 'overview', label: 'Overview' },
   { id: 'profile', label: 'Profile' },
   { id: 'jobs', label: 'Jobs' },
   { id: 'applications', label: 'Applications' },
@@ -59,6 +80,10 @@ const TABS: { id: Tab; label: string }[] = [
 ];
 
 const TAB_META: Record<Tab, { title: string; subtitle: string }> = {
+  overview: {
+    title: 'Overview',
+    subtitle: 'Your job search at a glance.',
+  },
   profile: {
     title: 'Profile',
     subtitle: 'The facts every tailored CV and cover letter is built from.',
@@ -85,7 +110,7 @@ interface Banner {
 
 function initialTab(): Tab {
   const hash = location.hash.replace(/^#/, '');
-  return TABS.some((tab) => tab.id === hash) ? (hash as Tab) : 'profile';
+  return TABS.some((tab) => tab.id === hash) ? (hash as Tab) : 'overview';
 }
 
 function downloadJson(data: unknown): void {
@@ -103,6 +128,9 @@ function downloadJson(data: unknown): void {
 }
 
 export function App() {
+  const theme = useTheme();
+  const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -157,6 +185,7 @@ export function App() {
 
   const changeTab = (next: Tab) => {
     setTab(next);
+    setMobileOpen(false);
     history.replaceState(null, '', `#${next}`);
   };
 
@@ -415,93 +444,242 @@ export function App() {
     !profile?.fullName ||
     (!keyStatus.hasLocal && !keyStatus.hasSession);
 
-  return (
-    <Box className="app-shell">
-      <AppBar
-        position="sticky"
-        color="inherit"
-        elevation={0}
-        sx={{
-          borderBottom: 1,
-          borderColor: 'divider',
-          bgcolor: 'rgba(255, 255, 255, 0.94)',
-          backdropFilter: 'blur(12px)',
-        }}
+  const navCount = (id: Tab): number | undefined => {
+    if (id === 'jobs') {
+      return jobs.filter((job) => job.status !== 'archived').length;
+    }
+    if (id === 'applications') return applications.length;
+    return undefined;
+  };
+
+  const navIcon = (id: Tab) => {
+    switch (id) {
+      case 'overview':
+        return <OverviewIcon fontSize="small" />;
+      case 'profile':
+        return <ProfileIcon fontSize="small" />;
+      case 'jobs':
+        return <WorkIcon fontSize="small" />;
+      case 'applications':
+        return <ApplicationsIcon fontSize="small" />;
+      case 'settings':
+        return <SettingsIcon fontSize="small" />;
+    }
+  };
+
+  const drawerContent = (
+    <Box
+      sx={{
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        p: 2,
+      }}
+    >
+      <Stack
+        direction="row"
+        spacing={1.25}
+        sx={{ alignItems: 'center', px: 1, mb: 3 }}
       >
-        <Toolbar
-          sx={{
-            maxWidth: 1280,
-            width: '100%',
-            mx: 'auto',
-            px: { xs: 2.5, md: 5 },
-            minHeight: { xs: 'auto', sm: 64 },
-            flexWrap: { xs: 'wrap', md: 'nowrap' },
-            gap: { xs: 1, md: 3 },
-            py: { xs: 1, md: 0 },
-          }}
+        <Avatar
+          variant="rounded"
+          src="/icon/48.png"
+          alt="ApplyPilot"
+          sx={{ width: 32, height: 32, bgcolor: '#0a1317' }}
         >
-          <Box sx={{ mr: 'auto' }}>
-            <Typography
+          A
+        </Avatar>
+        <Box>
+          <Typography
+            sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}
+          >
+            ApplyPilot
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            Job copilot
+          </Typography>
+        </Box>
+      </Stack>
+
+      <List component="nav" aria-label="Sections" disablePadding>
+        {TABS.map((item) => {
+          const count = navCount(item.id);
+          const selected = tab === item.id;
+          return (
+            <ListItemButton
+              key={item.id}
+              selected={selected}
+              onClick={() => changeTab(item.id)}
               sx={{
-                fontSize: 18,
-                fontWeight: 700,
-                lineHeight: 1.2,
-                letterSpacing: '-0.02em',
+                borderRadius: 2,
+                mb: 0.5,
+                minHeight: 44,
+                px: 1.25,
+                '&.Mui-selected': {
+                  bgcolor: 'grey.100',
+                  '&:hover': { bgcolor: 'grey.200' },
+                },
+                '&.Mui-selected .MuiListItemIcon-root': {
+                  color: 'text.primary',
+                },
               }}
             >
-              ApplyPilot
+              <ListItemIcon
+                sx={{
+                  minWidth: 32,
+                  color: selected ? 'text.primary' : 'text.secondary',
+                }}
+              >
+                {navIcon(item.id)}
+              </ListItemIcon>
+              <ListItemText
+                primary={item.label}
+                slotProps={{
+                  primary: {
+                    sx: {
+                      fontSize: 14,
+                      fontWeight: selected ? 700 : 500,
+                      letterSpacing: '-0.14px',
+                    },
+                  },
+                }}
+              />
+              {typeof count === 'number' && count > 0 && (
+                <Chip
+                  label={count}
+                  size="small"
+                  sx={{
+                    height: 20,
+                    fontSize: 10,
+                    fontWeight: 700,
+                    bgcolor: selected ? 'grey.200' : 'grey.100',
+                  }}
+                />
+              )}
+            </ListItemButton>
+          );
+        })}
+      </List>
+
+      <Box sx={{ mt: 'auto' }}>
+        <Divider sx={{ mb: 2 }} />
+        <Stack spacing={0.75} sx={{ px: 1.25 }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+            <LockIcon sx={{ fontSize: 16, color: 'text.disabled' }} />
+            <Typography variant="caption" sx={{ fontWeight: 700 }}>
+              Local only
+            </Typography>
+          </Stack>
+          <Typography variant="caption" color="text.secondary">
+            Nothing auto-submits.
+          </Typography>
+        </Stack>
+      </Box>
+    </Box>
+  );
+
+  return (
+    <Box className="app-shell" sx={{ display: 'flex', minHeight: '100vh' }}>
+      {isDesktop ? (
+        <Drawer
+          variant="permanent"
+          open
+          sx={{
+            width: 260,
+            flexShrink: 0,
+            '& .MuiDrawer-paper': {
+              width: 260,
+              boxSizing: 'border-box',
+              borderRight: 1,
+              borderColor: 'divider',
+              bgcolor: 'background.paper',
+            },
+          }}
+        >
+          {drawerContent}
+        </Drawer>
+      ) : (
+        <Drawer
+          variant="temporary"
+          open={mobileOpen}
+          onClose={() => setMobileOpen(false)}
+          ModalProps={{ keepMounted: true }}
+          sx={{
+            '& .MuiDrawer-paper': {
+              width: 260,
+              boxSizing: 'border-box',
+            },
+          }}
+        >
+          {drawerContent}
+        </Drawer>
+      )}
+
+      <Box sx={{ flexGrow: 1, minWidth: 0 }}>
+        {!isDesktop && (
+          <AppBar
+            position="sticky"
+            color="inherit"
+            elevation={0}
+            sx={{
+              borderBottom: 1,
+              borderColor: 'divider',
+              bgcolor: 'rgba(255, 255, 255, 0.94)',
+              backdropFilter: 'blur(12px)',
+            }}
+          >
+            <Toolbar sx={{ minHeight: 56, px: 2, gap: 1 }}>
+              <IconButton
+                label="Open navigation"
+                onClick={() => setMobileOpen(true)}
+              >
+                <MenuIcon />
+              </IconButton>
+              <Avatar
+                variant="rounded"
+                src="/icon/32.png"
+                alt="ApplyPilot"
+                sx={{ width: 26, height: 26, bgcolor: '#0a1317' }}
+              >
+                A
+              </Avatar>
+              <Typography sx={{ fontSize: 15, fontWeight: 700 }}>
+                ApplyPilot
+              </Typography>
+              <Box sx={{ flex: 1 }} />
+              <Typography variant="caption" color="text.secondary">
+                {appliedToday} today
+              </Typography>
+            </Toolbar>
+          </AppBar>
+        )}
+
+        <Box
+          sx={{
+            maxWidth: 1200,
+            mx: 'auto',
+            px: { xs: 2.5, md: 4 },
+            pt: { xs: 3, md: 5 },
+            pb: 8,
+          }}
+        >
+          <Box sx={{ mb: 3 }}>
+            <Typography
+              variant="h1"
+              sx={{ fontSize: { xs: 28, md: 36 } }}
+            >
+              {TAB_META[tab].title}
             </Typography>
             <Typography
-              variant="caption"
+              variant="body1"
               color="text.secondary"
-              sx={{ display: 'block' }}
+              sx={{ mt: 1, maxWidth: 560 }}
             >
-              Local-first job applications
+              {TAB_META[tab].subtitle}
             </Typography>
           </Box>
 
-          <Tabs
-            tabs={TABS}
-            value={tab}
-            onChange={changeTab}
-            className="dashboard-nav"
-          />
-
-          <Typography
-            variant="caption"
-            color="text.secondary"
-            sx={{ whiteSpace: 'nowrap' }}
-          >
-            {appliedToday} today
-          </Typography>
-        </Toolbar>
-      </AppBar>
-
-      <Box
-        sx={{
-          maxWidth: 1280,
-          mx: 'auto',
-          px: { xs: 2.5, md: 5 },
-          pb: 10,
-        }}
-      >
-        <Box sx={{ pt: { xs: 4, md: 7 }, pb: { xs: 2.5, md: 3.5 } }}>
-          <Typography
-            variant="h1"
-            sx={{ fontSize: { xs: 30, md: 36 } }}
-          >
-            {TAB_META[tab].title}
-          </Typography>
-          <Typography
-            variant="body1"
-            color="text.secondary"
-            sx={{ mt: 1, maxWidth: 560 }}
-          >
-            {TAB_META[tab].subtitle}
-          </Typography>
-        </Box>
-
-        <Stack spacing={2}>
+          <Stack spacing={2}>
           {banner && (
             <Alert
               tone={banner.tone}
@@ -572,6 +750,17 @@ export function App() {
         </Stack>
 
         <Box component="main" sx={{ mt: 3 }}>
+        {tab === 'overview' && (
+          <OverviewSection
+            applications={applications}
+            jobs={jobs}
+            settings={settings}
+            appliedToday={appliedToday}
+            onNavigate={changeTab}
+            onOpenJob={(job) => void openJob(job)}
+          />
+        )}
+
         {tab === 'profile' && profileDraft && (
           <ProfileSection
             draft={profileDraft}
@@ -627,16 +816,8 @@ export function App() {
           />
         )}
         </Box>
-
-        <Box
-          component="footer"
-          sx={{ mt: 7, pt: 3, borderTop: 1, borderColor: 'divider' }}
-        >
-          <Typography variant="caption" color="text.secondary">
-            Local-only. Nothing is submitted without you.
-          </Typography>
-        </Box>
       </Box>
+    </Box>
     </Box>
   );
 }

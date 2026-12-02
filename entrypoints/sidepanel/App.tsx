@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { browser } from 'wxt/browser';
 import AppBar from '@mui/material/AppBar';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
@@ -856,20 +857,34 @@ export function App() {
         }}
       >
         <Toolbar variant="dense" sx={{ minHeight: 56, px: 2, gap: 1 }}>
-          <Box sx={{ mr: 'auto' }}>
-            <Typography
-              sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}
+          <Stack
+            direction="row"
+            spacing={1}
+            sx={{ mr: 'auto', alignItems: 'center' }}
+          >
+            <Avatar
+              variant="rounded"
+              src="/icon/32.png"
+              alt="ApplyPilot"
+              sx={{ width: 26, height: 26, bgcolor: '#0a1317' }}
             >
-              ApplyPilot
-            </Typography>
-            <Typography
-              variant="caption"
-              color="text.secondary"
-              sx={{ display: 'block', fontSize: 10 }}
-            >
-              Job copilot
-            </Typography>
-          </Box>
+              A
+            </Avatar>
+            <Box>
+              <Typography
+                sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}
+              >
+                ApplyPilot
+              </Typography>
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                sx={{ display: 'block', fontSize: 10 }}
+              >
+                Job copilot
+              </Typography>
+            </Box>
+          </Stack>
           <IconButton
             label="Open dashboard"
             onClick={() => void openDashboard()}
