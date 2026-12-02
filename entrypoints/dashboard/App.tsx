@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { browser } from 'wxt/browser';
-import { Alert, Button, Spinner } from '../../src/ui/components';
+import { Alert, Button, Spinner, Tabs } from '../../src/ui/components';
 import { ApplicationsSection } from './sections/ApplicationsSection';
 import { JobsSection } from './sections/JobsSection';
 import { ProfileSection } from './sections/ProfileSection';
@@ -427,18 +427,12 @@ export function App() {
             <div className="brand-sub">Local-first job applications</div>
           </div>
 
-          <nav className="dashboard-nav" aria-label="Dashboard sections">
-            {TABS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`tab ${tab === item.id ? 'tab-active' : ''}`}
-                onClick={() => changeTab(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
+          <Tabs
+            tabs={TABS}
+            value={tab}
+            onChange={changeTab}
+            className="dashboard-nav"
+          />
 
           <div className="top-meta">{appliedToday} today</div>
         </div>

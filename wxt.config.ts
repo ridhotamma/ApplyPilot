@@ -23,6 +23,10 @@ export default defineConfig({
     minimum_chrome_version: '116',
     action: {
       default_title: 'ApplyPilot',
+      default_icon: {
+        16: 'icon/16.png',
+        32: 'icon/32.png',
+      },
     },
     icons: {
       16: 'icon/16.png',

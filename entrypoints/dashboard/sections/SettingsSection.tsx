@@ -1,11 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
 import { browser } from 'wxt/browser';
 import {
+  Checkbox,
+  FormControlLabel,
+} from '@mui/material';
+import {
   Alert,
   Badge,
   Button,
   Card,
   Field,
+  FileButton,
   Input,
   Select,
 } from '../../../src/ui/components';
@@ -237,16 +242,22 @@ export function SettingsSection({
               />
             </Field>
             <Field label="Key storage">
-              <label className="row small" style={{ paddingTop: 8 }}>
-                <input
-                  type="checkbox"
-                  checked={draft.llm.sessionOnly}
-                  onChange={(event) =>
-                    patchLlm({ sessionOnly: event.target.checked })
-                  }
-                />
-                Session-only (clears when Chrome restarts)
-              </label>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={draft.llm.sessionOnly}
+                    onChange={(event) =>
+                      patchLlm({ sessionOnly: event.target.checked })
+                    }
+                  />
+                }
+                label="Session-only (clears when Chrome restarts)"
+                sx={{
+                  m: 0,
+                  '& .MuiFormControlLabel-label': { fontSize: 14 },
+                }}
+              />
               <span className="field-hint">
                 {keyStatus.hasLocal && 'Saved in local storage. '}
                 {keyStatus.hasSession && 'Saved in session storage. '}
@@ -404,19 +415,13 @@ export function SettingsSection({
             <Button size="sm" onClick={onExport}>
               Export all data
             </Button>
-            <label className="btn btn-default btn-sm">
+            <FileButton
+              accept="application/json"
+              onFile={onImport}
+              variant="default"
+            >
               Import data
-              <input
-                type="file"
-                accept="application/json"
-                hidden
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) onImport(file);
-                  event.target.value = '';
-                }}
-              />
-            </label>
+            </FileButton>
             {!confirmDelete ? (
               <Button
                 size="sm"

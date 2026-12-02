@@ -82,8 +82,9 @@ A typical tailored application is ~4k–8k input tokens plus ~1.5k output tokens
 | PDF | jsPDF (CV and cover letter) |
 | PDF import | pdfjs-dist (text-based PDFs only) |
 | Scoring | Deterministic keyword taxonomy + title/seniority/location/freshness |
-| UI | Meta commerce design language adapted: white canvas, Montserrat as the Optimistic VF fallback, pill controls, black marketing CTAs, cobalt reserved for the fill flow |
-| Styling | Hand-written CSS, light theme, no UI framework |
+| UI | Material UI 9 themed to the Meta commerce tokens: white canvas, Montserrat as the Optimistic VF fallback, pill controls, black marketing CTAs, cobalt reserved for the fill flow |
+| Styling | MUI theme + a small layout stylesheet; no ad-hoc component library |
+| Icons | Custom squircle monogram icon, generated PNGs (16–512), multi-size favicon.ico, SVG favicon, and Apple touch icon |
 
 No server. No database. No analytics.
 
@@ -102,8 +103,11 @@ entrypoints/
 src/
   adapters/              one registry, five platforms, generic fallback
   lib/                   types, storage, scoring, prompts, LLM, PDF, scan, dedupe
-  ui/                    shared components, previews, tokens/styles
-public/icon/             extension icons
+  ui/                    theme, MUI-backed primitives, previews, layout styles
+assets/brand/            SVG icon sources (squircle mark)
+scripts/generate-icons.mjs  PNG/ICO/favicon generation
+public/icon/             generated extension icons
+public/favicon.*         browser favicons
 ```
 
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
@@ -136,6 +140,7 @@ Selectors change. The adapter health panel/PRD calls this out; patch the selecto
 npm run dev       # WXT dev server with hot reload
 npm run build     # production build → .output/chrome-mv3
 npm run compile   # wxt prepare + tsc --noEmit
+npm run icons     # regenerate app icons and favicons from assets/brand/*.svg
 npm run zip       # packaged extension for distribution
 ```
 

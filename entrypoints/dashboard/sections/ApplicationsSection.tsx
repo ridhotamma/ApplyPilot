@@ -4,9 +4,17 @@ import {
   Button,
   Card,
   EmptyState,
+  FileButton,
   Input,
   Select,
 } from '../../../src/ui/components';
+import { ConfirmDialog } from '../../../src/ui/ConfirmDialog';
+import Table from '@mui/material/Table';
+import TableBody from '@mui/material/TableBody';
+import TableCell from '@mui/material/TableCell';
+import TableContainer from '@mui/material/TableContainer';
+import TableHead from '@mui/material/TableHead';
+import TableRow from '@mui/material/TableRow';
 import { PLATFORM_LABELS } from '../../../src/lib/constants';
 import type { Application, ApplicationStatus } from '../../../src/lib/types';
 import { formatDate, truncate } from '../../../src/lib/util';
@@ -65,6 +73,7 @@ export function ApplicationsSection({
 }) {
   const [filter, setFilter] = useState<'all' | ApplicationStatus>('all');
   const [query, setQuery] = useState('');
+  const [deleteTarget, setDeleteTarget] = useState<Application | null>(null);
 
   const visible = useMemo(() => {
     const search = query.trim().toLowerCase();
@@ -123,7 +132,7 @@ export function ApplicationsSection({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search company or role"
-              style={{ width: 180 }}
+              style={{ width: 200 }}
             />
             <Select
               value={filter}
@@ -150,39 +159,33 @@ export function ApplicationsSection({
             title="No applications yet"
             body="Tailor a job from the side panel, fill its form, then record it here."
             action={
-              <label className="btn btn-default btn-sm">
+              <FileButton
+                accept="application/json"
+                onFile={onImport}
+                variant="default"
+              >
                 Import
-                <input
-                  type="file"
-                  accept="application/json"
-                  hidden
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) onImport(file);
-                    event.target.value = '';
-                  }}
-                />
-              </label>
+              </FileButton>
             }
           />
         ) : (
-          <div style={{ overflowX: 'auto' }}>
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Role</th>
-                  <th>Platform</th>
-                  <th>Status</th>
-                  <th>Updated</th>
-                  <th>Fit</th>
-                  <th>Notes</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
+          <TableContainer sx={{ overflowX: 'auto' }}>
+            <Table size="small" sx={{ minWidth: 900 }}>
+              <TableHead>
+                <TableRow>
+                  <TableCell>Role</TableCell>
+                  <TableCell>Platform</TableCell>
+                  <TableCell>Status</TableCell>
+                  <TableCell>Updated</TableCell>
+                  <TableCell>Fit</TableCell>
+                  <TableCell>Notes</TableCell>
+                  <TableCell />
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {visible.map((application) => (
-                  <tr key={application.id}>
-                    <td>
+                  <TableRow key={application.id} hover>
+                    <TableCell>
                       <div className="strong">
                         {truncate(application.job.title, 48)}
                       </div>
@@ -194,13 +197,14 @@ export function ApplicationsSection({
                           <Badge tone="warn">possible duplicate</Badge>
                         </div>
                       )}
-                    </td>
-                    <td className="small">
+                    </TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       {PLATFORM_LABELS[application.job.platform]}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <Select
                         value={application.status}
+                        style={{ minWidth: 130, maxWidth: 160 }}
                         onChange={(event) => {
                           const status = event.target.value as ApplicationStatus;
                           onUpdate(application.id, {
@@ -218,26 +222,26 @@ export function ApplicationsSection({
                           </option>
                         ))}
                       </Select>
-                    </td>
-                    <td className="small muted">
+                    </TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>
                       {formatDate(
                         application.appliedAt ??
                           application.createdAt,
                       )}
-                    </td>
-                    <td className="small strong">
+                    </TableCell>
+                    <TableCell className="strong">
                       {application.job.score ?? '—'}
-                    </td>
-                    <td>
+                    </TableCell>
+                    <TableCell>
                       <NoteCell
                         value={application.notes ?? ''}
                         onCommit={(notes) =>
                           onUpdate(application.id, { notes })
                         }
                       />
-                    </td>
-                    <td>
-                      <div className="row">
+                    </TableCell>
+                    <TableCell align="right">
+                      <div className="row" style={{ justifyContent: 'flex-end' }}>
                         <a
                           href={application.job.url}
                           target="_blank"
@@ -249,27 +253,38 @@ export function ApplicationsSection({
                         <Button
                           size="sm"
                           variant="ghost"
-                          onClick={() => {
-                            if (
-                              window.confirm(
-                                `Delete the record for ${application.job.title}? The job and CV version stay in local storage.`,
-                              )
-                            ) {
-                              onDelete(application.id);
-                            }
-                          }}
+                          onClick={() => setDeleteTarget(application)}
                         >
                           Delete
                         </Button>
                       </div>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
       </Card>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete application?"
+        body={
+          deleteTarget
+            ? `Remove the record for ${deleteTarget.job.title} at ${
+                deleteTarget.job.company || 'this company'
+              }? The job and CV version stay in local storage.`
+            : ''
+        }
+        confirmLabel="Delete"
+        danger
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (deleteTarget) onDelete(deleteTarget.id);
+          setDeleteTarget(null);
+        }}
+      />
     </div>
   );
 }

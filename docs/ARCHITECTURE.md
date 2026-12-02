@@ -35,6 +35,12 @@ Chrome
 
 **Why no backend:** the product promise is local-only. The only outbound requests are to the configured LLM endpoint. There is no account system, no analytics endpoint, and no proxy to secure.
 
+## 1.1 UI layer
+
+The interface uses **Material UI 9** for accessible controls, dialogs, tables, and feedback. A custom `theme.ts` maps MUI to the Meta-inspired commerce tokens: white canvas, hairline surfaces, pill buttons, Montserrat as the Optimistic VF fallback, black marketing CTAs, and cobalt reserved for the fill/buy flow. `styles.css` keeps only layout and custom surfaces (job cards, PDF preview, empty states). The theme is shared by the dashboard and side panel through `AppProviders`.
+
+App icons are generated from `assets/brand/*.svg` with `npm run icons`: 16–512 px PNGs, a multi-size `favicon.ico`, SVG favicon, and Apple touch icon. `action.default_icon` and `manifest.icons` point at the generated files.
+
 ## 2. Source map
 
 ```
@@ -76,9 +82,15 @@ src/
     indeed.ts
     generic.ts
   ui/
-    components.tsx         Button, Card, Field, Badge, Tabs, etc.
+    theme.ts              MUI theme mapped to the Meta-inspired tokens
+    AppProviders.tsx      ThemeProvider + CssBaseline
+    components.tsx        MUI-backed Button, Card, Field, Badge, Tabs, etc.
+    ConfirmDialog.tsx     MUI confirmation dialog
     icons.tsx
-    styles.css
+    previews.tsx
+    styles.css            layout and custom surfaces; component visuals live in MUI theme
+assets/brand/             SVG icon sources
+scripts/generate-icons.mjs  PNG/ICO/favicon generation
 ```
 
 ## 3. Message protocol

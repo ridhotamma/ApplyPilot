@@ -1,8 +1,13 @@
 import '@fontsource-variable/montserrat';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { AppProviders } from '../../src/ui/AppProviders';
 import '../../src/ui/styles.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing dashboard root.');
-createRoot(root).render(<App />);
+createRoot(root).render(
+  <AppProviders>
+    <App />
+  </AppProviders>,
+);

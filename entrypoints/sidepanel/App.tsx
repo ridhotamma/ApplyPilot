@@ -17,6 +17,7 @@ import {
 } from '../../src/ui/components';
 import { HomeIcon, RefreshIcon } from '../../src/ui/icons';
 import { CvPreview, LetterPreview } from '../../src/ui/previews';
+import { ConfirmDialog } from '../../src/ui/ConfirmDialog';
 import {
   KNOWN_ATS,
   PLATFORM_LABELS,
@@ -142,6 +143,7 @@ export function App() {
     company: '',
     description: '',
   });
+  const [confirmDuplicateOpen, setConfirmDuplicateOpen] = useState(false);
 
   const jobIdRef = useRef<string | null>(null);
   const busyRef = useRef(false);
@@ -582,7 +584,7 @@ export function App() {
     );
   };
 
-  const startApply = async () => {
+  const startApply = async (skipDuplicateCheck = false) => {
     if (!profile || !settings || !job || !cv || !tabInfo) return;
     if (capReached) {
       setError(
@@ -590,14 +592,8 @@ export function App() {
       );
       return;
     }
-    if (
-      duplicate &&
-      !window.confirm(
-        `You already applied to ${duplicate.job.company} for a similar role on ${formatDate(
-          duplicate.appliedAt ?? duplicate.createdAt,
-        )}. Continue anyway?`,
-      )
-    ) {
+    if (duplicate && !skipDuplicateCheck) {
+      setConfirmDuplicateOpen(true);
       return;
     }
 
@@ -1564,6 +1560,24 @@ export function App() {
           )}
         </>
       )}
+
+      <ConfirmDialog
+        open={confirmDuplicateOpen}
+        title="Apply again?"
+        body={
+          duplicate
+            ? `You already applied to ${duplicate.job.company} for a similar role on ${formatDate(
+                duplicate.appliedAt ?? duplicate.createdAt,
+              )} (${PLATFORM_LABELS[duplicate.job.platform]}). You can continue if this is a different role or a deliberate resubmission.`
+            : ''
+        }
+        confirmLabel="Continue"
+        onCancel={() => setConfirmDuplicateOpen(false)}
+        onConfirm={() => {
+          setConfirmDuplicateOpen(false);
+          void startApply(true);
+        }}
+      />
     </div>
   );
 }

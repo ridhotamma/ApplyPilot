@@ -209,6 +209,8 @@ Run with `--load-extension=.output/chrome-mv3` in an isolated profile. Stable Ch
 | --- | --- |
 | Extension loads, install handler opens dashboard | Pass |
 | Dashboard renders (6 cards, 16 buttons, storage available) | Pass, no console exceptions |
+| Material UI layer | Pass: themed buttons, fields, table, toggle tabs, chips, and dialog render correctly |
+| Extension icon + favicon | Pass: action icon declared in the manifest; dashboard tab resolves `/favicon.ico` |
 | Side panel page renders | Pass, no console exceptions |
 | Real content script `PING` on JobStreet detail | Pass (`platform: jobstreet`) |
 | Real content script `GET_JOB` on JobStreet detail | Pass: title, company, location, salary, 1,212-char description, language `id` |
