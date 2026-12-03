@@ -193,6 +193,17 @@ async function requestCompletion(
       );
     }
     if (status === 400) {
+      if (
+        /insufficient credits|purchase more credits|credit balance|billing|payment required|quota exceeded/i.test(
+          details,
+        )
+      ) {
+        throw new LlmError(
+          'config',
+          'The provider account has insufficient credits. Add credits with the provider, then test the connection again.',
+          { status, details },
+        );
+      }
       throw new LlmError(
         'bad_response',
         `The provider rejected the request (400). ${truncate(details, 240)}`,
