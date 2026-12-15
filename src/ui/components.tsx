@@ -33,7 +33,7 @@ import MuiToggleButton from '@mui/material/ToggleButton';
 import MuiToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { WorkIcon, ExpandMoreIcon } from './icons';
+import { WorkIcon, ExpandMoreIcon } from '~/ui/icons';
 
 type ButtonVariant =
   | 'primary'
@@ -706,6 +706,25 @@ export function Tabs<T extends string>({
         </MuiToggleButton>
       ))}
     </MuiToggleButtonGroup>
+  );
+}
+
+export function StatCard({
+  label,
+  value,
+}: {
+  label: ReactNode;
+  value: ReactNode;
+}) {
+  return (
+    <Card>
+      <Typography variant="h1" sx={{ fontSize: 40, fontWeight: 500, lineHeight: 1.1 }}>
+        {value}
+      </Typography>
+      <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary' }}>
+        {label}
+      </Typography>
+    </Card>
   );
 }
 

@@ -1,6 +1,8 @@
 import { browser } from 'wxt/browser';
-import { DEFAULT_SETTINGS, STORAGE_LIMITS } from './constants';
-import { emptyProfile } from './profile';
+import { countAppliedTodayFrom } from '~/lib/applications';
+import { DEFAULT_SETTINGS, STORAGE_LIMITS } from '~/lib/constants';
+import type { KeyStatus } from '~/lib/messages';
+import { emptyProfile } from '~/lib/profile';
 import type {
   Application,
   CvVersion,
@@ -9,8 +11,7 @@ import type {
   Profile,
   SearchSource,
   Settings,
-} from './types';
-import { isSameDay } from './dedupe';
+} from '~/lib/types';
 
 export const STORAGE_KEYS = {
   profile: 'ap.profile',
@@ -34,28 +35,33 @@ async function setLocal(key: string, value: unknown): Promise<void> {
   await browser.storage.local.set({ [key]: value });
 }
 
-export async function getProfile(): Promise<Profile> {
-  const stored = await getLocal<Partial<Profile> | null>(STORAGE_KEYS.profile, null);
-  if (!stored) return emptyProfile();
-  return {
-    ...emptyProfile(),
-    ...stored,
-    links: { ...stored.links },
-    experience: Array.isArray(stored.experience) ? stored.experience : [],
-    education: Array.isArray(stored.education) ? stored.education : [],
-    projects: Array.isArray(stored.projects) ? stored.projects : [],
-    certifications: Array.isArray(stored.certifications) ? stored.certifications : [],
-    skills: Array.isArray(stored.skills) ? stored.skills : [],
-    languages: Array.isArray(stored.languages) ? stored.languages : [],
-  };
+async function getList<T>(key: string): Promise<T[]> {
+  return getLocal<T[]>(key, []);
 }
 
-export async function saveProfile(profile: Profile): Promise<Profile> {
-  const next: Profile = {
+async function setList<T>(key: string, items: T[], limit?: number): Promise<void> {
+  await setLocal(key, limit ? items.slice(0, limit) : items);
+}
+
+async function getSessionValue(key: string): Promise<string> {
+  try {
+    const result = await browser.storage.session.get(key);
+    return (result[key] as string | undefined) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function cleanList(values: string[]): string[] {
+  return values.map((value) => value.trim()).filter(Boolean);
+}
+
+function sanitizeProfile(profile: Profile): Profile {
+  return {
     ...profile,
     id: 'me',
     updatedAt: Date.now(),
-    skills: profile.skills.map((skill) => skill.trim()).filter(Boolean),
+    skills: cleanList(profile.skills),
     languages: profile.languages.filter((language) => language.name.trim()),
     experience: profile.experience
       .filter(
@@ -66,10 +72,8 @@ export async function saveProfile(profile: Profile): Promise<Profile> {
       )
       .map((experience) => ({
         ...experience,
-        bullets: experience.bullets
-          .map((bullet) => bullet.trim())
-          .filter(Boolean),
-        tech: experience.tech.map((tech) => tech.trim()).filter(Boolean),
+        bullets: cleanList(experience.bullets),
+        tech: cleanList(experience.tech),
       })),
     education: profile.education.filter(
       (education) => education.school.trim() || education.degree.trim(),
@@ -83,13 +87,34 @@ export async function saveProfile(profile: Profile): Promise<Profile> {
       )
       .map((project) => ({
         ...project,
-        bullets: project.bullets.map((bullet) => bullet.trim()).filter(Boolean),
-        tech: project.tech.map((tech) => tech.trim()).filter(Boolean),
+        bullets: cleanList(project.bullets),
+        tech: cleanList(project.tech),
       })),
     certifications: profile.certifications.filter((certification) =>
       certification.name.trim(),
     ),
   };
+}
+
+export async function getProfile(): Promise<Profile> {
+  const stored = await getLocal<Partial<Profile> | null>(STORAGE_KEYS.profile, null);
+  if (!stored) return emptyProfile();
+  const base = emptyProfile();
+  return {
+    ...base,
+    ...stored,
+    links: { ...base.links, ...stored.links },
+    experience: Array.isArray(stored.experience) ? stored.experience : [],
+    education: Array.isArray(stored.education) ? stored.education : [],
+    projects: Array.isArray(stored.projects) ? stored.projects : [],
+    certifications: Array.isArray(stored.certifications) ? stored.certifications : [],
+    skills: Array.isArray(stored.skills) ? stored.skills : [],
+    languages: Array.isArray(stored.languages) ? stored.languages : [],
+  };
+}
+
+export async function saveProfile(profile: Profile): Promise<Profile> {
+  const next = sanitizeProfile(profile);
   await setLocal(STORAGE_KEYS.profile, next);
   return next;
 }
@@ -111,27 +136,15 @@ export async function getSettings(): Promise<Settings> {
 export async function saveSettings(settings: Settings): Promise<void> {
   await setLocal(STORAGE_KEYS.settings, {
     ...settings,
-    mustHaveKeywords: settings.mustHaveKeywords
-      .map((keyword) => keyword.trim())
-      .filter(Boolean),
+    mustHaveKeywords: cleanList(settings.mustHaveKeywords),
   });
 }
 
 export async function getApiKey(settings: Settings): Promise<string> {
-  const key = settings.llm.sessionOnly
-    ? STORAGE_KEYS.llmKeySession
-    : STORAGE_KEYS.llmKey;
-
   if (settings.llm.sessionOnly) {
-    try {
-      const result = await browser.storage.session.get(key);
-      return (result[key] as string | undefined) ?? '';
-    } catch {
-      return '';
-    }
+    return getSessionValue(STORAGE_KEYS.llmKeySession);
   }
-
-  return getLocal<string>(key, '');
+  return getLocal<string>(STORAGE_KEYS.llmKey, '');
 }
 
 export async function setApiKey(
@@ -148,37 +161,31 @@ export async function setApiKey(
         'Chrome refused session storage. Turn off session-only mode and save the key locally.',
       );
     }
-  } else {
-    try {
-      await browser.storage.session.remove(STORAGE_KEYS.llmKeySession);
-    } catch {
-      // Session storage is optional.
-    }
-    await setLocal(STORAGE_KEYS.llmKey, value);
+    return;
   }
+
+  try {
+    await browser.storage.session.remove(STORAGE_KEYS.llmKeySession);
+  } catch {
+    // Session storage is optional.
+  }
+  await setLocal(STORAGE_KEYS.llmKey, value);
 }
 
-export async function getKeyStatus(): Promise<{
-  hasLocal: boolean;
-  hasSession: boolean;
-}> {
-  const local = await getLocal<string>(STORAGE_KEYS.llmKey, '');
-  let session = '';
-  try {
-    const result = await browser.storage.session.get(STORAGE_KEYS.llmKeySession);
-    session = (result[STORAGE_KEYS.llmKeySession] as string | undefined) ?? '';
-  } catch {
-    // Ignore unavailable session storage.
-  }
+export async function getKeyStatus(): Promise<KeyStatus> {
+  const [local, session] = await Promise.all([
+    getLocal<string>(STORAGE_KEYS.llmKey, ''),
+    getSessionValue(STORAGE_KEYS.llmKeySession),
+  ]);
   return { hasLocal: Boolean(local), hasSession: Boolean(session) };
 }
 
 export async function getJobs(): Promise<Job[]> {
-  return getLocal<Job[]>(STORAGE_KEYS.jobs, []);
+  return getList<Job>(STORAGE_KEYS.jobs);
 }
 
 export async function saveJobs(jobs: Job[]): Promise<void> {
-  await setLocal(STORAGE_KEYS.jobs, jobs.slice(0, STORAGE_LIMITS.jobs));
+  await setList(STORAGE_KEYS.jobs, jobs, STORAGE_LIMITS.jobs);
 }
 
 export async function upsertJob(job: Job): Promise<Job[]> {
@@ -186,12 +193,18 @@ export async function upsertJob(job: Job): Promise<Job[]> {
   const index = jobs.findIndex((item) => item.id === job.id || item.url === job.url);
   if (index >= 0) {
     const existing = jobs[index];
-    jobs[index] = { ...existing, ...job, status: existing?.status ?? job.status };
+    if (existing) {
+      jobs[index] = {
+        ...existing,
+        ...job,
+        status: existing.status ?? job.status,
+      };
+    }
   } else {
     jobs.unshift(job);
   }
   const trimmed = jobs.slice(0, STORAGE_LIMITS.jobs);
-  await saveJobs(trimmed);
+  await setLocal(STORAGE_KEYS.jobs, trimmed);
   return trimmed;
 }
 
@@ -206,7 +219,7 @@ export async function updateJob(
 }
 
 export async function getCvVersions(): Promise<CvVersion[]> {
-  return getLocal<CvVersion[]>(STORAGE_KEYS.cvVersions, []);
+  return getList<CvVersion>(STORAGE_KEYS.cvVersions);
 }
 
 export async function saveCvVersion(version: CvVersion): Promise<CvVersion[]> {
@@ -225,14 +238,11 @@ export async function getCvForJob(jobId: string): Promise<CvVersion | null> {
 }
 
 export async function getApplications(): Promise<Application[]> {
-  return getLocal<Application[]>(STORAGE_KEYS.applications, []);
+  return getList<Application>(STORAGE_KEYS.applications);
 }
 
 export async function saveApplications(applications: Application[]): Promise<void> {
-  await setLocal(
-    STORAGE_KEYS.applications,
-    applications.slice(0, STORAGE_LIMITS.applications),
-  );
+  await setList(STORAGE_KEYS.applications, applications, STORAGE_LIMITS.applications);
 }
 
 export async function upsertApplication(
@@ -243,20 +253,51 @@ export async function upsertApplication(
   if (index >= 0) applications[index] = application;
   else applications.unshift(application);
   const trimmed = applications.slice(0, STORAGE_LIMITS.applications);
-  await saveApplications(trimmed);
+  await setLocal(STORAGE_KEYS.applications, trimmed);
   return trimmed;
 }
 
+export async function updateApplication(
+  id: string,
+  patch: Partial<Application>,
+): Promise<Application[]> {
+  const applications = await getApplications();
+  const next = applications.map((application) =>
+    application.id === id ? { ...application, ...patch } : application,
+  );
+  await saveApplications(next);
+  return next;
+}
+
+export async function deleteApplication(id: string): Promise<Application[]> {
+  const applications = await getApplications();
+  const next = applications.filter((application) => application.id !== id);
+  await saveApplications(next);
+  return next;
+}
+
 export async function getSearches(): Promise<SearchSource[]> {
-  return getLocal<SearchSource[]>(STORAGE_KEYS.searches, []);
+  return getList<SearchSource>(STORAGE_KEYS.searches);
 }
 
 export async function saveSearches(searches: SearchSource[]): Promise<void> {
-  await setLocal(STORAGE_KEYS.searches, searches);
+  await setList(STORAGE_KEYS.searches, searches);
+}
+
+export async function updateSearch(
+  searchId: string,
+  patch: Partial<SearchSource>,
+): Promise<SearchSource[]> {
+  const searches = await getSearches();
+  const next = searches.map((search) =>
+    search.id === searchId ? { ...search, ...patch } : search,
+  );
+  await saveSearches(next);
+  return next;
 }
 
 export async function getDiagnostics(): Promise<Diagnostic[]> {
-  return getLocal<Diagnostic[]>(STORAGE_KEYS.diagnostics, []);
+  return getList<Diagnostic>(STORAGE_KEYS.diagnostics);
 }
 
 export async function logDiagnostic(
@@ -266,20 +307,16 @@ export async function logDiagnostic(
 ): Promise<void> {
   const existing = await getDiagnostics();
   const next: Diagnostic = { at: Date.now(), level, scope, message };
-  await setLocal(
+  await setList(
     STORAGE_KEYS.diagnostics,
-    [next, ...existing].slice(0, STORAGE_LIMITS.diagnostics),
+    [next, ...existing],
+    STORAGE_LIMITS.diagnostics,
   );
 }
 
 export async function countAppliedToday(applications?: Application[]): Promise<number> {
   const list = applications ?? (await getApplications());
-  return list.filter(
-    (app) =>
-      (app.status === 'applied' || app.status === 'external') &&
-      Boolean(app.appliedAt) &&
-      isSameDay(app.appliedAt),
-  ).length;
+  return countAppliedTodayFrom(list);
 }
 
 export interface ExportedData {
@@ -336,7 +373,7 @@ export async function importAllData(raw: unknown): Promise<{
   if (data.settings) await saveSettings(data.settings as Settings);
   await saveJobs(data.jobs as Job[]);
   if (Array.isArray(data.cvVersions)) {
-    await setLocal(STORAGE_KEYS.cvVersions, data.cvVersions);
+    await setList(STORAGE_KEYS.cvVersions, data.cvVersions, STORAGE_LIMITS.cvVersions);
   }
   if (Array.isArray(data.applications)) {
     await saveApplications(data.applications);

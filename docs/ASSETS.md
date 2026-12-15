@@ -2,7 +2,7 @@
 
 ## Brand mark
 
-The ApplyPilot mark is an original squircle + apply-arrow shape, maintained as SVG in `assets/brand/`. It is regenerated into PNGs, favicon.ico, SVG favicon, and an Apple touch icon by `npm run icons`. No text or letterforms are used in the mark.
+The ApplyPilot mark is an original squircle + apply-arrow shape, maintained as SVG in `assets/brand/`. It is regenerated into PNGs, favicon.ico, SVG favicon, and an Apple touch icon by `bun run icons`. No text or letterforms are used in the mark.
 
 - `assets/brand/icon.svg` — squircle mark
 - `assets/brand/icon-small.svg` — small-size mark

@@ -1,8 +1,7 @@
-import { createAdapter } from './base';
+import { createAdapter } from '~/adapters/base';
 
 export const indeed = createAdapter({
   id: 'indeed',
-  hostPattern: /(^|\.)indeed\.com$/i,
   jobUrlPattern: /viewjob\?jk=|\/job\/|\/m\/viewjob\?jk=/i,
   title: [
     '#jobTitle',

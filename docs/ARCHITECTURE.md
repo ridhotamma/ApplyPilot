@@ -6,22 +6,22 @@ This document is the implementation map for the MVP described in [`PRD.md`](./PR
 
 ```
 Chrome
-├── MV3 service worker        entrypoints/background.ts
+├── MV3 service worker        src/entrypoints/background.ts
 │   ├── LLM requests (fetch, host permissions, API key)
 │   ├── tab open/close helpers
 │   └── side panel behavior
-├── Side panel (React)        entrypoints/sidepanel/
+├── Side panel (React)        src/entrypoints/sidepanel/
 │   ├── current job + score
 │   ├── tailor / diff review / inline edit
 │   ├── PDF generation (jsPDF)
 │   └── apply + fill report
-├── Dashboard (React)         entrypoints/dashboard/
+├── Dashboard (React)         src/entrypoints/dashboard/
 │   ├── profile editor + PDF import (pdfjs-dist)
 │   ├── saved searches + scan orchestration
 │   ├── job shortlist
 │   ├── applications + duplicate detection
 │   └── settings, data export/delete
-├── Content script (TS)       entrypoints/content.ts
+├── Content script (TS)       src/entrypoints/content.ts
 │   ├── adapter registry
 │   ├── job + search extraction
 │   ├── apply-button detection
@@ -35,6 +35,8 @@ Chrome
 
 **Why no backend:** the product promise is local-only. The only outbound requests are to the configured LLM endpoint. There is no account system, no analytics endpoint, and no proxy to secure.
 
+**Why Bun:** Bun is the package manager, script runner, and test runner for the build tooling. The extension itself still ships as standard Chrome MV3 JavaScript bundled by WXT/Vite; no Bun runtime is embedded in the extension. `bun.lock` is the committed lockfile and the `bun --bun` flag ensures WXT and TypeScript run on Bun rather than Node.
+
 ## 1.1 UI layer
 
 The interface uses **Material UI 9** for all app chrome: `AppBar`/`Toolbar`, `Card`/`CardHeader`/`CardContent`, `TextField`/`Select`, `ToggleButtonGroup` tabs, `Table`, `Dialog`, `Accordion`, `Alert`, `Chip`, progress indicators, and Material icons. A custom `theme.ts` maps MUI to the Meta-inspired commerce tokens: white canvas, hairline surfaces, pill buttons, Montserrat as the Optimistic VF fallback, black marketing CTAs, and cobalt reserved for the fill/buy flow. `styles.css` keeps only layout and the CV document preview. The theme is shared by the dashboard and side panel through `AppProviders`.
@@ -43,63 +45,100 @@ The dashboard uses a permanent MUI `Drawer` sidebar on desktop and a temporary d
 
 Illustrations under `public/illustrations/` are downloaded from Pixabay and served locally as WebP; credits and sources are in [`ASSETS.md`](./ASSETS.md). The app mark itself is an original shape-only squircle/apply-arrow icon generated from `assets/brand/`.
 
-App icons are generated from `assets/brand/*.svg` with `npm run icons`: 16–512 px PNGs, a multi-size `favicon.ico`, SVG favicon, and Apple touch icon. `action.default_icon` and `manifest.icons` point at the generated files.
+App icons are generated from `assets/brand/*.svg` with `bun run icons`: 16–512 px PNGs, a multi-size `favicon.ico`, SVG favicon, and Apple touch icon. `action.default_icon` and `manifest.icons` point at the generated files.
 
 ## 2. Source map
 
-```
-entrypoints/
-  background.ts            message router, side panel behavior, install flow
-  content.ts               adapter dispatch + message handlers
-  sidepanel/index.html
-  sidepanel/main.tsx
-  sidepanel/App.tsx
-  dashboard/index.html
-  dashboard/main.tsx
-  dashboard/App.tsx
+Imports use the `~/` alias, which maps to `src/` via WXT's `srcDir` and the generated `.wxt/tsconfig.json` paths.
 
+```
 src/
+  entrypoints/
+    background.ts          message router, side panel behavior, install flow
+    content.ts             content-script bootstrap + message registration
+    sidepanel/
+      index.html
+      main.tsx
+      App.tsx              state composition
+      apply-target.ts      resolve post-click tab + wait for content script
+      hooks/
+        useProfileData.ts  profile/settings/key loading + storage sync
+        useActiveJob.ts    active tab capture, scoring, duplicate detection
+      components/          header, setup, job summary, CV/letter editors, fill panel, manual capture
+    dashboard/
+      index.html
+      main.tsx
+      App.tsx              dashboard shell + shared state/actions
+      navigation.ts        tabs + metadata
+      components/          sidebar drawer
+      sections/
+        OverviewSection.tsx
+        ProfileSection.tsx + profile/ editors
+        JobsSection.tsx + jobs/ cards
+        ApplicationsSection.tsx + applications/ stats + table
+        SettingsSection.tsx + settings/ cards
+
   lib/
     types.ts               all domain types
-    constants.ts           providers, platforms, defaults
-    storage.ts             typed chrome.storage wrappers
+    constants.ts           providers, platforms, ATS labels, defaults, storage limits
+    storage.ts             typed chrome.storage wrappers + collection helpers
     messages.ts            message protocol + response types
-    tabs.ts                active tab, sendMessage with timeout, inject fallback
-    llm.ts                 provider client, generation + validation
-    prompts.ts             prompt builders, JSON extraction
-    schema.ts              zod schemas for LLM output
-    scoring.ts             deterministic fit score, keyword taxonomy
+    runtime.ts             typed background request client with timeout
+    messaging.ts           shared runtime.onMessage handler registration
+    tabs.ts                active tab, DOM send with timeout, tab helpers
+    skills.ts              skill taxonomy, alias canonicalization, extraction
+    scoring.ts             deterministic fit score + scoreJobRecord
     dedupe.ts              company/title normalization + similarity
-    pdf.ts                 jsPDF CV + cover letter builders
-    files.ts               base64 <-> File, download helpers
-    scan.ts                saved-search scan orchestration
-    profile.ts             empty profile, completeness, sample data
+    applications.ts        status metadata/tones + application stats
+    cover-letter.ts        shared cover-letter text assembly
     language.ts            EN/ID detection
+    profile.ts             empty profile, completeness, prompt facts
+    sample-profile.ts      clearly fictional example profile
+    pdf.ts                 jsPDF CV + cover letter builders
+    pdf-import.ts          pdfjs-dist text extraction
+    files.ts               base64 helpers + blob/JSON downloads
+    scan.ts                saved-search scan orchestration
+    llm/
+      index.ts             public re-exports
+      client.ts            OpenAI-compatible provider client + errors
+      generate.ts          generation, fact validation, CV parsing
+      prompts.ts           prompt builders + JSON extraction
+      schema.ts            zod schemas for LLM output
+
   adapters/
-    types.ts               PlatformAdapter contract
+    types.ts               PlatformAdapter contract + card extraction options
     registry.ts            URL -> adapter
-    shared.ts              JSON-LD, text, element helpers
+    base.ts                selector-config adapter factory
+    dom.ts                 text/element/visibility helpers
+    jsonld.ts              JSON-LD JobPosting + fallback merging
+    ats.ts                 apply-button detection + external ATS detection
+    fill.ts                form field classification + filling + file injection
+    search.ts              search card extraction + dedupe
+    content-handler.ts     content-script request dispatch
     jobstreet.ts
     glints.ts
     linkedin.ts
     kalibrr.ts
     indeed.ts
     generic.ts
+
   ui/
-    theme.ts              MUI theme mapped to the Meta-inspired tokens
-    AppProviders.tsx      ThemeProvider + CssBaseline
-    components.tsx        MUI-backed Button, Card, Field, Badge, Tabs, etc.
-    ConfirmDialog.tsx     MUI confirmation dialog
+    theme.ts               MUI theme mapped to the Meta-inspired tokens
+    AppProviders.tsx       ThemeProvider + CssBaseline
+    components.tsx         MUI-backed Button, Card, Field, Badge, StatCard, Tabs, etc.
+    ConfirmDialog.tsx      MUI confirmation dialog
     icons.tsx
     previews.tsx
-    styles.css            layout and custom surfaces; component visuals live in MUI theme
-assets/brand/             SVG icon sources
-scripts/generate-icons.mjs  PNG/ICO/favicon generation
+    styles.css             layout and custom surfaces; component visuals live in MUI theme
+
+assets/brand/              SVG icon sources
+scripts/generate-icons.ts  PNG/ICO/favicon generation (Bun)
+tests/core.test.ts         Bun unit tests for pure library logic
 ```
 
 ## 3. Message protocol
 
-All messages are typed in `src/lib/messages.ts` and use `browser.runtime.sendMessage` (UI ↔ worker) or `browser.tabs.sendMessage` (UI ↔ content).
+All messages are typed in `src/lib/messages.ts` and use `browser.runtime.sendMessage` (UI ↔ worker) or `browser.tabs.sendMessage` (UI ↔ content). `src/lib/runtime.ts` wraps background calls with a typed `sendBackground` helper, and `src/lib/messaging.ts` registers both background and content handlers with the same request/response envelope.
 
 | Message | From → To | Purpose |
 | --- | --- | --- |
@@ -111,11 +150,10 @@ All messages are typed in `src/lib/messages.ts` and use `browser.runtime.sendMes
 | `LLM_TEST` | UI → worker | Validate key/model with a 1-token request |
 | `LLM_GENERATE` | UI → worker | Tailor CV + cover letter; returns validated `GeneratedDocs` |
 | `LLM_PARSE_CV` | UI → worker | Parse extracted CV text into a `Profile` draft |
-| `OPEN_TAB` / `CLOSE_TAB` | UI → worker | Background scan tabs |
-| `OPEN_SIDE_PANEL` | dashboard → worker | `chrome.sidePanel.open({ tabId })` after a user gesture |
-| `GET_ACTIVE_TAB` | UI → worker | Tab id/url for the current window |
+| `LLM_CHAT` | UI → worker | Generic JSON/plain chat call through the configured provider |
+| `GET_KEY_STATUS` | UI → worker | Check whether a local/session key exists |
 
-Responses are `{ ok: true, data } | { ok: false, error }`. `tabs.ts` enforces a 15-second timeout for DOM messages and 120 seconds for LLM calls.
+Responses are `{ ok: true, data } | { ok: false, error, code? }`. `tabs.ts` enforces a 15-second default timeout for DOM messages (longer timeouts are passed for job capture and form fill); `runtime.ts` allows up to 310 seconds for multi-step LLM generation.
 
 ## 4. Storage
 
@@ -139,7 +177,7 @@ No IndexedDB in v1: the total payload is well under `storage.local`'s 10 MB quot
 
 ```
 UI: LLM_GENERATE { profile, job, languageMode }
-  worker:
+  worker (lib/llm/client.ts + lib/llm/generate.ts):
     1. read settings + key
     2. build prompt (facts + delimited JD)
     3. POST {base}/chat/completions, response_format=json_object
@@ -168,7 +206,7 @@ Prompt injection: the JD is wrapped in `<job_description>` and preceded by an in
 Deterministic, local, zero tokens. Inputs: `Profile`, `Job`, `Settings`.
 
 1. Normalize text (lowercase, strip punctuation, collapse whitespace).
-2. Extract JD skill terms using a curated taxonomy (aliases → canonical) plus the profile's own skills.
+2. Extract JD skill terms using a curated taxonomy + aliases (`src/lib/skills.ts`) plus the profile's own skills.
 3. `skillCoverage` = matched / top-N required terms.
 4. `titleSimilarity` = weighted token overlap against headline and recent titles, with role synonyms.
 5. `seniorityFit` from title level and years mentioned in the JD.
@@ -176,7 +214,7 @@ Deterministic, local, zero tokens. Inputs: `Profile`, `Job`, `Settings`.
 7. `freshness` decay over 30 days when a date is available.
 8. Subtract must-have keyword penalties; clamp 0–100.
 
-Output includes `reasons`, `matchedSkills`, `missingSkills` so the UI can explain the number. The LLM never produces the score.
+Output includes `reasons`, `matchedSkills`, `missingSkills` so the UI can explain the number. `scoreJobRecord` attaches that result to a `Job` record for consistent persistence across scans, side panel capture, and manual capture. The LLM never produces the score.
 
 ## 7. Adapters
 
@@ -189,10 +227,12 @@ interface PlatformAdapter {
   getJob(doc: Document, url: string): JobContext | null;
   getSearchResults(doc: Document): JobCard[];
   findApplyButton(doc: Document): HTMLElement | null;
-  isExternalAts(url: URL): boolean;
+  isExternalAts(url: URL): string | null;
   fill(doc: Document, payload: FillPayload): FillReport;
 }
 ```
+
+Platform adapters are built with `createAdapter` from selector configs in `src/adapters/base.ts`; shared behavior is split into focused modules: DOM helpers (`dom.ts`), JSON-LD extraction/merging (`jsonld.ts`), apply/ATS detection (`ats.ts`), form filling (`fill.ts`), and search-card extraction (`search.ts`). Host matching reuses `PLATFORM_HOSTS` from `src/lib/constants.ts` so adapter matching, platform detection, and manifests stay consistent.
 
 Extraction priority: platform selectors → JSON-LD `JobPosting` → Open Graph/meta → visible heading + largest text block. Apply detection: platform selector first, then visible button/link whose normalized text matches `apply|lamar|easy apply|postuler` and is not a submit button.
 
@@ -225,7 +265,7 @@ Limits: scans are sequential, tabs close after extraction, and the dashboard sho
 - All text is selectable; no images, columns, or tables.
 - CV and cover letter share the header block and file-naming convention.
 
-Exports return `{ blob, base64, fileName }`. The UI downloads via an object URL and passes base64 to the content script for file inputs. PDFs are regenerated from the current `CvVersion`, so edits are always reflected and no stale files accumulate.
+Exports return `{ blob, base64, fileName }`. The UI downloads via `downloadBlob` in `src/lib/files.ts` and passes base64 to the content script for file inputs. PDFs are regenerated from the current `CvVersion`, so edits are always reflected and no stale files accumulate.
 
 ## 10. Failure handling
 
@@ -244,10 +284,12 @@ Exports return `{ blob, base64, fileName }`. The UI downloads via an object URL 
 ## 11. Development
 
 ```bash
-npm install
-npm run dev        # WXT dev server, loads a Chrome instance
-npm run build      # production build -> .output/chrome-mv3
-npm run compile    # wxt prepare + tsc --noEmit
+bun install
+bun run dev        # WXT dev server, loads a Chrome instance
+bun run build      # production build -> .output/chrome-mv3
+bun run compile    # wxt prepare + tsc --noEmit
+bun run test       # Bun unit tests
+bun run icons      # regenerate PNG/ICO/favicon assets
 ```
 
 Load unpacked: `chrome://extensions` → Developer mode → **Load unpacked** → `.output/chrome-mv3`.

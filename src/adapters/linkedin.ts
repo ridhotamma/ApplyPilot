@@ -1,8 +1,7 @@
-import { createAdapter } from './base';
+import { createAdapter } from '~/adapters/base';
 
 export const linkedin = createAdapter({
   id: 'linkedin',
-  hostPattern: /(^|\.)linkedin\.com$/i,
   jobUrlPattern: /\/jobs\/view\/\d+/i,
   title: [
     '.job-detail-title',

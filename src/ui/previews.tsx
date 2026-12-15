@@ -1,4 +1,4 @@
-import type { CvVersion, Profile } from '../lib/types';
+import type { CvVersion, Profile } from '~/lib/types';
 
 function contactLine(profile: Profile): string {
   return [

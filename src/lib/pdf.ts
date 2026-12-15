@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
-import type { CvVersion, Profile } from './types';
+import { arrayBufferToBase64, downloadBlob } from '~/lib/files';
+import type { CvVersion, Profile } from '~/lib/types';
 
 const PAGE_WIDTH = 210;
 const PAGE_HEIGHT = 297;
@@ -25,15 +26,24 @@ function safePart(value: string, fallback: string): string {
   return cleaned || fallback;
 }
 
+function pdfFileName(
+  prefix: string,
+  profile: Profile,
+  company: string,
+  role: string,
+): string {
+  return `${safePart(profile.fullName, 'Candidate')}_${prefix}_${safePart(
+    company,
+    'Company',
+  )}_${safePart(role, 'Role')}.pdf`;
+}
+
 export function cvFileName(
   profile: Profile,
   company: string,
   role: string,
 ): string {
-  return `${safePart(profile.fullName, 'Candidate')}_CV_${safePart(
-    company,
-    'Company',
-  )}_${safePart(role, 'Role')}.pdf`;
+  return pdfFileName('CV', profile, company, role);
 }
 
 export function coverLetterFileName(
@@ -41,10 +51,7 @@ export function coverLetterFileName(
   company: string,
   role: string,
 ): string {
-  return `${safePart(profile.fullName, 'Candidate')}_CoverLetter_${safePart(
-    company,
-    'Company',
-  )}_${safePart(role, 'Role')}.pdf`;
+  return pdfFileName('CoverLetter', profile, company, role);
 }
 
 class Layout {
@@ -100,15 +107,15 @@ class Layout {
     this.doc.setTextColor(...(options.color ?? INK));
 
     const lines = this.doc.splitTextToSize(value, width) as string[];
-    const lh = this.lineHeight(size);
+    const lineHeight = this.lineHeight(size);
     for (const line of lines) {
-      this.ensure(lh);
+      this.ensure(lineHeight);
       if (options.align === 'right') {
         this.doc.text(line, x + width, this.y, { align: 'right' });
       } else {
         this.doc.text(line, x, this.y);
       }
-      this.y += lh;
+      this.y += lineHeight;
     }
     this.y += gap;
   }
@@ -127,7 +134,7 @@ class Layout {
   }
 
   bullet(value: string, size = 9.2): void {
-    const lh = this.lineHeight(size);
+    const lineHeight = this.lineHeight(size);
     const bulletX = MARGIN;
     const textX = MARGIN + 4;
     const width = CONTENT_WIDTH - 4;
@@ -137,10 +144,10 @@ class Layout {
     this.doc.setTextColor(...INK);
 
     lines.forEach((line, index) => {
-      this.ensure(lh);
+      this.ensure(lineHeight);
       if (index === 0) this.doc.text('•', bulletX, this.y);
       this.doc.text(line, textX, this.y);
-      this.y += lh;
+      this.y += lineHeight;
     });
   }
 
@@ -162,13 +169,8 @@ class Layout {
   }
 }
 
-function header(layout: Layout, profile: Profile, headline: string): void {
-  layout.text(profile.fullName || 'Your Name', { size: 21, bold: true, gap: 1 });
-  if (headline) {
-    layout.text(headline, { size: 10.4, color: MUTED, gap: 1.4 });
-  }
-
-  const contact = [
+function contactLine(profile: Profile): string {
+  return [
     profile.email,
     profile.phone,
     profile.location,
@@ -177,7 +179,15 @@ function header(layout: Layout, profile: Profile, headline: string): void {
   ]
     .filter((value) => Boolean(value && value.trim()))
     .join('  ·  ');
+}
 
+function header(layout: Layout, profile: Profile, headline: string): void {
+  layout.text(profile.fullName || 'Your Name', { size: 21, bold: true, gap: 1 });
+  if (headline) {
+    layout.text(headline, { size: 10.4, color: MUTED, gap: 1.4 });
+  }
+
+  const contact = contactLine(profile);
   if (contact) {
     layout.text(contact, { size: 8.2, color: MUTED, gap: 2.6 });
   }
@@ -187,14 +197,12 @@ function header(layout: Layout, profile: Profile, headline: string): void {
   layout.y += 7;
 }
 
-export function buildCvPdf(profile: Profile, version: CvVersion, job: {
-  company: string;
-  title: string;
-}): PdfResult {
-  const layout = new Layout(
-    `${profile.fullName} — CV`,
-    profile.fullName,
-  );
+export function buildCvPdf(
+  profile: Profile,
+  version: CvVersion,
+  job: { company: string; title: string },
+): PdfResult {
+  const layout = new Layout(`${profile.fullName} — CV`, profile.fullName);
   header(layout, profile, version.headline || profile.headline);
 
   layout.section('Summary');
@@ -213,10 +221,8 @@ export function buildCvPdf(profile: Profile, version: CvVersion, job: {
   );
 
   for (const exp of profile.experience) {
-    const bullets =
-      versionById.get(exp.id) && versionById.get(exp.id)!.length > 0
-        ? versionById.get(exp.id)!
-        : exp.bullets;
+    const tailored = versionById.get(exp.id);
+    const bullets = tailored && tailored.length > 0 ? tailored : exp.bullets;
 
     layout.ensure(12);
     layout.text(exp.title, { size: 10.2, bold: true });
@@ -243,9 +249,7 @@ export function buildCvPdf(profile: Profile, version: CvVersion, job: {
     layout.section('Projects');
     for (const project of profile.projects.slice(0, 3)) {
       layout.text(project.name, { size: 9.8, bold: true });
-      const meta = [project.tech.join(', '), project.link]
-        .filter(Boolean)
-        .join(' · ');
+      const meta = [project.tech.join(', '), project.link].filter(Boolean).join(' · ');
       if (meta) layout.text(meta, { size: 8.2, color: MUTED });
       if (project.description) {
         layout.text(project.description, { size: 9.1 });
@@ -297,9 +301,7 @@ export function buildCvPdf(profile: Profile, version: CvVersion, job: {
   }
 
   layout.footer(`${profile.fullName || 'CV'} — Curriculum Vitae`);
-
-  const fileName = cvFileName(profile, job.company, job.title);
-  return toResult(layout.doc, fileName);
+  return toResult(layout.doc, cvFileName(profile, job.company, job.title));
 }
 
 export function buildCoverLetterPdf(
@@ -332,9 +334,10 @@ export function buildCoverLetterPdf(
   layout.text(version.coverLetter.closing, { size: 10, gap: 1 });
 
   layout.footer(`${profile.fullName || 'Cover Letter'} — Cover Letter`);
-
-  const fileName = coverLetterFileName(profile, job.company, job.title);
-  return toResult(layout.doc, fileName);
+  return toResult(
+    layout.doc,
+    coverLetterFileName(profile, job.company, job.title),
+  );
 }
 
 function toResult(doc: jsPDF, fileName: string): PdfResult {
@@ -347,26 +350,8 @@ function toResult(doc: jsPDF, fileName: string): PdfResult {
   };
 }
 
-function arrayBufferToBase64(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let binary = '';
-  const chunkSize = 0x2000;
-  for (let index = 0; index < bytes.length; index += chunkSize) {
-    const chunk = bytes.subarray(index, index + chunkSize);
-    binary += String.fromCharCode(...chunk);
-  }
-  return btoa(binary);
-}
-
 export function downloadPdf(result: PdfResult): void {
-  const url = URL.createObjectURL(result.blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = result.fileName;
-  document.body.append(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  downloadBlob(result.blob, result.fileName);
 }
 
 export function openPdf(result: PdfResult): void {

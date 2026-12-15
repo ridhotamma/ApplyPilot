@@ -5,8 +5,8 @@ The extension is only as good as its live adapters. This document records what w
 ## 1. Load the build
 
 ```bash
-npm install
-npm run build
+bun install
+bun run build
 ```
 
 `chrome://extensions` → Developer mode → **Load unpacked** → `.output/chrome-mv3`.
@@ -153,7 +153,7 @@ rg "\.click\(\)" src entrypoints
 rg "fetch\(" src entrypoints
 ```
 
-Only `fetch` in `src/lib/llm.ts` should reach the network. `button.click()` is only used for the Apply entry, radio choices, and PDF download anchors.
+Only `fetch` in `src/lib/llm/client.ts` should reach the network. `button.click()` is only used for the Apply entry, radio choices, and PDF download anchors.
 
 ## 5. Platform QA checklist
 
@@ -205,7 +205,7 @@ Run this after any selector change.
      .map(el => [el.getAttribute('data-automation'), el.getAttribute('data-testid'), el.innerText?.slice(0, 60)])
    ```
 3. Add the narrowest selector to the relevant `src/adapters/*.ts` list. Prefer semantic attributes over hashed class names.
-4. `npm run compile && npm run build`.
+4. `bun run test && bun run compile && bun run build`.
 5. Reload the unpacked extension and the job tab.
 6. Re-run the platform checklist.
 

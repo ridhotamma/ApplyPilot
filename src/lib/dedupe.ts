@@ -1,4 +1,4 @@
-import type { Application, Job } from './types';
+import type { Application, Job } from '~/lib/types';
 
 const COMPANY_SUFFIXES = new RegExp(
   '\\b(pt|cv|tbk|inc|incorporated|ltd|limited|llc|corp|corporation|co|company|group|holdings|indonesia|id)\\b',

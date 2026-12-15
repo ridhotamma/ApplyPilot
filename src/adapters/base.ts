@@ -1,23 +1,20 @@
-import type { JobContext, Platform } from '../lib/types';
-import type { FillPayload, FillReport } from '../lib/types';
-import type { CardExtractionOptions, PlatformAdapter } from './shared';
-import {
-  anchorsToCards,
-  blockTextOf,
-  dedupeCards,
-  externalAtsFor,
-  fillForm,
-  findApplyButton,
-  firstElement,
-  firstText,
-  isVisible,
-  jsonLdJob,
-  mergeJob,
-} from './shared';
+import { PLATFORM_HOSTS } from '~/lib/constants';
+import type {
+  FillPayload,
+  FillReport,
+  JobCard,
+  JobContext,
+  Platform,
+} from '~/lib/types';
+import { externalAtsFor, findApplyButton } from '~/adapters/ats';
+import { blockTextOf, firstElement, firstText, isVisible } from '~/adapters/dom';
+import { fillForm } from '~/adapters/fill';
+import { jsonLdJob, mergeJob } from '~/adapters/jsonld';
+import { anchorsToCards, dedupeCards } from '~/adapters/search';
+import type { CardExtractionOptions, PlatformAdapter } from '~/adapters/types';
 
 export interface AdapterConfig {
   id: Exclude<Platform, 'generic'>;
-  hostPattern: RegExp;
   jobUrlPattern?: RegExp;
   title: string[];
   company: string[];
@@ -44,7 +41,7 @@ export function createAdapter(config: AdapterConfig): PlatformAdapter {
     id: config.id,
 
     matches(url: URL): boolean {
-      return config.hostPattern.test(url.hostname);
+      return PLATFORM_HOSTS[config.id].test(url.hostname);
     },
 
     getJob(doc: Document, url: string): JobContext | null {
@@ -79,13 +76,11 @@ export function createAdapter(config: AdapterConfig): PlatformAdapter {
       return mergeJob(config.id, jobUrl, primary, structured ?? {});
     },
 
-    getSearchResults(doc: Document): JobCardLike[] {
+    getSearchResults(doc: Document): JobCard[] {
       const cards = anchorsToCards(doc, config.id, config.search);
-      const normalized = config.normalizeCardUrl
-        ? cards.map((card) => ({
-            ...card,
-            url: config.normalizeCardUrl!(card.url),
-          }))
+      const normalize = config.normalizeCardUrl;
+      const normalized = normalize
+        ? cards.map((card) => ({ ...card, url: normalize(card.url) }))
         : cards;
       return dedupeCards(normalized);
     },
@@ -110,5 +105,3 @@ export function createAdapter(config: AdapterConfig): PlatformAdapter {
     },
   };
 }
-
-type JobCardLike = ReturnType<typeof anchorsToCards>[number];

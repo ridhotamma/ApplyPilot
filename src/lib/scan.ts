@@ -1,8 +1,9 @@
-import { platformFromUrl } from './constants';
-import { canonicalUrl, hashId } from './util';import { scoreJob } from './scoring';
-import { getJobs, getSearches, saveJobs, saveSearches } from './storage';
-import type { Job, Profile, SearchSource, Settings } from './types';
-import { closeTab, delay, openTab, sendToTab, waitForContentScript } from './tabs';
+import { platformFromUrl, STORAGE_LIMITS } from '~/lib/constants';
+import { scoreJobRecord } from '~/lib/scoring';
+import { getJobs, saveJobs, updateSearch } from '~/lib/storage';
+import type { Job, Profile, SearchSource, Settings } from '~/lib/types';
+import { closeTab, delay, openTab, sendToTab, waitForContentScript } from '~/lib/tabs';
+import { canonicalUrl, hashId } from '~/lib/util';
 
 export type ScanPhase = 'opening' | 'extracting' | 'scoring' | 'done' | 'error';
 
@@ -11,17 +12,6 @@ export interface ScanUpdate {
   phase: ScanPhase;
   message: string;
   count?: number;
-}
-
-async function updateSearchMeta(
-  searchId: string,
-  patch: Partial<SearchSource>,
-): Promise<void> {
-  const searches = await getSearches();
-  const next = searches.map((search) =>
-    search.id === searchId ? { ...search, ...patch } : search,
-  );
-  await saveSearches(next);
 }
 
 export async function scanSearch(
@@ -76,14 +66,7 @@ export async function scanSearch(
         sourceSearchId: existingJob?.sourceSearchId ?? search.id,
       };
 
-      const result = scoreJob(profile, base, settings);
-      const scored: Job = {
-        ...base,
-        score: result.score,
-        matchedSkills: result.matchedSkills,
-        missingSkills: result.missingSkills,
-        reasons: result.reasons,
-      };
+      const { job: scored } = scoreJobRecord(profile, base, settings);
 
       if (index !== undefined) existing[index] = scored;
       else {
@@ -92,9 +75,9 @@ export async function scanSearch(
       }
     }
 
-    const trimmed = existing.slice(0, 500);
+    const trimmed = existing.slice(0, STORAGE_LIMITS.jobs);
     await saveJobs(trimmed);
-    await updateSearchMeta(search.id, {
+    await updateSearch(search.id, {
       lastScanAt: Date.now(),
       lastScanCount: cards.length,
       lastError: undefined,
@@ -104,7 +87,7 @@ export async function scanSearch(
     return cards.length;
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Scan failed.';
-    await updateSearchMeta(search.id, {
+    await updateSearch(search.id, {
       lastScanAt: Date.now(),
       lastError: message,
     });

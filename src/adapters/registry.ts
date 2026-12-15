@@ -1,10 +1,10 @@
-import { generic } from './generic';
-import { glints } from './glints';
-import { indeed } from './indeed';
-import { jobstreet } from './jobstreet';
-import { kalibrr } from './kalibrr';
-import { linkedin } from './linkedin';
-import type { PlatformAdapter } from './shared';
+import { generic } from '~/adapters/generic';
+import { glints } from '~/adapters/glints';
+import { indeed } from '~/adapters/indeed';
+import { jobstreet } from '~/adapters/jobstreet';
+import { kalibrr } from '~/adapters/kalibrr';
+import { linkedin } from '~/adapters/linkedin';
+import type { PlatformAdapter } from '~/adapters/types';
 
 const PLATFORM_ADAPTERS: PlatformAdapter[] = [
   jobstreet,
@@ -17,9 +17,7 @@ const PLATFORM_ADAPTERS: PlatformAdapter[] = [
 export function adapterForUrl(url: string): PlatformAdapter {
   try {
     const parsed = new URL(url);
-    return (
-      PLATFORM_ADAPTERS.find((adapter) => adapter.matches(parsed)) ?? generic
-    );
+    return PLATFORM_ADAPTERS.find((adapter) => adapter.matches(parsed)) ?? generic;
   } catch {
     return generic;
   }

@@ -4,13 +4,18 @@
   "version": "0.1.0",
   "type": "module",
   "description": "Local-first Chrome extension that tailors your CV and cover letter per job, fills applications, and stops before submit.",
+  "packageManager": "bun@1.4.4",
+  "engines": {
+    "bun": ">=1.2"
+  },
   "scripts": {
-    "dev": "wxt",
-    "build": "wxt build",
-    "zip": "wxt zip",
-    "compile": "wxt prepare && tsc --noEmit",
-    "icons": "node scripts/generate-icons.mjs",
-    "postinstall": "wxt prepare"
+    "dev": "bun --bun wxt",
+    "build": "bun --bun wxt build",
+    "zip": "bun --bun wxt zip",
+    "compile": "bun --bun wxt prepare && bun --bun tsc --noEmit",
+    "icons": "bun scripts/generate-icons.ts",
+    "test": "bun test",
+    "postinstall": "bun --bun wxt prepare"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
@@ -25,6 +30,8 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@wxt-dev/module-react": "^1.2.2",

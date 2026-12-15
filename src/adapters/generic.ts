@@ -1,19 +1,15 @@
-import type { JobContext } from '../lib/types';
-import type { PlatformAdapter } from './shared';
+import type { JobCard, JobContext } from '~/lib/types';
+import { externalAtsFor, findApplyButton } from '~/adapters/ats';
 import {
-  anchorsToCards,
   blockTextOf,
-  dedupeCards,
-  externalAtsFor,
-  fillForm,
-  findApplyButton,
   firstElement,
   firstText,
-  jsonLdJob,
-  largestTextBlock,
-  mergeJob,
   metaContent,
-} from './shared';
+} from '~/adapters/dom';
+import { fillForm } from '~/adapters/fill';
+import { jsonLdJob, largestTextBlock, mergeJob } from '~/adapters/jsonld';
+import { anchorsToCards, dedupeCards } from '~/adapters/search';
+import type { PlatformAdapter } from '~/adapters/types';
 
 export const generic: PlatformAdapter = {
   id: 'generic',
@@ -72,7 +68,7 @@ export const generic: PlatformAdapter = {
     );
   },
 
-  getSearchResults(doc: Document) {
+  getSearchResults(doc: Document): JobCard[] {
     return dedupeCards(
       anchorsToCards(doc, 'generic', {
         hrefPattern: /(job|career|lowongan|vacanc|position|opportunit)/i,

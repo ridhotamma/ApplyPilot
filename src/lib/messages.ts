@@ -10,7 +10,12 @@ import type {
   Platform,
   Profile,
   Settings,
-} from './types';
+} from '~/lib/types';
+
+export interface KeyStatus {
+  hasLocal: boolean;
+  hasSession: boolean;
+}
 
 export interface FindApplyResult {
   found: boolean;
@@ -18,6 +23,21 @@ export interface FindApplyResult {
   message: string;
   url: string;
   externalAts?: string | null;
+}
+
+export interface GenerateResult {
+  docs: GeneratedDocs;
+  model: string;
+}
+
+export interface TestResult {
+  model: string;
+  latencyMs: number;
+  sample: string;
+}
+
+export interface ParseCvResult {
+  parsed: ParsedCv;
 }
 
 export type ContentRequest =
@@ -47,6 +67,14 @@ export type RuntimeRequest =
   | { type: 'LLM_CHAT'; messages: ChatMessage[]; json?: boolean }
   | { type: 'GET_KEY_STATUS' };
 
+export interface RuntimeResponseData {
+  LLM_TEST: TestResult;
+  LLM_GENERATE: GenerateResult;
+  LLM_PARSE_CV: ParseCvResult;
+  LLM_CHAT: { text: string };
+  GET_KEY_STATUS: KeyStatus;
+}
+
 export interface RuntimeSuccess<T> {
   ok: true;
   data: T;
@@ -60,24 +88,13 @@ export interface RuntimeFailure {
 
 export type RuntimeResponse<T> = RuntimeSuccess<T> | RuntimeFailure;
 
+export type BackgroundResponse<T extends RuntimeRequest['type']> = RuntimeResponse<
+  RuntimeResponseData[T]
+>;
+
 export type ContentResponse<T extends ContentRequest['type']> = RuntimeResponse<
   ContentResponseData[T]
 >;
-
-export interface GenerateResult {
-  docs: GeneratedDocs;
-  model: string;
-}
-
-export interface TestResult {
-  model: string;
-  latencyMs: number;
-  sample: string;
-}
-
-export interface ParseCvResult {
-  parsed: ParsedCv;
-}
 
 export function isRuntimeFailure(value: unknown): value is RuntimeFailure {
   return Boolean(

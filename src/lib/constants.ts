@@ -1,9 +1,6 @@
-import type {
-  DefaultAnswers,
-  LlmProvider,
-  Platform,
-  Settings,
-} from './types';
+import type { DefaultAnswers, LlmProvider, Platform, Settings } from '~/lib/types';
+
+export type SupportedPlatform = Exclude<Platform, 'generic'>;
 
 export const PLATFORM_LABELS: Record<Platform, string> = {
   jobstreet: 'JobStreet',
@@ -14,7 +11,7 @@ export const PLATFORM_LABELS: Record<Platform, string> = {
   generic: 'Generic',
 };
 
-export const PLATFORM_HOSTS: Record<Exclude<Platform, 'generic'>, RegExp> = {
+export const PLATFORM_HOSTS: Record<SupportedPlatform, RegExp> = {
   jobstreet: /(^|\.)jobstreet\.(co\.id|com|com\.my|com\.sg)$/i,
   glints: /(^|\.)glints\.com$/i,
   linkedin: /(^|\.)linkedin\.com$/i,
@@ -88,6 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
 };
 
 export const PDF_MARGIN_MM = 16;
+export const PDF_MAX_IMPORT_BYTES = 15 * 1024 * 1024;
 export const STORAGE_LIMITS = {
   jobs: 500,
   cvVersions: 200,
@@ -111,4 +109,16 @@ export function platformFromUrl(url: string): Platform {
 
 export function isSupportedPlatform(url: string): boolean {
   return platformFromUrl(url) !== 'generic';
+}
+
+export function atsLabelForHostname(hostname: string): string | null {
+  return KNOWN_ATS.find(({ host }) => host.test(hostname))?.label ?? null;
+}
+
+export function atsLabelForUrl(url: string): string | null {
+  try {
+    return atsLabelForHostname(new URL(url).hostname);
+  } catch {
+    return null;
+  }
 }

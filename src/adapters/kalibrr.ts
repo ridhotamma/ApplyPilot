@@ -1,5 +1,5 @@
-import { createAdapter } from './base';
-import { blockTextOf, cleanText } from './shared';
+import { createAdapter } from '~/adapters/base';
+import { blockTextOf, cleanText } from '~/adapters/dom';
 
 function descriptionFromHeading(doc: Document): string {
   const heading = [...doc.querySelectorAll('h2, h3, h4')].find((element) =>
@@ -34,7 +34,6 @@ function stripLocale(url: string): string {
 
 export const kalibrr = createAdapter({
   id: 'kalibrr',
-  hostPattern: /(^|\.)kalibrr\.com$/i,
   jobUrlPattern: /\/jobs\/[^/?#]+|\/c\/[^/]+\/jobs\//i,
   title: [
     '[data-testid="job-title"]',

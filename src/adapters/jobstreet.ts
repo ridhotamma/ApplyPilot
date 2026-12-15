@@ -1,8 +1,7 @@
-import { createAdapter } from './base';
+import { createAdapter } from '~/adapters/base';
 
 export const jobstreet = createAdapter({
   id: 'jobstreet',
-  hostPattern: /(^|\.)jobstreet\.(co\.id|com|com\.my|com\.sg)$/i,
   jobUrlPattern: /\/job\/[^/?#]+/i,
   title: [
     'h1[data-automation="job-detail-title"]',

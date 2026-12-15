@@ -38,9 +38,11 @@ Generic auto-appliers fail because they send the same CV everywhere. AI resume b
 
 ## Quick start
 
+Requires [Bun](https://bun.sh) 1.2+ (the build tooling, scripts, and tests all run on Bun).
+
 ```bash
-npm install
-npm run build
+bun install
+bun run build
 ```
 
 1. Open `chrome://extensions`.
@@ -54,7 +56,7 @@ npm run build
 For development with hot reload:
 
 ```bash
-npm run dev
+bun run dev
 ```
 
 ## How a run works
@@ -78,6 +80,8 @@ A typical tailored application is ~4k–8k input tokens plus ~1.5k output tokens
 | --- | --- |
 | Extension | Manifest V3, Chrome 116+ |
 | Framework | WXT 0.21 + React 19 + TypeScript 5.9 |
+| Tooling | Bun 1.4 (package manager, script runner, tests; extension still ships as Chrome MV3) |
+| Imports | `~/` path alias mapped to `src/` |
 | Storage | `chrome.storage.local` + `chrome.storage.session` for the optional session-only key |
 | LLM | OpenAI-compatible `chat/completions`, JSON mode with schema validation and one repair retry |
 | Validation | Zod |
@@ -97,20 +101,23 @@ docs/
   PRD.md                 product requirements and decisions
   ARCHITECTURE.md        runtime design, data model, failure handling
   TESTING.md             live selector findings + manual QA plan
-entrypoints/
-  background.ts          thin MV3 worker: LLM calls, install flow, side panel behavior
-  content.ts             adapter dispatch + DOM messages
-  sidepanel/             current job, score, tailoring, diff, PDF, apply
-  dashboard/             profile, saved searches, shortlist, history, settings
 src/
+  entrypoints/
+    background.ts        thin MV3 worker: LLM calls, install flow, side panel behavior
+    content.ts           content-script bootstrap + message registration
+    sidepanel/           current job, score, tailoring, diff, PDF, apply
+    dashboard/           profile, saved searches, shortlist, history, settings
   adapters/              one registry, five platforms, generic fallback
-  lib/                   types, storage, scoring, prompts, LLM, PDF, scan, dedupe
+  lib/                   types, storage, scoring, LLM client/pipeline, PDF, scan, dedupe
   ui/                    theme, MUI-backed primitives, previews, layout styles
 assets/brand/            SVG icon sources (squircle mark)
-scripts/generate-icons.mjs  PNG/ICO/favicon generation
+scripts/generate-icons.ts  PNG/ICO/favicon generation (Bun)
+tests/                   Bun unit tests for pure scoring, validation, and dedupe logic
 public/icon/             generated extension icons
 public/favicon.*         browser favicons
 ```
+
+All internal imports use the `~/` alias (for example `~/lib/storage` or `~/ui/components`), configured through WXT's `srcDir` and TypeScript paths.
 
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -139,11 +146,12 @@ Selectors change. The adapter health panel/PRD calls this out; patch the selecto
 ## Scripts
 
 ```bash
-npm run dev       # WXT dev server with hot reload
-npm run build     # production build → .output/chrome-mv3
-npm run compile   # wxt prepare + tsc --noEmit
-npm run icons     # regenerate app icons and favicons from assets/brand/*.svg
-npm run zip       # packaged extension for distribution
+bun run dev       # WXT dev server with hot reload
+bun run build     # production build → .output/chrome-mv3
+bun run compile   # wxt prepare + tsc --noEmit
+bun run icons     # regenerate app icons and favicons from assets/brand/*.svg
+bun run test      # Bun unit tests
+bun run zip       # packaged extension for distribution
 ```
 
 ## Known limitations

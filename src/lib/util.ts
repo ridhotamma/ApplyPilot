@@ -52,6 +52,23 @@ export function normalizeWhitespace(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
 }
 
+export function uniqueStrings(values: string[]): string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const value of values) {
+    const clean = value.trim();
+    const key = clean.toLowerCase();
+    if (!clean || seen.has(key)) continue;
+    seen.add(key);
+    result.push(clean);
+  }
+  return result;
+}
+
+export function countWords(value: string): number {
+  return value.split(/\s+/).filter(Boolean).length;
+}
+
 export function canonicalUrl(url: string): string {
   try {
     const parsed = new URL(url);

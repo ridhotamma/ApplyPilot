@@ -1,10 +1,11 @@
 import * as pdfjs from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { PDF_MAX_IMPORT_BYTES } from '~/lib/constants';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 export async function extractPdfText(file: File): Promise<string> {
-  if (file.size > 15 * 1024 * 1024) {
+  if (file.size > PDF_MAX_IMPORT_BYTES) {
     throw new Error('That PDF is larger than 15 MB. Upload a smaller file.');
   }
 

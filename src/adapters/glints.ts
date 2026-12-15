@@ -1,8 +1,7 @@
-import { createAdapter } from './base';
+import { createAdapter } from '~/adapters/base';
 
 export const glints = createAdapter({
   id: 'glints',
-  hostPattern: /(^|\.)glints\.com$/i,
   jobUrlPattern: /\/opportunities\/jobs\/|\/jobs\/[^/?#]+/i,
   title: [
     '[data-testid="job-title"]',

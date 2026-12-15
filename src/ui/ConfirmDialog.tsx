@@ -6,7 +6,7 @@ import {
   DialogContentText,
   DialogTitle,
 } from '@mui/material';
-import { Button } from './components';
+import { Button } from '~/ui/components';
 
 export function ConfirmDialog({
   open,

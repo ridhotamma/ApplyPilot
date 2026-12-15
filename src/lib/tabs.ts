@@ -3,7 +3,7 @@ import type {
   ContentRequest,
   ContentResponseData,
   RuntimeResponse,
-} from './messages';
+} from '~/lib/messages';
 
 export interface ActiveTab {
   id: number;
@@ -15,11 +15,28 @@ export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+export function toActiveTab(tab: {
+  id?: number;
+  url?: string;
+  title?: string;
+}): ActiveTab | null {
+  if (!tab.id || !tab.url) return null;
+  return { id: tab.id, url: tab.url, title: tab.title ?? '' };
+}
+
 export async function getActiveTab(): Promise<ActiveTab | null> {
   const tabs = await browser.tabs.query({ active: true, currentWindow: true });
   const tab = tabs[0];
-  if (!tab?.id || !tab.url) return null;
-  return { id: tab.id, url: tab.url, title: tab.title ?? '' };
+  return tab ? toActiveTab(tab) : null;
+}
+
+export async function getTab(tabId: number): Promise<ActiveTab | null> {
+  try {
+    const tab = await browser.tabs.get(tabId);
+    return toActiveTab(tab);
+  } catch {
+    return null;
+  }
 }
 
 export async function sendToTab<T extends ContentRequest['type']>(
@@ -102,4 +119,8 @@ export async function openDashboard(hash = ''): Promise<void> {
     url: browser.runtime.getURL(`/dashboard.html${suffix}`),
     active: true,
   });
+}
+
+export async function openTabUrl(url: string): Promise<void> {
+  await browser.tabs.create({ url, active: true });
 }
