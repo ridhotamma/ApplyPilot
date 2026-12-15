@@ -1,7 +1,6 @@
-import Typography from '@mui/material/Typography';
 import type { ExperienceItem } from '~/lib/types';
 import { uid } from '~/lib/util';
-import { Button, Card, Field, Input, Textarea } from '~/ui/components';
+import { Button, Card, EmptyState, Field, Input, Textarea } from '~/ui/components';
 import { AddIcon } from '~/ui/icons';
 import { ItemCard } from '~/entrypoints/dashboard/sections/profile/ItemCard';
 import {
@@ -48,10 +47,13 @@ export function ExperienceEditor({
       }
     >
       {items.length === 0 && (
-        <Typography variant="body2" color="text.secondary">
-          No experience yet. Add your most recent role first. You can paste bullets
-          straight from your current CV.
-        </Typography>
+        <EmptyState
+          compact
+          title="No experience yet"
+          body="Add your most recent role first. You can paste bullets straight from your current CV."
+          illustrationSrc="/illustrations/experience.svg"
+          illustrationAlt="Person working at a desk illustration"
+        />
       )}
       <div className="stack">
         {items.map((experience, index) => (

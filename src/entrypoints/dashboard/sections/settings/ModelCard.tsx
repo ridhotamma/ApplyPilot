@@ -168,6 +168,25 @@ export function ModelCard({
           </Field>
         </div>
 
+        <Field
+          label="Output language"
+          hint="Auto uses the job description language."
+        >
+          <Select
+            value={draft.languageMode}
+            onChange={(event) =>
+              onDraftChange({
+                ...draft,
+                languageMode: event.target.value as Settings['languageMode'],
+              })
+            }
+          >
+            <MenuItem value="auto">Auto from JD</MenuItem>
+            <MenuItem value="en">English</MenuItem>
+            <MenuItem value="id">Bahasa Indonesia</MenuItem>
+          </Select>
+        </Field>
+
         <div className="row">
           <Button
             variant="secondary"

@@ -1,9 +1,9 @@
 {
   "name": "applypilot",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
-  "description": "Local-first Chrome extension that tailors your CV and cover letter per job, fills applications, and stops before submit.",
+  "description": "Local-first Chrome extension that reads a job page and generates a tailored CV and cover letter for manual upload.",
   "packageManager": "bun@1.4.4",
   "engines": {
     "bun": ">=1.2"

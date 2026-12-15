@@ -1,17 +1,8 @@
 import { PLATFORM_HOSTS } from '~/lib/constants';
-import type {
-  FillPayload,
-  FillReport,
-  JobCard,
-  JobContext,
-  Platform,
-} from '~/lib/types';
-import { externalAtsFor, findApplyButton } from '~/adapters/ats';
-import { blockTextOf, firstElement, firstText, isVisible } from '~/adapters/dom';
-import { fillForm } from '~/adapters/fill';
+import type { JobContext, Platform } from '~/lib/types';
+import { blockTextOf, firstElement, firstText } from '~/adapters/dom';
 import { jsonLdJob, mergeJob } from '~/adapters/jsonld';
-import { anchorsToCards, dedupeCards } from '~/adapters/search';
-import type { CardExtractionOptions, PlatformAdapter } from '~/adapters/types';
+import type { PlatformAdapter } from '~/adapters/types';
 
 export interface AdapterConfig {
   id: Exclude<Platform, 'generic'>;
@@ -22,18 +13,10 @@ export interface AdapterConfig {
   salary: string[];
   description: string[];
   postedAt?: string[];
-  apply?: string[];
   companyFallback?: (doc: Document) => string;
   locationFallback?: (doc: Document) => string;
   descriptionFallback?: (doc: Document) => string;
-  search: CardExtractionOptions;
-  normalizeCardUrl?: (url: string) => string;
   normalizeJobUrl?: (url: string) => string;
-  afterFill?: (
-    doc: Document,
-    payload: FillPayload,
-    report: FillReport,
-  ) => FillReport;
 }
 
 export function createAdapter(config: AdapterConfig): PlatformAdapter {
@@ -74,34 +57,6 @@ export function createAdapter(config: AdapterConfig): PlatformAdapter {
 
       const jobUrl = config.normalizeJobUrl ? config.normalizeJobUrl(url) : url;
       return mergeJob(config.id, jobUrl, primary, structured ?? {});
-    },
-
-    getSearchResults(doc: Document): JobCard[] {
-      const cards = anchorsToCards(doc, config.id, config.search);
-      const normalize = config.normalizeCardUrl;
-      const normalized = normalize
-        ? cards.map((card) => ({ ...card, url: normalize(card.url) }))
-        : cards;
-      return dedupeCards(normalized);
-    },
-
-    findApplyButton(doc: Document): HTMLElement | null {
-      if (config.apply) {
-        const specific = firstElement(doc, config.apply);
-        if (specific && isVisible(specific)) return specific;
-      }
-      return findApplyButton(doc);
-    },
-
-    isExternalAts(url: URL): string | null {
-      return externalAtsFor(url);
-    },
-
-    fill(doc: Document, payload) {
-      const report = fillForm(doc, payload);
-      return config.afterFill
-        ? config.afterFill(doc, payload, report)
-        : report;
     },
   };
 }

@@ -14,6 +14,7 @@ export { default as BriefcaseIcon } from '@mui/icons-material/WorkOutlineOutline
 export { default as WorkIcon } from '@mui/icons-material/WorkOutlineOutlined';
 export { default as AutoAwesomeIcon } from '@mui/icons-material/AutoAwesomeOutlined';
 export { default as SendIcon } from '@mui/icons-material/SendOutlined';
+export { default as EmailIcon } from '@mui/icons-material/MailOutlineOutlined';
 export { default as DownloadIcon } from '@mui/icons-material/DownloadOutlined';
 export { default as VisibilityIcon } from '@mui/icons-material/VisibilityOutlined';
 export { default as EditIcon } from '@mui/icons-material/EditOutlined';

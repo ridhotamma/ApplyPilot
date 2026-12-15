@@ -1,6 +1,6 @@
 import { jsPDF } from 'jspdf';
-import { arrayBufferToBase64, downloadBlob } from '~/lib/files';
-import type { CvVersion, Profile } from '~/lib/types';
+import { downloadBlob } from '~/lib/files';
+import type { CoverLetterDocument, CvDocument, Profile } from '~/lib/types';
 
 const PAGE_WIDTH = 210;
 const PAGE_HEIGHT = 297;
@@ -13,7 +13,6 @@ const MUTED = [100, 110, 125] as const;
 
 export interface PdfResult {
   blob: Blob;
-  base64: string;
   fileName: string;
 }
 
@@ -199,17 +198,16 @@ function header(layout: Layout, profile: Profile, headline: string): void {
 
 export function buildCvPdf(
   profile: Profile,
-  version: CvVersion,
+  cv: CvDocument,
   job: { company: string; title: string },
 ): PdfResult {
   const layout = new Layout(`${profile.fullName} — CV`, profile.fullName);
-  header(layout, profile, version.headline || profile.headline);
+  header(layout, profile, cv.headline || profile.headline);
 
   layout.section('Summary');
-  layout.text(version.summary, { size: 9.4, gap: 1 });
+  layout.text(cv.summary, { size: 9.4, gap: 1 });
 
-  const skills =
-    version.skills.length > 0 ? version.skills : profile.skills.slice(0, 16);
+  const skills = cv.skills.length > 0 ? cv.skills : profile.skills.slice(0, 16);
   if (skills.length > 0) {
     layout.section('Skills');
     layout.text(skills.join('  ·  '), { size: 9.2, gap: 1 });
@@ -217,7 +215,7 @@ export function buildCvPdf(
 
   layout.section('Experience');
   const versionById = new Map(
-    version.experience.map((item) => [item.id, item.bullets]),
+    cv.experience.map((item) => [item.id, item.bullets]),
   );
 
   for (const exp of profile.experience) {
@@ -306,17 +304,18 @@ export function buildCvPdf(
 
 export function buildCoverLetterPdf(
   profile: Profile,
-  version: CvVersion,
+  letter: CoverLetterDocument,
   job: { company: string; title: string },
+  headline?: string,
 ): PdfResult {
   const layout = new Layout(
     `${profile.fullName} — Cover Letter`,
     profile.fullName,
   );
-  header(layout, profile, version.headline || profile.headline);
+  header(layout, profile, headline || profile.headline);
 
   const date = new Date().toLocaleDateString(
-    version.language === 'id' ? 'id-ID' : 'en-GB',
+    letter.language === 'id' ? 'id-ID' : 'en-GB',
     { day: 'numeric', month: 'long', year: 'numeric' },
   );
   layout.text(date, { size: 8.8, color: MUTED, gap: 3 });
@@ -327,11 +326,11 @@ export function buildCoverLetterPdf(
     gap: 4,
   });
 
-  layout.text(version.coverLetter.greeting, { size: 10, gap: 3.2 });
-  for (const paragraph of version.coverLetter.paragraphs) {
+  layout.text(letter.greeting, { size: 10, gap: 3.2 });
+  for (const paragraph of letter.paragraphs) {
     layout.text(paragraph, { size: 10, gap: 3.2 });
   }
-  layout.text(version.coverLetter.closing, { size: 10, gap: 1 });
+  layout.text(letter.closing, { size: 10, gap: 1 });
 
   layout.footer(`${profile.fullName || 'Cover Letter'} — Cover Letter`);
   return toResult(
@@ -343,11 +342,7 @@ export function buildCoverLetterPdf(
 function toResult(doc: jsPDF, fileName: string): PdfResult {
   const buffer = doc.output('arraybuffer');
   const blob = new Blob([buffer], { type: 'application/pdf' });
-  return {
-    blob,
-    base64: arrayBufferToBase64(buffer),
-    fileName,
-  };
+  return { blob, fileName };
 }
 
 export function downloadPdf(result: PdfResult): void {

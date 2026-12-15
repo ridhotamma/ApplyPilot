@@ -17,7 +17,6 @@ export function ProfileSection({
   onChange,
   onSave,
   onImportPdf,
-  onLoadSample,
 }: {
   draft: Profile;
   completeness: { pct: number; missing: string[] };
@@ -27,7 +26,6 @@ export function ProfileSection({
   onChange: (next: Profile) => void;
   onSave: () => void;
   onImportPdf: (file: File) => void;
-  onLoadSample: () => void;
 }) {
   const patch = (values: Partial<Profile>) => onChange({ ...draft, ...values });
   const isEmpty = !draft.fullName && draft.experience.length === 0;
@@ -38,7 +36,6 @@ export function ProfileSection({
         importing={importing}
         isEmpty={isEmpty}
         onImportPdf={onImportPdf}
-        onLoadSample={onLoadSample}
       />
 
       <ProfileDetailsCard

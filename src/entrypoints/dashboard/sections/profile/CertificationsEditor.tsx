@@ -1,6 +1,6 @@
 import type { CertificationItem, LanguageItem } from '~/lib/types';
 import { uid } from '~/lib/util';
-import { Button, Card, Field, Input } from '~/ui/components';
+import { Button, Card, EmptyState, Field, Input } from '~/ui/components';
 import { AddIcon } from '~/ui/icons';
 import { ItemCard } from '~/entrypoints/dashboard/sections/profile/ItemCard';
 import { patchById, removeById } from '~/entrypoints/dashboard/sections/profile/profile-helpers';
@@ -129,6 +129,15 @@ export function CertificationsEditor({
             </div>
           </ItemCard>
         ))}
+        {certifications.length === 0 && languages.length === 0 && (
+          <EmptyState
+            compact
+            title="No certifications or languages yet"
+            body="Add certifications, courses, or spoken languages to strengthen your profile."
+            illustrationSrc="/illustrations/certifications.svg"
+            illustrationAlt="Award ribbon illustration"
+          />
+        )}
         <div className="row">
           <Button
             size="sm"

@@ -3,57 +3,34 @@ import AppBar from '@mui/material/AppBar';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Drawer from '@mui/material/Drawer';
-import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
-import { countAppliedTodayFrom } from '~/lib/applications';
-import { platformFromUrl } from '~/lib/constants';
 import { downloadJson } from '~/lib/files';
 import { parsedCvToProfile } from '~/lib/llm';
 import { errorMessage } from '~/lib/messages';
 import { extractPdfText } from '~/lib/pdf-import';
 import { profileCompleteness } from '~/lib/profile';
 import { sendBackground } from '~/lib/runtime';
-import { sampleProfile } from '~/lib/sample-profile';
-import { scanSearches, type ScanUpdate } from '~/lib/scan';
 import {
   clearAllData,
-  deleteApplication as deleteApplicationRecord,
   exportAllData,
   getApiKey,
-  getApplications,
-  getJobs,
   getKeyStatus,
   getProfile,
-  getSearches,
   getSettings,
   importAllData,
   saveProfile,
-  saveSearches,
   saveSettings,
   setApiKey,
-  updateApplication as updateApplicationRecord,
-  updateJob,
 } from '~/lib/storage';
-import { openTabUrl } from '~/lib/tabs';
-import type {
-  Application,
-  Job,
-  Profile,
-  SearchSource,
-  Settings,
-} from '~/lib/types';
-import { uid } from '~/lib/util';
-import { Alert, Button, IconButton, Spinner } from '~/ui/components';
+import type { Profile, Settings } from '~/lib/types';
+import { Alert, Button, IconButton, LoadingState, SetupNotice } from '~/ui/components';
 import { MenuIcon } from '~/ui/icons';
 import { DashboardSidebar } from '~/entrypoints/dashboard/components/DashboardSidebar';
 import { initialTab, TAB_META, type Tab } from '~/entrypoints/dashboard/navigation';
-import { ApplicationsSection } from '~/entrypoints/dashboard/sections/ApplicationsSection';
-import { JobsSection } from '~/entrypoints/dashboard/sections/JobsSection';
-import { OverviewSection } from '~/entrypoints/dashboard/sections/OverviewSection';
 import { ProfileSection } from '~/entrypoints/dashboard/sections/ProfileSection';
 import { SettingsSection } from '~/entrypoints/dashboard/sections/SettingsSection';
 
@@ -72,9 +49,6 @@ export function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileDraft, setProfileDraft] = useState<Profile | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [applications, setApplications] = useState<Application[]>([]);
-  const [searches, setSearches] = useState<SearchSource[]>([]);
   const [keyStatus, setKeyStatus] = useState({
     hasLocal: false,
     hasSession: false,
@@ -82,33 +56,18 @@ export function App() {
   const [banner, setBanner] = useState<Banner | null>(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [scanning, setScanning] = useState(false);
-  const [progress, setProgress] = useState<Record<string, ScanUpdate>>({});
 
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [
-        nextProfile,
-        nextSettings,
-        nextJobs,
-        nextApplications,
-        nextSearches,
-        nextKeyStatus,
-      ] = await Promise.all([
+      const [nextProfile, nextSettings, nextKeyStatus] = await Promise.all([
         getProfile(),
         getSettings(),
-        getJobs(),
-        getApplications(),
-        getSearches(),
         getKeyStatus(),
       ]);
       setProfile(nextProfile);
       setProfileDraft(nextProfile);
       setSettings(nextSettings);
-      setJobs(nextJobs);
-      setApplications(nextApplications);
-      setSearches(nextSearches);
       setKeyStatus(nextKeyStatus);
     } finally {
       setLoading(false);
@@ -130,11 +89,6 @@ export function App() {
     setMobileOpen(false);
     history.replaceState(null, '', `#${next}`);
   };
-
-  const appliedToday = useMemo(
-    () => countAppliedTodayFrom(applications),
-    [applications],
-  );
 
   const completeness = useMemo(
     () =>
@@ -197,100 +151,6 @@ export function App() {
     }
   };
 
-  const addSearch = async (label: string, url: string) => {
-    const platform = platformFromUrl(url);
-    if (platform === 'generic') {
-      setBanner({
-        tone: 'warn',
-        title: 'Unsupported search URL',
-        text: 'Scanning works on JobStreet, Glints, LinkedIn, Kalibrr, and Indeed. Open a job on another site and capture it manually from the side panel.',
-      });
-      return;
-    }
-
-    const next: SearchSource = {
-      id: uid('search'),
-      platform,
-      label,
-      url,
-    };
-    const list = [next, ...searches];
-    await saveSearches(list);
-    setSearches(list);
-    setBanner({ tone: 'success', text: 'Search saved. Run a scan to score job cards.' });
-  };
-
-  const removeSearch = async (id: string) => {
-    const list = searches.filter((search) => search.id !== id);
-    await saveSearches(list);
-    setSearches(list);
-  };
-
-  const scan = async (search?: SearchSource) => {
-    if (!profile || !settings) return;
-    const targets = search ? [search] : searches;
-    if (targets.length === 0) return;
-
-    setScanning(true);
-    setProgress((current) => {
-      const next = { ...current };
-      for (const target of targets) delete next[target.id];
-      return next;
-    });
-    setBanner(null);
-
-    try {
-      const result = await scanSearches(targets, profile, settings, (update) => {
-        setProgress((current) => ({ ...current, [update.searchId]: update }));
-      });
-      const [nextJobs, nextSearches] = await Promise.all([getJobs(), getSearches()]);
-      setJobs(nextJobs);
-      setSearches(nextSearches);
-
-      setBanner(
-        result.errors > 0
-          ? {
-              tone: 'warn',
-              title: 'Scan finished with errors',
-              text: `${result.scanned} search(es) scanned, ${result.errors} failed. Check the messages under Saved searches.`,
-            }
-          : {
-              tone: 'success',
-              title: 'Scan complete',
-              text: `${nextJobs.length} jobs in your shortlist. Open one, then click the ApplyPilot icon to tailor.`,
-            },
-      );
-    } catch (caught) {
-      setBanner({ tone: 'error', text: errorMessage(caught) });
-    } finally {
-      setScanning(false);
-    }
-  };
-
-  const openJob = async (job: Job) => {
-    await openTabUrl(job.url);
-    setBanner({
-      tone: 'info',
-      title: 'Job opened',
-      text: 'Click the ApplyPilot toolbar icon to open the side panel on that tab, then tailor and fill.',
-    });
-  };
-
-  const setJobStatus = async (id: string, status: Job['status']) => {
-    const next = await updateJob(id, { status });
-    setJobs(next);
-  };
-
-  const updateApplication = async (id: string, patch: Partial<Application>) => {
-    const next = await updateApplicationRecord(id, patch);
-    setApplications(next);
-  };
-
-  const deleteApplication = async (id: string) => {
-    const next = await deleteApplicationRecord(id);
-    setApplications(next);
-  };
-
   const exportData = async () => {
     try {
       const data = await exportAllData();
@@ -309,7 +169,9 @@ export function App() {
       await loadAll();
       setBanner({
         tone: 'success',
-        text: `Imported profile, ${result.jobs} jobs, and ${result.applications} applications. Re-enter your API key if needed.`,
+        text: `Imported profile and ${result.documents} saved document set${
+          result.documents === 1 ? '' : 's'
+        }. Re-enter your API key if needed.`,
       });
     } catch (caught) {
       setBanner({ tone: 'error', text: errorMessage(caught) });
@@ -327,40 +189,42 @@ export function App() {
 
   const saveSettingsDraft = async (nextSettings: Settings, apiKey: string) => {
     if (!settings) return;
-    const sanitized: Settings = {
-      ...nextSettings,
-      mustHaveKeywords: nextSettings.mustHaveKeywords
-        .map((keyword) => keyword.trim())
-        .filter(Boolean),
-    };
-    const modeChanged = settings.llm.sessionOnly !== sanitized.llm.sessionOnly;
+    const modeChanged = settings.llm.sessionOnly !== nextSettings.llm.sessionOnly;
 
-    await saveSettings(sanitized);
+    await saveSettings(nextSettings);
 
     if (apiKey) {
-      await setApiKey(apiKey, sanitized.llm.sessionOnly);
+      await setApiKey(apiKey, nextSettings.llm.sessionOnly);
     } else if (modeChanged) {
       const existing = await getApiKey(settings);
       if (existing) {
-        await setApiKey(existing, sanitized.llm.sessionOnly);
+        await setApiKey(existing, nextSettings.llm.sessionOnly);
       }
     }
 
-    setSettings(sanitized);
+    setSettings(nextSettings);
     setKeyStatus(await getKeyStatus());
   };
 
   if (loading) {
     return (
-      <Box sx={{ minHeight: '100vh', display: 'grid', placeItems: 'center' }}>
-        <Spinner label="Reading local data…" />
+      <Box className="dashboard-loading">
+        <LoadingState
+          label="Reading local data…"
+          body="Loading your profile and settings from this browser."
+        />
       </Box>
     );
   }
 
   const setupNeeded =
     !profile?.fullName || (!keyStatus.hasLocal && !keyStatus.hasSession);
-  const activeJobCount = jobs.filter((job) => job.status !== 'archived').length;
+  const setupBody =
+    !profile?.fullName && !keyStatus.hasLocal && !keyStatus.hasSession
+      ? 'Add your profile and a model key to start.'
+      : !profile?.fullName
+        ? 'Add your profile to start generating documents.'
+        : 'Add a model key to start generating documents.';
 
   return (
     <Box className="app-shell" sx={{ display: 'flex', minHeight: '100vh' }}>
@@ -380,12 +244,7 @@ export function App() {
             },
           }}
         >
-          <DashboardSidebar
-            tab={tab}
-            jobCount={activeJobCount}
-            applicationCount={applications.length}
-            onNavigate={changeTab}
-          />
+          <DashboardSidebar tab={tab} onNavigate={changeTab} />
         </Drawer>
       ) : (
         <Drawer
@@ -400,12 +259,7 @@ export function App() {
             },
           }}
         >
-          <DashboardSidebar
-            tab={tab}
-            jobCount={activeJobCount}
-            applicationCount={applications.length}
-            onNavigate={changeTab}
-          />
+          <DashboardSidebar tab={tab} onNavigate={changeTab} />
         </Drawer>
       )}
 
@@ -440,10 +294,6 @@ export function App() {
               <Typography sx={{ fontSize: 15, fontWeight: 700 }}>
                 ApplyPilot
               </Typography>
-              <Box sx={{ flex: 1 }} />
-              <Typography variant="caption" color="text.secondary">
-                {appliedToday} today
-              </Typography>
             </Toolbar>
           </AppBar>
         )}
@@ -452,25 +302,25 @@ export function App() {
           sx={{
             maxWidth: 1200,
             mx: 'auto',
-            px: { xs: 2.5, md: 4 },
-            pt: { xs: 3, md: 5 },
-            pb: 8,
+            px: { xs: 3, md: 5 },
+            pt: { xs: 3.5, md: 6 },
+            pb: 10,
           }}
         >
-          <Box sx={{ mb: 3 }}>
+          <Box sx={{ mb: 4 }}>
             <Typography variant="h1" sx={{ fontSize: { xs: 28, md: 36 } }}>
               {TAB_META[tab].title}
             </Typography>
             <Typography
               variant="body1"
               color="text.secondary"
-              sx={{ mt: 1, maxWidth: 560 }}
+              sx={{ mt: 1.5, maxWidth: 600, lineHeight: 1.7 }}
             >
               {TAB_META[tab].subtitle}
             </Typography>
           </Box>
 
-          <Stack spacing={2}>
+          <Stack spacing={2.5}>
             {banner && (
               <Alert
                 tone={banner.tone}
@@ -490,68 +340,51 @@ export function App() {
             )}
 
             {setupNeeded && (
-              <Paper
-                variant="outlined"
-                sx={{
-                  p: 2,
-                  display: 'flex',
-                  flexDirection: { xs: 'column', sm: 'row' },
-                  alignItems: { xs: 'flex-start', sm: 'center' },
-                  justifyContent: 'space-between',
-                  gap: 2,
-                  bgcolor: 'grey.50',
-                }}
-              >
-                <Box>
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                    Finish setup
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {!profile?.fullName &&
-                    !keyStatus.hasLocal &&
-                    !keyStatus.hasSession
-                      ? 'Add your profile and a model key to start.'
-                      : !profile?.fullName
-                        ? 'Add your profile to start tailoring.'
-                        : 'Add a model key to start tailoring.'}
-                  </Typography>
-                </Box>
-                <Stack direction="row" spacing={1}>
-                  {!profile?.fullName && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      onClick={() => changeTab('profile')}
-                    >
-                      Profile
-                    </Button>
-                  )}
-                  {!keyStatus.hasLocal && !keyStatus.hasSession && (
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      onClick={() => changeTab('settings')}
-                    >
-                      Add model key
-                    </Button>
-                  )}
-                </Stack>
-              </Paper>
+              <SetupNotice
+                title="Finish setup"
+                body={setupBody}
+                illustrationSrc={
+                  !profile?.fullName
+                    ? '/illustrations/profile-setup.svg'
+                    : '/illustrations/checklist.svg'
+                }
+                illustrationAlt={
+                  !profile?.fullName
+                    ? 'Profile setup illustration'
+                    : 'Checklist illustration'
+                }
+                action={
+                  <Stack
+                    direction="row"
+                    spacing={1.25}
+                    useFlexGap
+                    sx={{ flexWrap: 'wrap' }}
+                  >
+                    {!profile?.fullName && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => changeTab('profile')}
+                      >
+                        Profile
+                      </Button>
+                    )}
+                    {!keyStatus.hasLocal && !keyStatus.hasSession && (
+                      <Button
+                        size="sm"
+                        variant="primary"
+                        onClick={() => changeTab('settings')}
+                      >
+                        Add model key
+                      </Button>
+                    )}
+                  </Stack>
+                }
+              />
             )}
           </Stack>
 
-          <Box component="main" sx={{ mt: 3 }}>
-            {tab === 'overview' && (
-              <OverviewSection
-                applications={applications}
-                jobs={jobs}
-                settings={settings}
-                appliedToday={appliedToday}
-                onNavigate={changeTab}
-                onOpenJob={(job) => void openJob(job)}
-              />
-            )}
-
+          <Box component="main" sx={{ mt: 4 }}>
             {tab === 'profile' && profileDraft && (
               <ProfileSection
                 draft={profileDraft}
@@ -562,37 +395,6 @@ export function App() {
                 onChange={setProfileDraft}
                 onSave={() => void saveProfileDraft()}
                 onImportPdf={(file) => void importPdf(file)}
-                onLoadSample={() => {
-                  setProfileDraft(sampleProfile());
-                  setBanner({
-                    tone: 'warn',
-                    text: 'Example profile loaded. Replace the fictional details before applying.',
-                  });
-                }}
-              />
-            )}
-
-            {tab === 'jobs' && (
-              <JobsSection
-                jobs={jobs}
-                searches={searches}
-                scanning={scanning}
-                progress={progress}
-                onAddSearch={addSearch}
-                onRemoveSearch={(id) => void removeSearch(id)}
-                onScan={(search) => void scan(search)}
-                onOpenJob={(job) => void openJob(job)}
-                onSetJobStatus={(id, status) => void setJobStatus(id, status)}
-              />
-            )}
-
-            {tab === 'applications' && (
-              <ApplicationsSection
-                applications={applications}
-                onUpdate={(id, patch) => void updateApplication(id, patch)}
-                onDelete={(id) => void deleteApplication(id)}
-                onExport={() => void exportData()}
-                onImport={(file) => void importData(file)}
               />
             )}
 

@@ -1,4 +1,4 @@
-import type { CvVersion, Profile } from '~/lib/types';
+import type { CoverLetterDocument, CvDocument, Profile } from '~/lib/types';
 
 function contactLine(profile: Profile): string {
   return [
@@ -17,7 +17,7 @@ export function CvPreview({
   version,
 }: {
   profile: Profile;
-  version: CvVersion;
+  version: CvDocument;
 }) {
   const bulletsById = new Map(
     version.experience.map((item) => [item.id, item.bullets]),
@@ -113,30 +113,30 @@ export function CvPreview({
 
 export function LetterPreview({
   profile,
-  version,
+  letter,
+  headline,
 }: {
   profile: Profile;
-  version: CvVersion;
+  letter: CoverLetterDocument;
+  headline?: string;
 }) {
   const date = new Date().toLocaleDateString(
-    version.language === 'id' ? 'id-ID' : 'en-GB',
+    letter.language === 'id' ? 'id-ID' : 'en-GB',
     { day: 'numeric', month: 'long', year: 'numeric' },
   );
 
   return (
     <div className="paper">
       <h1>{profile.fullName || 'Your Name'}</h1>
-      <div className="paper-headline">{version.headline || profile.headline}</div>
+      <div className="paper-headline">{headline || profile.headline}</div>
       <div className="paper-contact">{contactLine(profile)}</div>
       <p style={{ color: '#4b5563', fontSize: 9 }}>{date}</p>
-      <p style={{ fontWeight: 700 }}>
-        Re: {version.headline || 'Application'}
-      </p>
-      <p>{version.coverLetter.greeting}</p>
-      {version.coverLetter.paragraphs.map((paragraph, index) => (
+      <p style={{ fontWeight: 700 }}>Re: {headline || 'Application'}</p>
+      <p>{letter.greeting}</p>
+      {letter.paragraphs.map((paragraph, index) => (
         <p key={index}>{paragraph}</p>
       ))}
-      <p style={{ whiteSpace: 'pre-line' }}>{version.coverLetter.closing}</p>
+      <p style={{ whiteSpace: 'pre-line' }}>{letter.closing}</p>
     </div>
   );
 }

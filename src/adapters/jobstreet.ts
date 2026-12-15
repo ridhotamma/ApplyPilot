@@ -1,8 +1,23 @@
 import { createAdapter } from '~/adapters/base';
 
+export function normalizeJobstreetUrl(raw: string): string {
+  try {
+    const url = new URL(raw);
+    url.search = '';
+    url.hash = '';
+    if (url.pathname.length > 1 && url.pathname.endsWith('/')) {
+      url.pathname = url.pathname.slice(0, -1);
+    }
+    return url.toString();
+  } catch {
+    return raw;
+  }
+}
+
 export const jobstreet = createAdapter({
   id: 'jobstreet',
   jobUrlPattern: /\/job\/[^/?#]+/i,
+  normalizeJobUrl: normalizeJobstreetUrl,
   title: [
     'h1[data-automation="job-detail-title"]',
     '[data-automation="job-detail-title"]',
@@ -35,47 +50,4 @@ export const jobstreet = createAdapter({
     '[data-automation="jobListingDate"]',
     'time',
   ],
-  apply: [
-    'a[data-automation="job-detail-apply"]',
-    'button[data-automation="job-detail-apply"]',
-    'a[data-automation="job-detail-apply-link"]',
-  ],
-  search: {
-    hrefPattern: /\/job\/[^/?#]+/i,
-    cardSelectors: [
-      'article[data-automation="normalJob"]',
-      '[data-automation="jobCard"]',
-      'article',
-    ],
-    titleSelectors: ['a[data-automation="jobTitle"]', 'h3', 'h2'],
-    companySelectors: [
-      '[data-automation="jobCompany"]',
-      '[data-automation="advertiser-name"]',
-      '[class*="company"]',
-    ],
-    locationSelectors: [
-      '[data-automation="jobLocation"]',
-      '[data-automation="jobCardLocation"]',
-    ],
-    salarySelectors: [
-      '[data-automation="jobSalary"]',
-      '[data-automation="jobCardSalary"]',
-    ],
-    snippetSelectors: [
-      '[data-automation="jobShortDescription"]',
-      '[data-automation="jobCardDescription"]',
-    ],
-    limit: 40,
-  },
-  afterFill(doc, _payload, report) {
-    if (
-      doc.querySelector('#resume-fileFile') ||
-      doc.querySelector('#coverLetter-fileFile')
-    ) {
-      report.warnings.push(
-        'JobStreet document step: confirm the generated CV is selected under Resumé, choose the uploaded cover letter (or "Tulis surat lamaran"), then click Lanjut yourself.',
-      );
-    }
-    return report;
-  },
 });

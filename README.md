@@ -1,44 +1,37 @@
 # ApplyPilot
 
-**A local-first Chrome extension that tailors your CV to a job description, writes the cover letter, fills the application, and stops before Submit.**
+**A local-first Chrome extension that reads a job detail page and generates a tailored CV/resume and cover letter — then leaves applying and uploading completely to you.**
 
-ApplyPilot is built for the "10–20 applications a day" problem without becoming a spam bot. It reads the job page, scores the fit against a structured master profile, rewrites only the facts you already have, renders ATS-friendly PDFs, and fills the platform's form. You review and submit.
-
-> **Status:** MVP (v0.1.0). Builds, loads unpacked, and was runtime-verified end to end in Chrome for Testing with Command Code: profile, PDF import, live Kalibrr scans, tailoring in English and Bahasa Indonesia, ATS PDFs, form fill with attachments, and export/import. Glints shows a Cloudflare challenge in the automation profile; LinkedIn needs a logged-in pass. See [docs/TESTING.md](docs/TESTING.md).
-
----
+ApplyPilot extracts the job title, company, location, salary, and full description from the page you are viewing. You can generate a tailored CV/resume and a tailored cover letter separately, review and edit them, download the PDFs or copy the cover letter text, and upload or paste them on the application page yourself. There is no auto-fill and no auto-submit.
 
 ## Why this exists
 
-Generic auto-appliers fail because they send the same CV everywhere. AI resume builders fail because they invent things you cannot defend in an interview. ApplyPilot takes a narrower, more useful position:
+Generic auto-appliers send the same CV everywhere and automate form submission. ApplyPilot takes a narrower position:
 
-- **Tailored, not fabricated.** The profile is the only source of truth. The model may reorder and rephrase; it may not add employers, dates, degrees, certifications, skills, or metrics. Unknown requirements become `gaps`.
-- **Human-approved.** There is no Submit handler in the extension. It fills, attaches, and stops.
-- **Local-only.** No backend, no account, no telemetry. Your profile is sent only to the LLM endpoint you configure.
-- **Honest hand-off.** When an employer uses Workday/Greenhouse/Lever, ApplyPilot stops, saves your documents, and gives you the link. It does not guess.
-- **Cheap to run.** Deterministic local scoring means scanning 100 jobs costs zero tokens. Only tailored applications call the model.
+- **Tailored, not fabricated.** Your profile is the only source of truth. The model may reorder and rephrase; it may not add employers, dates, degrees, certifications, skills, or metrics. Unknown requirements become `gaps`.
+- **Manual apply by design.** ApplyPilot never clicks Apply, fills forms, uploads files, or submits anything. You stay in control of the application page.
+- **Local-only.** No backend, no account, no telemetry. Your profile and the current job description are sent only to the LLM endpoint you configure.
+- **Separate document generation.** Generate a CV/resume or a cover letter independently, then regenerate or edit either one.
 
-## Features (v0.1)
+## Features (v0.2)
 
-- Structured master profile with experience, education, skills, projects, certifications, languages, and application defaults.
-- Responsive MUI dashboard with a left sidebar, an Overview home, shortlist/application summaries, and a mobile drawer.
-- Shape-only ApplyPilot mark (squircle + apply arrow) with matching favicons; small transparent Pixabay illustrations in empty states, served locally.
-- PDF import: extract text in the browser (`pdfjs-dist`), structure it with your model, review every field before saving.
-- Fit score with matched/missing skills and reasons, all computed locally.
-- Saved searches for JobStreet, Glints, LinkedIn, Kalibrr, and Indeed; scan in background tabs; build a scored shortlist.
-- Tailored CV + cover letter in English or Bahasa Indonesia (auto-detected from the JD).
-- No-fabrication validation: existing experience IDs only, bullets cannot outnumber the source, skills must already be in the profile, invented four-digit years are rejected.
-- Diff review: see the original bullets next to every rewrite.
-- ATS-friendly single-column PDFs via jsPDF, with a matching cover letter.
-- Form filling: identity fields, links, summary, screening defaults, and CV/cover-letter file uploads. Never submits.
-- External ATS detection and hand-off.
-- Application history, notes, status pipeline, duplicate warning, daily cap.
-- BYO key: OpenAI, OpenRouter, Google Gemini, Command Code (OpenAI-compatible), or a custom OpenAI-compatible endpoint.
-- Export/import all data as JSON. Delete everything with one confirm.
+- Structured master profile with experience, education, skills, projects, certifications, and languages.
+- PDF import: extract text locally with `pdfjs-dist`, structure it with your model, review every field before saving.
+- Job detail capture on JobStreet, Glints, LinkedIn, Kalibrr, Indeed, plus manual capture fallback for other pages.
+- Two clear actions in the side panel: **Generate CV/Resume** and **Generate cover letter**.
+- Tailored documents in English or Bahasa Indonesia (auto-detected from the JD or chosen in Settings).
+- Fact validation: existing experience IDs only, bullets cannot outnumber the source, skills must exist in the profile, and invented four-digit years are rejected.
+- Live editing and preview for both documents.
+- ATS-friendly single-column PDFs via jsPDF for CV and cover letter.
+- Copy cover letter text to clipboard for pasting directly into an application form.
+- Generated documents are saved locally per job URL and restored when you reopen the panel on that job.
+- BYO key: OpenAI, OpenRouter, Google Gemini, Command Code, OpenCode Go, or a custom OpenAI-compatible endpoint.
+- Export/import all local data as JSON. API keys are never included.
+- Consistent light-blue/black outline illustrations for empty, loading, setup, and alert states.
 
 ## Quick start
 
-Requires [Bun](https://bun.sh) 1.2+ (the build tooling, scripts, and tests all run on Bun).
+Requires [Bun](https://bun.sh) 1.2+.
 
 ```bash
 bun install
@@ -49,9 +42,9 @@ bun run build
 2. Enable **Developer mode**.
 3. Click **Load unpacked** and select `.output/chrome-mv3`.
 4. The dashboard opens automatically on install. If not, click the ApplyPilot toolbar icon → **Dashboard**.
-5. Fill the profile, or load the clearly-fictional example profile to try the flow.
+5. Fill your profile or import a text-based PDF CV.
 6. Add a model provider and API key in **Settings**, then click **Test connection**.
-7. Open a job page on a supported site and click the ApplyPilot toolbar icon to open the side panel.
+7. Open a job detail page on a supported board and click the ApplyPilot toolbar icon to open the side panel.
 
 For development with hot reload:
 
@@ -62,17 +55,18 @@ bun run dev
 ## How a run works
 
 ```
-Job page → side panel extracts title/company/JD
-         → local fit score
-         → LLM tailor (facts only, validated)
-         → diff review + inline edits
-         → jsPDF CV + cover letter
-         → click Apply → fill form → attach files
-         → STOP. You review and click Submit.
-         → log application, dedupe on the next job
+Job detail page
+  → open ApplyPilot side panel
+  → extract title, company, location, salary, full job description
+  → click "Generate CV/Resume"
+  → click "Generate cover letter"
+  → review + edit either document
+  → download CV PDF / download cover letter PDF / copy cover letter text
+  → upload or paste manually on the job application page
+  → submit yourself
 ```
 
-A typical tailored application is ~4k–8k input tokens plus ~1.5k output tokens. Scanning is free.
+There is intentionally no Apply click, form filler, file upload injection, job search scanner, shortlist, or application tracker.
 
 ## Stack
 
@@ -80,17 +74,14 @@ A typical tailored application is ~4k–8k input tokens plus ~1.5k output tokens
 | --- | --- |
 | Extension | Manifest V3, Chrome 116+ |
 | Framework | WXT 0.21 + React 19 + TypeScript 5.9 |
-| Tooling | Bun 1.4 (package manager, script runner, tests; extension still ships as Chrome MV3) |
-| Imports | `~/` path alias mapped to `src/` |
-| Storage | `chrome.storage.local` + `chrome.storage.session` for the optional session-only key |
+| Tooling | Bun 1.4 (package manager, scripts, tests) |
+| UI | Material UI 9 with Montserrat and a shared theme |
+| Storage | `chrome.storage.local` + `chrome.storage.session` for optional session-only key |
 | LLM | OpenAI-compatible `chat/completions`, JSON mode with schema validation and one repair retry |
 | Validation | Zod |
 | PDF | jsPDF (CV and cover letter) |
 | PDF import | pdfjs-dist (text-based PDFs only) |
-| Scoring | Deterministic keyword taxonomy + title/seniority/location/freshness |
-| UI | Material UI 9 for all app chrome: AppBar, Card, TextField, Select, ToggleButtonGroup, Table, Dialog, Accordion, Alert, Chip, and progress. Themed to the Meta commerce tokens: white canvas, Montserrat as the Optimistic VF fallback, pill controls, black marketing CTAs, cobalt reserved for the fill flow. Dashboard shell uses a responsive MUI Drawer sidebar with an Overview home |
-| Styling | MUI theme + a small layout stylesheet; no ad-hoc UI primitives |
-| Icons | Material UI icons in the app; an original squircle apply-arrow mark for the toolbar and favicons, with generated PNGs (16–512), multi-size favicon.ico, SVG favicon, and Apple touch icon |
+| Icons / illustrations | Material UI action icons; bundled light-blue/black outline illustrations for states |
 
 No server. No database. No analytics.
 
@@ -98,50 +89,46 @@ No server. No database. No analytics.
 
 ```
 docs/
-  PRD.md                 product requirements and decisions
-  ARCHITECTURE.md        runtime design, data model, failure handling
-  TESTING.md             live selector findings + manual QA plan
+  PRD.md                 product requirements and scope
+  ARCHITECTURE.md        runtime design, storage, LLM pipeline, adapters
+  TESTING.md             smoke tests, live verification, selector calibration
+  ASSETS.md              illustration credits and brand assets
 src/
   entrypoints/
-    background.ts        thin MV3 worker: LLM calls, install flow, side panel behavior
+    background.ts        MV3 worker: LLM calls, install flow, side panel behavior
     content.ts           content-script bootstrap + message registration
-    sidepanel/           current job, score, tailoring, diff, PDF, apply
-    dashboard/           profile, saved searches, shortlist, history, settings
-  adapters/              one registry, five platforms, generic fallback
-  lib/                   types, storage, scoring, LLM client/pipeline, PDF, scan, dedupe
-  ui/                    theme, MUI-backed primitives, previews, layout styles
-assets/brand/            SVG icon sources (squircle mark)
-scripts/generate-icons.ts  PNG/ICO/favicon generation (Bun)
-tests/                   Bun unit tests for pure scoring, validation, and dedupe logic
+    sidepanel/           extract current job, generate CV/cover letter, edit/download
+    dashboard/           profile and settings
+  adapters/              detail-page extraction per board + generic fallback
+  lib/                   types, storage, LLM client/prompts/validation, PDF, language, utils
+  ui/                    theme, MUI-backed components, previews, styles
+assets/brand/            SVG icon sources
+scripts/generate-icons.ts  PNG/ICO/favicon generation
+tests/                   Bun unit tests for validation, skills, language, URLs
 public/icon/             generated extension icons
-public/favicon.*         browser favicons
+public/illustrations/    Consistent light-blue/black outline SVG illustrations
 ```
-
-All internal imports use the `~/` alias (for example `~/lib/storage` or `~/ui/components`), configured through WXT's `srcDir` and TypeScript paths.
-
-More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Supported platforms
 
-| Platform | Capture | Score/scan | Fill | Notes |
-| --- | --- | --- | --- | --- |
-| JobStreet | Verified live | Verified live | Best effort; document step needs your confirmation | `jobAdDetails`, `job-detail-title`, `job-detail-apply` confirmed |
-| Glints | Verified live (logged out) | Verified live | Requires login | Styled-components class prefixes; apply button is `LAMAR` |
-| LinkedIn | Selector set included | Not calibrated | Easy Apply only | This Chrome profile hit the authwall. High ban risk; keep volume low |
-| Kalibrr | Best effort | Best effort | Best effort | `kalibrr.com/id/jobs` returned "page not available" during calibration |
-| Indeed | Verified live | Verified live | Best effort | Search cards use `/rc/clk?jk=`; normalized to `/viewjob?jk=` |
-| Generic | JSON-LD + heuristics | No auto-injection | — | Manual capture for unsupported sites |
+| Platform | Detail capture | Notes |
+| --- | --- | --- |
+| JobStreet | Verified live | `jobAdDetails`, `job-detail-title`, `advertiser-name`; query params normalized |
+| Glints | Verified live (logged out) | Styled-components class prefixes |
+| LinkedIn | Selector set included | May require login; high automation restrictions on their side do not affect us because we only read the page |
+| Kalibrr | Selector set included | Locale prefix normalized |
+| Indeed | Verified live | `#jobDescriptionText` |
+| Generic | JSON-LD + heuristics | Up to you to capture manually if extraction misses |
 
-Selectors change. The adapter health panel/PRD calls this out; patch the selector lists in `src/adapters/*.ts` when a site ships a redesign.
+Selectors change. Patch the selector lists in `src/adapters/*.ts` when a site ships a redesign.
 
 ## Privacy and safety
 
 - API key is stored locally, or in session storage if you choose session-only mode. Export never includes it.
 - No telemetry. No remote logging. No server to leak your data.
-- Job descriptions are untrusted input. They are delimited, treated as data, and never executed. The model has no tools.
-- Generated output is schema-validated and fact-checked against the profile. Unknown skills are removed, unknown experience IDs are rejected, and new four-digit years fail the run.
-- The extension never clicks a Submit button, never solves CAPTCHAs, never rotates proxies, and never evades platform controls.
-- Application automation may violate a platform's terms of service. You are responsible for your accounts. The product is designed for personal, human-supervised use.
+- Job descriptions are treated as untrusted input and never executed. The model has no tools.
+- No form filling, no Apply clicking, no file uploads, no CAPTCHA solving, no submit handler.
+- Your CV and job descriptions are sent to the model provider only when you generate documents.
 
 ## Scripts
 
@@ -156,31 +143,19 @@ bun run zip       # packaged extension for distribution
 
 ## Known limitations
 
-- **Selectors are the maintenance surface.** JobStreet and Indeed were verified live; Glints detail/search verified logged out; LinkedIn/Kalibrr need a logged-in pass. A redesign can break capture or fill without breaking the build.
-- **JobStreet's document step is semi-manual.** The hidden upload inputs accept the generated PDFs, but you must confirm the new CV is selected, choose the cover-letter option, and advance the step.
-- **LinkedIn is deliberately conservative.** No auto-advance through Easy Apply steps; you click Continue/Next, then "Fill again". High automation volume can get an account restricted.
-- **External ATS is a hand-off.** Workday/Greenhouse/Lever are detected, not filled.
+- **Selectors are the maintenance surface.** A site redesign can break job detail extraction without breaking the build.
+- **Manual upload is intentional.** You must download/copy the generated documents and upload/paste them on the application page yourself.
 - **PDF import needs selectable text.** Scanned image PDFs must be pasted manually.
 - **No DOCX export yet.** The PDF template is ATS-friendly.
-- **No auto-submit, ever.** This is a product principle, not a missing feature.
-
-## Chrome MCP
-
-The Chrome MCP bridge is a **development and calibration tool**, not part of the shipped runtime. During this build it was used to:
-
-- open real JobStreet, Glints, Kalibrr, and Indeed pages in the user's logged-in Chrome,
-- inspect actual DOM selectors (`jobAdDetails`, `normalSearch` cards, Indeed `/rc/clk` links, Glints styled-component prefixes),
-- patch adapters and re-run the build.
-
-The extension itself only talks to the five job sites through content scripts and to your configured LLM endpoint. It never requires MCP.
+- **No auto-apply, ever.** This is a product principle.
 
 ## Docs
 
-- [PRD](docs/PRD.md) — problem, goals, scope, flows, requirements, architecture, risks.
-- [Architecture](docs/ARCHITECTURE.md) — runtime map, message protocol, storage, LLM pipeline, adapters, failure handling.
-- [Testing](docs/TESTING.md) — live selector findings, smoke tests, safety tests, platform QA checklist.
-- [Assets](docs/ASSETS.md) — icon sources, illustration credits, and fonts.
+- [PRD](docs/PRD.md) — problem, scope, manual flow, requirements.
+- [Architecture](docs/ARCHITECTURE.md) — runtime map, message protocol, storage, LLM pipeline, adapters.
+- [Testing](docs/TESTING.md) — smoke tests and live verification.
+- [Assets](docs/ASSETS.md) — icon sources, illustration credits, fonts.
 
 ## Disclaimer
 
-This is a personal-use tool, not a recruiting service. It does not guarantee interviews, ATS parsing, or platform compatibility. Review every generated claim, every form field, and every uploaded file before submitting. Platform terms of service still apply.
+This is a personal-use tool, not a recruiting service. It does not guarantee interviews, ATS parsing, or platform compatibility. Review every generated claim and every downloaded file before uploading or submitting. Platform terms of service still apply.

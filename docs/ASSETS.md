@@ -10,15 +10,25 @@ The ApplyPilot mark is an original squircle + apply-arrow shape, maintained as S
 
 ## Illustrations
 
-Downloaded through the Pixabay API using a key read from the local `pesanle` environment at build time. The key is not stored in this repository. The downloaded images are copied into `public/illustrations/`, cropped to their content, have their flat background removed locally with a color-distance alpha mask, and are saved as transparent WebP; they are not hotlinked.
+All illustrations are original ApplyPilot vector assets in `public/illustrations/`, sharing one light flat outline style, a 5:4 aspect ratio, and a two-color palette: light blue `#9CDCF7` fill and black `#000000` outlines/details on transparent backgrounds. They use thin rounded strokes and are rendered at a consistent `120 × 96` size across setup, empty, and loading states.
 
-| File | Pixabay ID | Author | Source |
-| --- | --- | --- | --- |
-| `job-search.webp` | 9476728 | Mohamed_hassan | https://pixabay.com/vectors/job-search-employment-career-online-9476728/ |
-| `job-search-alt.webp` | 10563135 | Mohamed_hassan | https://pixabay.com/vectors/job-search-job-seeker-hiring-10563135/ |
-| `interview.webp` | 10582491 | Mohamed_hassan | https://pixabay.com/vectors/job-interview-interview-recruitment-10582491/ |
+The certification badge shape is based on the earlier Pixabay reference by Mohamed_hassan (`honor-proud-certification-2273362`) and was redrawn as SVG to match the unified style and palette.
 
-License: [Pixabay Content License](https://pixabay.com/service/license-summary/). No attribution is required, but the authors are credited here and in the in-app About card.
+| File | Used for |
+| --- | --- |
+| `profile-setup.svg` | Finish setup / missing profile |
+| `import-cv.svg` | Import CV empty state |
+| `experience.svg` | Experience empty state |
+| `education.svg` | Education empty state |
+| `projects.svg` | Projects empty state |
+| `certifications.svg` | Certifications and languages empty state |
+| `checklist.svg` | Setup checklist / missing model key |
+| `ai-tailoring.svg` | Loading and generation states |
+| `info.svg` | Info alerts |
+| `error.svg` | Error, warning, and page-wait states |
+| `success.svg` | Success alerts |
+| `job-search.svg` | No active job page |
+| `job-search-alt.svg` | Unsupported page / capture manually |
 
 ## Fonts and icons
 

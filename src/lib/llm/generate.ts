@@ -1,17 +1,18 @@
 import { coverLetterText } from '~/lib/cover-letter';
 import { resolveLanguage } from '~/lib/language';
-import type { GenerateResult } from '~/lib/messages';
-import { emptyProfile } from '~/lib/profile';
-import { canonicalizeSkill, profileSkillSet } from '~/lib/skills';
-import { getSettings, logDiagnostic } from '~/lib/storage';
 import type {
-  GeneratedDocs,
+  CvDocument,
+  GeneratedCoverLetter,
+  GeneratedCv,
   Job,
   Language,
   ParsedCv,
   Profile,
   Settings,
 } from '~/lib/types';
+import { emptyProfile } from '~/lib/profile';
+import { canonicalizeSkill, profileSkillSet } from '~/lib/skills';
+import { getSettings, logDiagnostic } from '~/lib/storage';
 import { countWords, truncate, uid, uniqueStrings } from '~/lib/util';
 import {
   LlmError,
@@ -20,14 +21,18 @@ import {
   parseJsonObject,
 } from '~/lib/llm/client';
 import {
+  buildCoverLetterPrompt,
+  buildCoverLetterRepairMessages,
   buildCvParsePrompt,
-  buildGenerationPrompt,
-  buildRepairMessages,
+  buildCvPrompt,
+  buildCvRepairMessages,
 } from '~/lib/llm/prompts';
 import {
-  GeneratedSchema,
+  CvSchema,
+  GeneratedCoverLetterSchema,
   ParsedCvSchema,
-  type GeneratedSchemaType,
+  type CvSchemaType,
+  type GeneratedCoverLetterSchemaType,
 } from '~/lib/llm/schema';
 
 function normalizeBullet(value: string): string {
@@ -37,17 +42,55 @@ function normalizeBullet(value: string): string {
     .trim();
 }
 
-export interface ValidationResult {
-  docs: GeneratedDocs;
+export interface CvValidationResult {
+  docs: GeneratedCv;
   errors: string[];
   warnings: string[];
 }
 
-export function validateGenerated(
-  parsed: GeneratedSchemaType,
+export interface CoverLetterValidationResult {
+  docs: GeneratedCoverLetter;
+  errors: string[];
+  warnings: string[];
+}
+
+function profileYears(profile: Profile): Set<string> {
+  const allowedYears = new Set<string>();
+  for (const match of JSON.stringify(profile).matchAll(/\b(19|20)\d{2}\b/g)) {
+    if (match[0]) allowedYears.add(match[0]);
+  }
+  allowedYears.add(String(new Date().getFullYear()));
+  return allowedYears;
+}
+
+function unknownYearsIn(text: string, allowedYears: Set<string>): string[] {
+  const unknown = new Set<string>();
+  for (const match of text.matchAll(/\b(19|20)\d{2}\b/g)) {
+    const year = match[0];
+    if (year && !allowedYears.has(year)) unknown.add(year);
+  }
+  return [...unknown];
+}
+
+function schemaIssueMessage(
+  issues: { path: PropertyKey[]; message: string }[],
+  includePath: boolean,
+): string {
+  return issues
+    .slice(0, 3)
+    .map((issue) =>
+      includePath && issue.path.length > 0
+        ? `${issue.path.map(String).join('.')}: ${issue.message}`
+        : issue.message,
+    )
+    .join('; ');
+}
+
+export function validateCv(
+  parsed: CvSchemaType,
   profile: Profile,
   requestedLanguage: Language,
-): ValidationResult {
+): CvValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -106,20 +149,62 @@ export function validateGenerated(
     warnings.push('The model returned no valid skills; used the profile skill list instead.');
   }
 
-  const paragraphs = parsed.coverLetter.paragraphs
-    .map((paragraph) => paragraph.replace(/\s+/g, ' ').trim())
+  const allowedYears = profileYears(profile);
+  const generatedText = [
+    parsed.headline,
+    parsed.summary,
+    ...experience.flatMap((item) => item.bullets),
+  ].join('\n');
+  const unknownYears = unknownYearsIn(generatedText, allowedYears);
+  if (unknownYears.length > 0) {
+    errors.push(
+      `Generated text contains a year not found in the profile: ${unknownYears.join(', ')}.`,
+    );
+  }
+
+  return {
+    docs: {
+      language: parsed.language,
+      headline: parsed.headline.trim(),
+      summary: parsed.summary.trim(),
+      experience,
+      skills,
+      matchedKeywords: uniqueStrings(parsed.matchedKeywords).slice(0, 20),
+      gaps: uniqueStrings(parsed.gaps).slice(0, 15),
+      warnings: uniqueStrings(warnings),
+    },
+    errors,
+    warnings,
+  };
+}
+
+export function validateCoverLetter(
+  parsed: GeneratedCoverLetterSchemaType,
+  profile: Profile,
+  requestedLanguage: Language,
+): CoverLetterValidationResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  if (parsed.language !== requestedLanguage) {
+    errors.push(
+      `Output language was "${parsed.language}" but "${requestedLanguage}" was requested.`,
+    );
+  }
+
+  const paragraphs = parsed.paragraphs
+    .map((paragraph) => normalizeBullet(paragraph))
     .filter(Boolean);
   if (paragraphs.length < 2) {
     errors.push('Cover letter needs at least two paragraphs.');
   }
 
-  const fullText = coverLetterText({
-    greeting: parsed.coverLetter.greeting,
+  const base = {
+    greeting: parsed.greeting.trim(),
     paragraphs,
-    closing: parsed.coverLetter.closing,
-    fullText: '',
-  });
-
+    closing: parsed.closing.trim(),
+  };
+  const fullText = coverLetterText(base);
   const words = countWords(fullText);
   const minWords = requestedLanguage === 'id' ? 130 : 150;
   const maxWords = requestedLanguage === 'id' ? 340 : 380;
@@ -129,71 +214,33 @@ export function validateGenerated(
     );
   }
 
-  const allowedYears = new Set<string>();
-  for (const match of JSON.stringify(profile).matchAll(/\b(19|20)\d{2}\b/g)) {
-    if (match[0]) allowedYears.add(match[0]);
-  }
-  allowedYears.add(String(new Date().getFullYear()));
-
-  const generatedText = [
-    parsed.headline,
-    parsed.summary,
-    ...experience.flatMap((item) => item.bullets),
-    parsed.coverLetter.greeting,
-    ...paragraphs,
-    parsed.coverLetter.closing,
-  ].join('\n');
-
-  const unknownYears = new Set<string>();
-  for (const match of generatedText.matchAll(/\b(19|20)\d{2}\b/g)) {
-    const year = match[0];
-    if (year && !allowedYears.has(year)) unknownYears.add(year);
-  }
-  if (unknownYears.size > 0) {
+  const unknownYears = unknownYearsIn(
+    [base.greeting, ...paragraphs, base.closing].join('\n'),
+    profileYears(profile),
+  );
+  if (unknownYears.length > 0) {
     errors.push(
-      `Generated text contains a year not found in the profile: ${[...unknownYears].join(', ')}.`,
+      `Generated cover letter contains a year not found in the profile: ${unknownYears.join(', ')}.`,
     );
   }
 
-  const docs: GeneratedDocs = {
-    language: parsed.language,
-    headline: parsed.headline.trim(),
-    summary: parsed.summary.trim(),
-    experience,
-    skills,
-    matchedKeywords: uniqueStrings(parsed.matchedKeywords).slice(0, 20),
-    gaps: uniqueStrings(parsed.gaps).slice(0, 15),
-    coverLetter: {
-      greeting: parsed.coverLetter.greeting.trim(),
-      paragraphs,
-      closing: parsed.coverLetter.closing.trim(),
+  return {
+    docs: {
+      language: parsed.language,
+      ...base,
       fullText,
+      warnings: uniqueStrings(warnings),
     },
-    warnings: uniqueStrings(warnings),
+    errors,
+    warnings,
   };
-
-  return { docs, errors, warnings };
 }
 
-function schemaIssueMessage(
-  issues: { path: PropertyKey[]; message: string }[],
-  includePath: boolean,
-): string {
-  return issues
-    .slice(0, 3)
-    .map((issue) =>
-      includePath && issue.path.length > 0
-        ? `${issue.path.map(String).join('.')}: ${issue.message}`
-        : issue.message,
-    )
-    .join('; ');
-}
-
-export async function generateDocs(
+export async function generateCv(
   profile: Profile,
   job: Job,
   languageMode: Settings['languageMode'],
-): Promise<GenerateResult> {
+): Promise<{ cv: GeneratedCv; model: string }> {
   if (!job.description || job.description.trim().length < 80) {
     throw new LlmError(
       'config',
@@ -203,79 +250,157 @@ export async function generateDocs(
 
   const settings = await getSettings();
   const language = resolveLanguage(job.description, languageMode);
-  const messages = buildGenerationPrompt(profile, job, language);
+  const messages = buildCvPrompt(profile, job, language);
 
   let raw = await chat(messages, settings, {
     json: true,
-    maxTokens: 4096,
+    maxTokens: 8192,
     temperature: 0.35,
     timeoutMs: 150_000,
   });
 
   let parsedValue = parseJsonObject(raw);
-  let parsed = GeneratedSchema.safeParse(parsedValue);
-  if (!parsed.success) {
-    throw new LlmError(
-      'bad_response',
-      `The model returned JSON that does not match the schema: ${schemaIssueMessage(
-        parsed.error.issues,
-        true,
-      )}`,
-      { details: truncate(raw, 800) },
-    );
-  }
+  let parsed = CvSchema.safeParse(parsedValue);
+  let validation: CvValidationResult | null = parsed.success
+    ? validateCv(parsed.data, profile, language)
+    : null;
+  let errors = parsed.success
+    ? validation?.errors ?? []
+    : [
+        `JSON schema mismatch: ${schemaIssueMessage(parsed.error.issues, true)}`,
+      ];
 
-  let validation = validateGenerated(parsed.data, profile, language);
-
-  if (validation.errors.length > 0) {
-    const repairMessages = buildRepairMessages(
-      profile,
-      job,
-      language,
-      raw,
-      validation.errors,
+  if (!parsed.success || errors.length > 0) {
+    raw = await chat(
+      buildCvRepairMessages(profile, job, language, raw, errors),
+      settings,
+      {
+        json: true,
+        maxTokens: 8192,
+        temperature: 0.2,
+        timeoutMs: 120_000,
+      },
     );
-    raw = await chat(repairMessages, settings, {
-      json: true,
-      maxTokens: 4096,
-      temperature: 0.2,
-      timeoutMs: 120_000,
-    });
     parsedValue = parseJsonObject(raw);
-    parsed = GeneratedSchema.safeParse(parsedValue);
+    parsed = CvSchema.safeParse(parsedValue);
     if (!parsed.success) {
       throw new LlmError(
         'validation',
-        'The model could not produce a valid, factual CV after a repair attempt.',
+        `The model could not produce a valid, factual CV after a repair attempt: ${schemaIssueMessage(parsed.error.issues, true)}`,
         { details: truncate(raw, 800) },
       );
     }
-    validation = validateGenerated(parsed.data, profile, language);
+    validation = validateCv(parsed.data, profile, language);
+    if (validation.errors.length > 0) {
+      throw new LlmError(
+        'validation',
+        `Fact check failed: ${validation.errors.join(' | ')}`,
+        { details: truncate(raw, 800) },
+      );
+    }
   }
 
-  if (validation.errors.length > 0) {
-    throw new LlmError(
-      'validation',
-      `Fact check failed: ${validation.errors.join(' | ')}`,
-      { details: truncate(raw, 800) },
-    );
-  }
+  const cv: GeneratedCv = {
+    ...validation!.docs,
+    warnings: uniqueStrings([
+      ...validation!.docs.warnings,
+      ...validation!.warnings,
+    ]),
+  };
 
-  if (validation.warnings.length > 0) {
+  if (cv.warnings.length > 0) {
     await logDiagnostic(
       'llm',
-      `Generation warnings: ${validation.warnings.join(' | ')}`,
+      `CV generation warnings: ${cv.warnings.join(' | ')}`,
       'warn',
     );
   }
 
-  return {
-    docs: {
-      ...validation.docs,
-      warnings: uniqueStrings([...validation.docs.warnings, ...validation.warnings]),
-    },
-    model: currentModelLabel(settings),
+  return { cv, model: currentModelLabel(settings) };
+}
+
+export async function generateCoverLetter(
+  profile: Profile,
+  job: Job,
+  languageMode: Settings['languageMode'],
+  cv?: Pick<CvDocument, 'headline' | 'summary' | 'language'>,
+): Promise<{ coverLetter: GeneratedCoverLetter; model: string }> {
+  if (!job.description || job.description.trim().length < 80) {
+    throw new LlmError(
+      'config',
+      'This job has too little description to tailor against. Open the full job page and capture it again.',
+    );
+  }
+
+  const settings = await getSettings();
+  const language = resolveLanguage(job.description, languageMode);
+  const messages = buildCoverLetterPrompt(profile, job, language, cv);
+
+  let raw = await chat(messages, settings, {
+    json: true,
+    maxTokens: 4096,
+    temperature: 0.4,
+    timeoutMs: 120_000,
+  });
+
+  let parsedValue = parseJsonObject(raw);
+  let parsed = GeneratedCoverLetterSchema.safeParse(parsedValue);
+  let validation: CoverLetterValidationResult | null = parsed.success
+    ? validateCoverLetter(parsed.data, profile, language)
+    : null;
+  let errors = parsed.success
+    ? validation?.errors ?? []
+    : [
+        `JSON schema mismatch: ${schemaIssueMessage(parsed.error.issues, true)}`,
+      ];
+
+  if (!parsed.success || errors.length > 0) {
+    raw = await chat(
+      buildCoverLetterRepairMessages(profile, job, language, raw, errors, cv),
+      settings,
+      {
+        json: true,
+        maxTokens: 4096,
+        temperature: 0.25,
+        timeoutMs: 100_000,
+      },
+    );
+    parsedValue = parseJsonObject(raw);
+    parsed = GeneratedCoverLetterSchema.safeParse(parsedValue);
+    if (!parsed.success) {
+      throw new LlmError(
+        'validation',
+        `The model could not produce a valid cover letter after a repair attempt: ${schemaIssueMessage(parsed.error.issues, true)}`,
+        { details: truncate(raw, 800) },
+      );
+    }
+    validation = validateCoverLetter(parsed.data, profile, language);
+    if (validation.errors.length > 0) {
+      throw new LlmError(
+        'validation',
+        `Cover letter fact check failed: ${validation.errors.join(' | ')}`,
+        { details: truncate(raw, 800) },
+      );
+    }
+  }
+
+  const coverLetter: GeneratedCoverLetter = {
+    ...validation!.docs,
+    warnings: uniqueStrings([
+      ...validation!.docs.warnings,
+      ...validation!.warnings,
+    ]),
   };
+
+  if (coverLetter.warnings.length > 0) {
+    await logDiagnostic(
+      'llm',
+      `Cover letter generation warnings: ${coverLetter.warnings.join(' | ')}`,
+      'warn',
+    );
+  }
+
+  return { coverLetter, model: currentModelLabel(settings) };
 }
 
 export async function parseCvText(text: string): Promise<ParsedCv> {

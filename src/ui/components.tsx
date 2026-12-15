@@ -14,13 +14,11 @@ import MuiAccordionDetails from '@mui/material/AccordionDetails';
 import MuiAccordionSummary from '@mui/material/AccordionSummary';
 import MuiAlert from '@mui/material/Alert';
 import MuiAlertTitle from '@mui/material/AlertTitle';
-import Box from '@mui/material/Box';
 import MuiButton from '@mui/material/Button';
 import MuiCard from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import MuiChip from '@mui/material/Chip';
-import CircularProgress from '@mui/material/CircularProgress';
 import MuiDivider from '@mui/material/Divider';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
@@ -33,7 +31,7 @@ import MuiToggleButton from '@mui/material/ToggleButton';
 import MuiToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { WorkIcon, ExpandMoreIcon } from '~/ui/icons';
+import { ExpandMoreIcon } from '~/ui/icons';
 
 type ButtonVariant =
   | 'primary'
@@ -213,8 +211,8 @@ export function Card({
           slotProps={{
             root: {
               sx: {
-                px: { xs: 2, sm: 3 },
-                pt: { xs: 2, sm: 3 },
+                px: { xs: 2.5, sm: 3.5 },
+                pt: { xs: 2.5, sm: 3.5 },
                 pb: 0,
                 alignItems: 'flex-start',
               },
@@ -225,20 +223,26 @@ export function Card({
               sx: {
                 fontSize: { xs: 20, sm: 24 },
                 fontWeight: 500,
-                lineHeight: 1.25,
+                lineHeight: 1.3,
                 letterSpacing: '-0.02em',
               },
             },
             subheader: {
               variant: 'body2',
               color: 'text.secondary',
-              sx: { mt: 0.5 },
+              sx: { mt: 0.75, lineHeight: 1.55 },
             },
             action: { sx: { m: 0, alignSelf: 'flex-start', ml: 2 } },
           }}
         />
       )}
-      <CardContent sx={{ px: { xs: 2, sm: 3 }, py: { xs: 2, sm: 2.5 } }}>
+      <CardContent
+        sx={{
+          px: { xs: 2.5, sm: 3.5 },
+          py: { xs: 2.5, sm: 3 },
+          '&:last-child': { pb: { xs: 2.75, sm: 3.5 } },
+        }}
+      >
         {children}
       </CardContent>
     </MuiCard>
@@ -522,6 +526,13 @@ export function ScoreBar({ score }: { score: number }) {
   );
 }
 
+const alertIllustrations = {
+  info: '/illustrations/info.svg',
+  warn: '/illustrations/error.svg',
+  error: '/illustrations/error.svg',
+  success: '/illustrations/success.svg',
+} as const;
+
 export function Alert({
   tone = 'info',
   title,
@@ -537,6 +548,14 @@ export function Alert({
   return (
     <MuiAlert
       severity={severity}
+      icon={
+        <img
+          className="alert-art"
+          src={alertIllustrations[tone]}
+          alt=""
+          aria-hidden="true"
+        />
+      }
       action={action}
       className={`alert alert-${tone}`}
     >
@@ -550,111 +569,92 @@ export function EmptyState({
   title,
   body,
   action,
-  illustrationSrc,
-  illustrationAlt,
-  illustrationMaxWidth = 220,
+  illustrationSrc = '/illustrations/profile-setup.svg',
+  illustrationAlt = 'Profile setup illustration',
+  compact = false,
 }: {
   title: ReactNode;
   body?: ReactNode;
   action?: ReactNode;
   illustrationSrc?: string;
   illustrationAlt?: string;
-  illustrationMaxWidth?: number;
+  compact?: boolean;
 }) {
   return (
-    <Box
-      sx={{
-        textAlign: 'center',
-        px: 3,
-        py: { xs: 4, sm: 6 },
-        border: '1px dashed',
-        borderColor: 'divider',
-        borderRadius: 3,
-        bgcolor: 'background.paper',
-      }}
-    >
-      {illustrationSrc ? (
-        <Box
-          component="img"
-          src={illustrationSrc}
-          alt={illustrationAlt ?? ''}
-          loading="lazy"
-          sx={{
-            display: 'block',
-            width: '100%',
-            maxWidth: illustrationMaxWidth,
-            height: 'auto',
-            mx: 'auto',
-            mb: 2,
-            borderRadius: 2,
-          }}
-        />
-      ) : (
-        <Box
-          sx={{
-            width: 42,
-            height: 42,
-            borderRadius: '50%',
-            bgcolor: 'grey.50',
-            color: 'text.secondary',
-            display: 'grid',
-            placeItems: 'center',
-            mx: 'auto',
-            mb: 1.5,
-          }}
-        >
-          <WorkIcon fontSize="small" />
-        </Box>
-      )}
-      <Typography
-        variant="h3"
-        sx={{ fontSize: { xs: 20, sm: 22 }, fontWeight: 500 }}
-      >
-        {title}
-      </Typography>
-      {body && (
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{ maxWidth: 420, mx: 'auto', mt: 1 }}
-        >
-          {body}
-        </Typography>
-      )}
-      {action && (
-        <Stack
-          direction="row"
-          spacing={1}
-          useFlexGap
-          sx={{ justifyContent: 'center', flexWrap: 'wrap', mt: 2.5 }}
-        >
-          {action}
-        </Stack>
-      )}
-    </Box>
+    <div className={`empty${compact ? ' empty-compact' : ''}`}>
+      <img className="empty-art" src={illustrationSrc} alt={illustrationAlt} />
+      <h3 className="empty-title">{title}</h3>
+      {body && <p className="empty-body">{body}</p>}
+      {action && <div className="empty-action">{action}</div>}
+    </div>
   );
 }
 
-export function Spinner({ label }: { label?: string }) {
+export function LoadingState({
+  label,
+  body,
+  illustrationSrc = '/illustrations/ai-tailoring.svg',
+  illustrationAlt = 'Robot preparing documents at a laptop',
+  compact = false,
+}: {
+  label?: ReactNode;
+  body?: ReactNode;
+  illustrationSrc?: string;
+  illustrationAlt?: string;
+  compact?: boolean;
+}) {
   return (
-    <Stack
-      component="span"
-      direction="row"
-      spacing={1}
+    <div
+      className={`state-panel${compact ? ' state-panel-compact' : ''}`}
       role="status"
-      sx={{ alignItems: 'center', color: 'text.secondary' }}
+      aria-live="polite"
     >
-      <CircularProgress
-        size={14}
-        thickness={5}
-        sx={{ color: 'var(--ink-deep)' }}
-      />
-      {label && (
-        <Typography component="span" variant="caption">
-          {label}
-        </Typography>
-      )}
-    </Stack>
+      <img className="state-art" src={illustrationSrc} alt={illustrationAlt} />
+      {label && <div className="state-title">{label}</div>}
+      {body && <p className="state-body">{body}</p>}
+    </div>
+  );
+}
+
+export function SetupNotice({
+  title,
+  body,
+  action,
+  illustrationSrc = '/illustrations/profile-setup.svg',
+  illustrationAlt = 'Profile setup illustration',
+  compact = false,
+}: {
+  title: ReactNode;
+  body?: ReactNode;
+  action?: ReactNode;
+  illustrationSrc?: string;
+  illustrationAlt?: string;
+  compact?: boolean;
+}) {
+  return (
+    <div className={`setup-panel${compact ? ' setup-panel-compact' : ''}`}>
+      <img className="setup-art" src={illustrationSrc} alt={illustrationAlt} />
+      <div className="setup-copy">
+        <h3 className="setup-title">{title}</h3>
+        {body && <p className="setup-body">{body}</p>}
+      </div>
+      {action && <div className="setup-action">{action}</div>}
+    </div>
+  );
+}
+
+export function Spinner({
+  label,
+  illustrationSrc = '/illustrations/ai-tailoring.svg',
+}: {
+  label?: string;
+  illustrationSrc?: string;
+}) {
+  return (
+    <span className="spinner-wrap" role="status" aria-live="polite">
+      <img className="spinner-art" src={illustrationSrc} alt="" />
+      {label && <span>{label}</span>}
+    </span>
   );
 }
 

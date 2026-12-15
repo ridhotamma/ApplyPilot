@@ -61,31 +61,4 @@ export const kalibrr = createAdapter({
   descriptionFallback: descriptionFromHeading,
   locationFallback: locationFromHeader,
   normalizeJobUrl: stripLocale,
-  normalizeCardUrl: stripLocale,
-  apply: [
-    '[data-testid="apply-button"]',
-    'button[class*="apply"]',
-    'a[class*="apply"]',
-  ],
-  search: {
-    hrefPattern: /\/jobs\/[^/?#]+|\/c\/[^/]+\/jobs\//i,
-    cardSelectors: [
-      'div.k-group.k-rounded-lg',
-      '[class*="job-card"]',
-      '[class*="JobCard"]',
-      'article',
-      'li',
-    ],
-    titleSelectors: ['h2', 'h3', '[class*="title"]'],
-    companySelectors: [
-      'a[href*="/jobs?"]',
-      'a.k-text-subdued',
-      '[class*="company"]',
-      'a[href*="/c/"]',
-    ],
-    locationSelectors: ['span.k-text-gray-500', '[class*="location"]'],
-    salarySelectors: ['p.k-text-gray-500', '[class*="salary"]'],
-    snippetSelectors: ['[class*="description"]'],
-    limit: 30,
-  },
 });

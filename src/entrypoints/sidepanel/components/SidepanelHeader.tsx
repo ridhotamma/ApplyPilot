@@ -18,19 +18,18 @@ export function SidepanelHeader({
       position="sticky"
       color="inherit"
       elevation={0}
+      className="sidepanel-topbar"
       sx={{
-        mx: -2,
-        mb: 2,
         borderBottom: 1,
         borderColor: 'divider',
         bgcolor: 'rgba(255, 255, 255, 0.94)',
         backdropFilter: 'blur(12px)',
       }}
     >
-      <Toolbar variant="dense" sx={{ minHeight: 56, px: 2, gap: 1 }}>
+      <Toolbar variant="dense" sx={{ minHeight: 64, px: 2.5, gap: 1.5 }}>
         <Stack
           direction="row"
-          spacing={1}
+          spacing={1.25}
           sx={{ mr: 'auto', alignItems: 'center' }}
         >
           <Avatar

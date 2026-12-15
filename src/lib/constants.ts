@@ -1,4 +1,4 @@
-import type { DefaultAnswers, LlmProvider, Platform, Settings } from '~/lib/types';
+import type { LlmProvider, Platform, Settings } from '~/lib/types';
 
 export type SupportedPlatform = Exclude<Platform, 'generic'>;
 
@@ -43,32 +43,16 @@ export const PROVIDER_PRESETS: Record<
     baseUrl: 'https://api.commandcode.ai/provider/v1',
     model: 'deepseek/deepseek-v4.1-flash',
   },
+  opencode: {
+    label: 'OpenCode Go',
+    baseUrl: 'https://opencode.ai/inference/go/openai/v1',
+    model: 'deepseek-v4.1-flash',
+  },
   custom: {
     label: 'Custom (OpenAI-compatible)',
     baseUrl: '',
     model: '',
   },
-};
-
-export const KNOWN_ATS: { host: RegExp; label: string }[] = [
-  { host: /(^|\.)myworkdayjobs\.com$/i, label: 'Workday' },
-  { host: /(^|\.)workday\.com$/i, label: 'Workday' },
-  { host: /(^|\.)greenhouse\.io$/i, label: 'Greenhouse' },
-  { host: /(^|\.)lever\.co$/i, label: 'Lever' },
-  { host: /(^|\.)workable\.com$/i, label: 'Workable' },
-  { host: /(^|\.)bamboohr\.com$/i, label: 'BambooHR' },
-  { host: /(^|\.)smartrecruiters\.com$/i, label: 'SmartRecruiters' },
-  { host: /(^|\.)icims\.com$/i, label: 'iCIMS' },
-  { host: /(^|\.)taleo\.net$/i, label: 'Taleo' },
-  { host: /(^|\.)successfactors\.com$/i, label: 'SAP SuccessFactors' },
-];
-
-export const DEFAULT_ANSWERS: DefaultAnswers = {
-  salaryExpectation: '',
-  noticePeriod: '',
-  workAuthorization: '',
-  willingToRelocate: '',
-  earliestStart: '',
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -79,17 +63,12 @@ export const DEFAULT_SETTINGS: Settings = {
     sessionOnly: false,
   },
   languageMode: 'auto',
-  dailyCap: 15,
-  mustHaveKeywords: [],
-  defaults: DEFAULT_ANSWERS,
 };
 
 export const PDF_MARGIN_MM = 16;
 export const PDF_MAX_IMPORT_BYTES = 15 * 1024 * 1024;
 export const STORAGE_LIMITS = {
-  jobs: 500,
-  cvVersions: 200,
-  applications: 500,
+  documents: 200,
   diagnostics: 100,
 } as const;
 
@@ -109,16 +88,4 @@ export function platformFromUrl(url: string): Platform {
 
 export function isSupportedPlatform(url: string): boolean {
   return platformFromUrl(url) !== 'generic';
-}
-
-export function atsLabelForHostname(hostname: string): string | null {
-  return KNOWN_ATS.find(({ host }) => host.test(hostname))?.label ?? null;
-}
-
-export function atsLabelForUrl(url: string): string | null {
-  try {
-    return atsLabelForHostname(new URL(url).hostname);
-  } catch {
-    return null;
-  }
 }

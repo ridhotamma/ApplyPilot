@@ -1,7 +1,6 @@
-import Typography from '@mui/material/Typography';
 import type { ProjectItem } from '~/lib/types';
 import { uid } from '~/lib/util';
-import { Button, Card, Field, Input, Textarea } from '~/ui/components';
+import { Button, Card, EmptyState, Field, Input, Textarea } from '~/ui/components';
 import { AddIcon } from '~/ui/icons';
 import { ItemCard } from '~/entrypoints/dashboard/sections/profile/ItemCard';
 import {
@@ -103,9 +102,13 @@ export function ProjectsEditor({
           </ItemCard>
         ))}
         {items.length === 0 && (
-          <Typography variant="body2" color="text.secondary">
-            No projects yet. Optional but useful.
-          </Typography>
+          <EmptyState
+            compact
+            title="No projects yet"
+            body="Optional but useful: add side projects, open-source work, or portfolio pieces."
+            illustrationSrc="/illustrations/projects.svg"
+            illustrationAlt="Folder illustration"
+          />
         )}
       </div>
     </Card>

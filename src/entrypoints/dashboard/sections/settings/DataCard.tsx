@@ -21,8 +21,8 @@ export function DataCard({
     >
       <div className="stack">
         <Typography variant="body2" color="text.secondary">
-          Export includes your profile, settings, jobs, CV versions, and history.
-          The API key is never included. Delete removes everything.
+          Export includes your profile, settings, and generated documents. The
+          API key is never included. Delete removes everything.
         </Typography>
         <div className="row">
           <Button size="sm" startIcon={<DownloadIcon />} onClick={onExport}>

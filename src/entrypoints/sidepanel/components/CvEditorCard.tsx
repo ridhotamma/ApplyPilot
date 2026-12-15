@@ -1,7 +1,7 @@
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
-import type { CvVersion, Profile } from '~/lib/types';
+import type { CvDocument, Profile } from '~/lib/types';
 import {
   Alert,
   Button,
@@ -13,7 +13,12 @@ import {
   Input,
   Textarea,
 } from '~/ui/components';
-import { EditIcon, OpenInNewIcon, VisibilityIcon } from '~/ui/icons';
+import {
+  DownloadIcon,
+  EditIcon,
+  OpenInNewIcon,
+  VisibilityIcon,
+} from '~/ui/icons';
 import { CvPreview } from '~/ui/previews';
 
 export function CvEditorCard({
@@ -23,23 +28,25 @@ export function CvEditorCard({
   dirty,
   onTogglePreview,
   onOpenPdf,
+  onDownload,
   onPatch,
   onUpdateBullet,
   onSave,
 }: {
   profile: Profile;
-  cv: CvVersion;
+  cv: CvDocument;
   previewMode: boolean;
   dirty: boolean;
   onTogglePreview: () => void;
   onOpenPdf: () => void;
-  onPatch: (patch: Partial<CvVersion>) => void;
+  onDownload: () => void;
+  onPatch: (patch: Partial<CvDocument>) => void;
   onUpdateBullet: (experienceId: string, index: number, value: string) => void;
   onSave: () => void;
 }) {
   return (
     <Card
-      title="CV draft"
+      title="CV / Resume"
       subtitle={cv.language === 'id' ? 'Bahasa Indonesia' : 'English'}
       actions={
         <>
@@ -92,14 +99,14 @@ export function CvEditorCard({
             />
           </Field>
 
-          <Box sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}>
+          <Box sx={{ pt: 2.5, borderTop: 1, borderColor: 'divider' }}>
             <Typography
               variant="overline"
               sx={{ fontWeight: 700, color: 'text.secondary', lineHeight: 1.5 }}
             >
               Skills
             </Typography>
-            <Stack direction="row" spacing={0.75} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap', mt: 1 }}>
               {cv.skills.map((skill) => (
                 <Chip key={skill}>{skill}</Chip>
               ))}
@@ -108,7 +115,7 @@ export function CvEditorCard({
               <Typography
                 variant="caption"
                 color="text.secondary"
-                sx={{ display: 'block', mt: 0.75 }}
+                sx={{ display: 'block', mt: 1.5, lineHeight: 1.55 }}
               >
                 Gaps from the JD: {cv.gaps.join(', ')}
               </Typography>
@@ -116,14 +123,12 @@ export function CvEditorCard({
           </Box>
 
           {profile.experience.map((experience) => {
-            const tailored = cv.experience.find(
-              (item) => item.id === experience.id,
-            );
+            const tailored = cv.experience.find((item) => item.id === experience.id);
             if (!tailored) return null;
             return (
               <Box
                 key={experience.id}
-                sx={{ pt: 2, borderTop: 1, borderColor: 'divider' }}
+                sx={{ pt: 2.5, borderTop: 1, borderColor: 'divider' }}
               >
                 <Typography
                   variant="overline"
@@ -131,7 +136,7 @@ export function CvEditorCard({
                 >
                   {experience.title} · {experience.company}
                 </Typography>
-                <Stack spacing={1} sx={{ mt: 0.5 }}>
+                <Stack spacing={1.25} sx={{ mt: 1 }}>
                   {tailored.bullets.map((bullet, index) => (
                     <Stack
                       key={index}
@@ -177,6 +182,13 @@ export function CvEditorCard({
               Save edits
             </Button>
           )}
+          <Button
+            variant="secondary"
+            startIcon={<DownloadIcon />}
+            onClick={onDownload}
+          >
+            Download CV PDF
+          </Button>
         </div>
       )}
     </Card>

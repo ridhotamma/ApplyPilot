@@ -2,9 +2,9 @@ import { defineBackground } from 'wxt/utils/define-background';
 import { browser } from 'wxt/browser';
 import {
   LlmError,
-  generateDocs,
+  generateCoverLetter,
+  generateCv,
   parseCvText,
-  rawChat,
   testConnection,
 } from '~/lib/llm';
 import type { RuntimeFailure, RuntimeRequest } from '~/lib/messages';
@@ -26,14 +26,19 @@ async function handle(request: RuntimeRequest): Promise<unknown> {
     case 'LLM_TEST':
       return testConnection();
 
-    case 'LLM_GENERATE':
-      return generateDocs(request.profile, request.job, request.languageMode);
+    case 'LLM_GENERATE_CV':
+      return generateCv(request.profile, request.job, request.languageMode);
+
+    case 'LLM_GENERATE_COVER_LETTER':
+      return generateCoverLetter(
+        request.profile,
+        request.job,
+        request.languageMode,
+        request.cv,
+      );
 
     case 'LLM_PARSE_CV':
       return { parsed: await parseCvText(request.text) };
-
-    case 'LLM_CHAT':
-      return { text: await rawChat(request.messages, request.json) };
 
     case 'GET_KEY_STATUS':
       return getKeyStatus();

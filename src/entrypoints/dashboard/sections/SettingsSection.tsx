@@ -6,7 +6,6 @@ import { sendBackground } from '~/lib/runtime';
 import type { Settings } from '~/lib/types';
 import { AboutCard } from '~/entrypoints/dashboard/sections/settings/AboutCard';
 import { DataCard } from '~/entrypoints/dashboard/sections/settings/DataCard';
-import { DefaultsCard } from '~/entrypoints/dashboard/sections/settings/DefaultsCard';
 import { ModelCard } from '~/entrypoints/dashboard/sections/settings/ModelCard';
 
 export function SettingsSection({
@@ -53,17 +52,10 @@ export function SettingsSection({
       setError('Add a base URL.');
       return;
     }
-    if (!Number.isFinite(draft.dailyCap) || draft.dailyCap < 1) {
-      setError('Daily cap must be at least 1.');
-      return;
-    }
 
     setSaving(true);
     try {
-      await onSave(
-        { ...draft, dailyCap: Math.min(100, Math.round(draft.dailyCap)) },
-        apiKey.trim(),
-      );
+      await onSave(draft, apiKey.trim());
       setApiKey('');
       setMessage('Settings saved locally.');
     } catch (caught) {
@@ -122,14 +114,6 @@ export function SettingsSection({
         onSave={() => void save()}
         onTest={() => void test()}
         onRequestPermission={() => void requestPermission()}
-      />
-
-      <DefaultsCard
-        draft={draft}
-        saving={saving}
-        dirty={dirty}
-        onDraftChange={setDraft}
-        onSave={() => void save()}
       />
 
       <DataCard

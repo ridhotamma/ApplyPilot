@@ -39,6 +39,17 @@ interface ChatOptions {
   timeoutMs?: number;
 }
 
+const opencodeSessionId = `applypilot-${crypto.randomUUID()}`;
+
+function isOpencodeEndpoint(settings: Settings, url: string): boolean {
+  if (settings.llm.provider === 'opencode') return true;
+  try {
+    return new URL(url).hostname === 'opencode.ai';
+  } catch {
+    return false;
+  }
+}
+
 function resolveEndpoint(settings: Settings): { url: string; model: string } {
   const preset = PROVIDER_PRESETS[settings.llm.provider];
   const baseUrl = (settings.llm.baseUrl || preset.baseUrl).trim().replace(/\/+$/, '');
@@ -98,6 +109,9 @@ async function requestCompletion({
     'Content-Type': 'application/json',
     Authorization: `Bearer ${apiKey}`,
   };
+  if (isOpencodeEndpoint(settings, url)) {
+    headers['x-opencode-session'] = opencodeSessionId;
+  }
   if (settings.llm.provider === 'openrouter') {
     headers['HTTP-Referer'] = 'https://applypilot.local';
     headers['X-Title'] = 'ApplyPilot';
@@ -314,9 +328,4 @@ export async function testConnection(): Promise<TestResult> {
     latencyMs: Date.now() - started,
     sample: truncate(sample, 120),
   };
-}
-
-export async function rawChat(messages: ChatMessage[], json = false): Promise<string> {
-  const settings = await getSettings();
-  return chat(messages, settings, { json, maxTokens: 2000, temperature: 0.3 });
 }

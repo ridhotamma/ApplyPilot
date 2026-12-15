@@ -31,35 +31,4 @@ export const linkedin = createAdapter({
     '.description__text',
   ],
   postedAt: ['span.posted-time-ago__text', '.job-details-jobs-unified-top-card__posted-date'],
-  apply: [
-    'button.jobs-apply-button',
-    '.jobs-apply-button',
-    'button[aria-label*="Easy Apply"]',
-  ],
-  search: {
-    hrefPattern: /\/jobs\/view\/\d+/i,
-    cardSelectors: [
-      'li[data-occludable-job-id]',
-      '.job-card-container',
-      '.base-search-card',
-      'li',
-    ],
-    titleSelectors: [
-      '.job-card-list__title--link',
-      '.base-search-card__title',
-      'a[href*="/jobs/view/"]',
-    ],
-    companySelectors: [
-      '.artdeco-entity-lockup__subtitle',
-      '.base-search-card__subtitle',
-      '[class*="company"]',
-    ],
-    locationSelectors: [
-      '.job-card-container__metadata-item',
-      '.job-search-card__location',
-    ],
-    salarySelectors: ['.job-search-card__salary-info'],
-    snippetSelectors: [],
-    limit: 30,
-  },
 });

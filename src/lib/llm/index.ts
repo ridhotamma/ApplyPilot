@@ -1,14 +1,16 @@
 export {
   LlmError,
   currentModelLabel,
-  rawChat,
   testConnection,
   type LlmErrorCode,
 } from '~/lib/llm/client';
 export {
-  generateDocs,
+  generateCoverLetter,
+  generateCv,
   parseCvText,
   parsedCvToProfile,
-  validateGenerated,
-  type ValidationResult,
+  validateCoverLetter,
+  validateCv,
+  type CoverLetterValidationResult,
+  type CvValidationResult,
 } from '~/lib/llm/generate';

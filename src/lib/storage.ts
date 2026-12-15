@@ -1,25 +1,21 @@
 import { browser } from 'wxt/browser';
-import { countAppliedTodayFrom } from '~/lib/applications';
 import { DEFAULT_SETTINGS, STORAGE_LIMITS } from '~/lib/constants';
 import type { KeyStatus } from '~/lib/messages';
 import { emptyProfile } from '~/lib/profile';
 import type {
-  Application,
-  CvVersion,
+  CoverLetterDocument,
+  CvDocument,
   Diagnostic,
   Job,
   Profile,
-  SearchSource,
+  SavedDocuments,
   Settings,
 } from '~/lib/types';
 
 export const STORAGE_KEYS = {
   profile: 'ap.profile',
   settings: 'ap.settings',
-  jobs: 'ap.jobs',
-  cvVersions: 'ap.cvVersions',
-  applications: 'ap.applications',
-  searches: 'ap.searches',
+  documents: 'ap.documents',
   diagnostics: 'ap.diagnostics',
   llmKey: 'ap.llmKey',
   llmKeySession: 'ap.llmKeySession',
@@ -126,17 +122,13 @@ export async function getSettings(): Promise<Settings> {
     ...DEFAULT_SETTINGS,
     ...stored,
     llm: { ...DEFAULT_SETTINGS.llm, ...stored.llm },
-    defaults: { ...DEFAULT_SETTINGS.defaults, ...stored.defaults },
-    mustHaveKeywords: Array.isArray(stored.mustHaveKeywords)
-      ? stored.mustHaveKeywords
-      : [],
   };
 }
 
 export async function saveSettings(settings: Settings): Promise<void> {
   await setLocal(STORAGE_KEYS.settings, {
     ...settings,
-    mustHaveKeywords: cleanList(settings.mustHaveKeywords),
+    llm: { ...settings.llm },
   });
 }
 
@@ -180,120 +172,53 @@ export async function getKeyStatus(): Promise<KeyStatus> {
   return { hasLocal: Boolean(local), hasSession: Boolean(session) };
 }
 
-export async function getJobs(): Promise<Job[]> {
-  return getList<Job>(STORAGE_KEYS.jobs);
+export async function getDocuments(): Promise<SavedDocuments[]> {
+  return getList<SavedDocuments>(STORAGE_KEYS.documents);
 }
 
-export async function saveJobs(jobs: Job[]): Promise<void> {
-  await setList(STORAGE_KEYS.jobs, jobs, STORAGE_LIMITS.jobs);
+export async function saveDocuments(documents: SavedDocuments[]): Promise<void> {
+  await setList(STORAGE_KEYS.documents, documents, STORAGE_LIMITS.documents);
 }
 
-export async function upsertJob(job: Job): Promise<Job[]> {
-  const jobs = await getJobs();
-  const index = jobs.findIndex((item) => item.id === job.id || item.url === job.url);
-  if (index >= 0) {
-    const existing = jobs[index];
-    if (existing) {
-      jobs[index] = {
-        ...existing,
-        ...job,
-        status: existing.status ?? job.status,
-      };
-    }
-  } else {
-    jobs.unshift(job);
-  }
-  const trimmed = jobs.slice(0, STORAGE_LIMITS.jobs);
-  await setLocal(STORAGE_KEYS.jobs, trimmed);
-  return trimmed;
-}
-
-export async function updateJob(
+export async function getDocumentsForJob(
   jobId: string,
-  patch: Partial<Job>,
-): Promise<Job[]> {
-  const jobs = await getJobs();
-  const next = jobs.map((job) => (job.id === jobId ? { ...job, ...patch } : job));
-  await saveJobs(next);
+): Promise<SavedDocuments | null> {
+  const documents = await getDocuments();
+  return documents.find((item) => item.jobId === jobId) ?? null;
+}
+
+async function upsertDocuments(
+  job: Job,
+  patch: Partial<Pick<SavedDocuments, 'cv' | 'coverLetter'>>,
+): Promise<SavedDocuments> {
+  const documents = await getDocuments();
+  const index = documents.findIndex((item) => item.jobId === job.id);
+  const existing = index >= 0 ? documents[index] : undefined;
+  const next: SavedDocuments = {
+    jobId: job.id,
+    job,
+    cv: patch.cv ?? existing?.cv,
+    coverLetter: patch.coverLetter ?? existing?.coverLetter,
+    updatedAt: Date.now(),
+  };
+  if (index >= 0) documents.splice(index, 1, next);
+  else documents.unshift(next);
+  await saveDocuments(documents);
   return next;
 }
 
-export async function getCvVersions(): Promise<CvVersion[]> {
-  return getList<CvVersion>(STORAGE_KEYS.cvVersions);
+export async function saveCvForJob(
+  job: Job,
+  cv: CvDocument,
+): Promise<SavedDocuments> {
+  return upsertDocuments(job, { cv });
 }
 
-export async function saveCvVersion(version: CvVersion): Promise<CvVersion[]> {
-  const versions = await getCvVersions();
-  const index = versions.findIndex((item) => item.id === version.id);
-  if (index >= 0) versions[index] = version;
-  else versions.unshift(version);
-  const trimmed = versions.slice(0, STORAGE_LIMITS.cvVersions);
-  await setLocal(STORAGE_KEYS.cvVersions, trimmed);
-  return trimmed;
-}
-
-export async function getCvForJob(jobId: string): Promise<CvVersion | null> {
-  const versions = await getCvVersions();
-  return versions.find((item) => item.jobId === jobId) ?? null;
-}
-
-export async function getApplications(): Promise<Application[]> {
-  return getList<Application>(STORAGE_KEYS.applications);
-}
-
-export async function saveApplications(applications: Application[]): Promise<void> {
-  await setList(STORAGE_KEYS.applications, applications, STORAGE_LIMITS.applications);
-}
-
-export async function upsertApplication(
-  application: Application,
-): Promise<Application[]> {
-  const applications = await getApplications();
-  const index = applications.findIndex((item) => item.id === application.id);
-  if (index >= 0) applications[index] = application;
-  else applications.unshift(application);
-  const trimmed = applications.slice(0, STORAGE_LIMITS.applications);
-  await setLocal(STORAGE_KEYS.applications, trimmed);
-  return trimmed;
-}
-
-export async function updateApplication(
-  id: string,
-  patch: Partial<Application>,
-): Promise<Application[]> {
-  const applications = await getApplications();
-  const next = applications.map((application) =>
-    application.id === id ? { ...application, ...patch } : application,
-  );
-  await saveApplications(next);
-  return next;
-}
-
-export async function deleteApplication(id: string): Promise<Application[]> {
-  const applications = await getApplications();
-  const next = applications.filter((application) => application.id !== id);
-  await saveApplications(next);
-  return next;
-}
-
-export async function getSearches(): Promise<SearchSource[]> {
-  return getList<SearchSource>(STORAGE_KEYS.searches);
-}
-
-export async function saveSearches(searches: SearchSource[]): Promise<void> {
-  await setList(STORAGE_KEYS.searches, searches);
-}
-
-export async function updateSearch(
-  searchId: string,
-  patch: Partial<SearchSource>,
-): Promise<SearchSource[]> {
-  const searches = await getSearches();
-  const next = searches.map((search) =>
-    search.id === searchId ? { ...search, ...patch } : search,
-  );
-  await saveSearches(next);
-  return next;
+export async function saveCoverLetterForJob(
+  job: Job,
+  coverLetter: CoverLetterDocument,
+): Promise<SavedDocuments> {
+  return upsertDocuments(job, { coverLetter });
 }
 
 export async function getDiagnostics(): Promise<Diagnostic[]> {
@@ -314,78 +239,55 @@ export async function logDiagnostic(
   );
 }
 
-export async function countAppliedToday(applications?: Application[]): Promise<number> {
-  const list = applications ?? (await getApplications());
-  return countAppliedTodayFrom(list);
-}
-
 export interface ExportedData {
-  version: 1;
+  version: 2;
   exportedAt: number;
   profile: Profile;
   settings: Settings;
-  jobs: Job[];
-  cvVersions: CvVersion[];
-  applications: Application[];
-  searches: SearchSource[];
+  documents: SavedDocuments[];
 }
 
 export async function exportAllData(): Promise<ExportedData> {
-  const [profile, settings, jobs, cvVersions, applications, searches] =
-    await Promise.all([
-      getProfile(),
-      getSettings(),
-      getJobs(),
-      getCvVersions(),
-      getApplications(),
-      getSearches(),
-    ]);
+  const [profile, settings, documents] = await Promise.all([
+    getProfile(),
+    getSettings(),
+    getDocuments(),
+  ]);
 
   return {
-    version: 1,
+    version: 2,
     exportedAt: Date.now(),
     profile,
     settings: {
       ...settings,
       llm: { ...settings.llm },
     },
-    jobs,
-    cvVersions,
-    applications,
-    searches,
+    documents,
   };
 }
 
 export async function importAllData(raw: unknown): Promise<{
   profile: boolean;
-  jobs: number;
-  applications: number;
+  documents: number;
 }> {
   if (!raw || typeof raw !== 'object') {
     throw new Error('That file does not look like an ApplyPilot export.');
   }
   const data = raw as Partial<ExportedData>;
-  if (!data.profile || !Array.isArray(data.jobs)) {
-    throw new Error('Export is missing profile or jobs.');
+  if (!data.profile || typeof data.profile !== 'object') {
+    throw new Error('Export is missing a profile.');
   }
 
   await saveProfile(data.profile as Profile);
   if (data.settings) await saveSettings(data.settings as Settings);
-  await saveJobs(data.jobs as Job[]);
-  if (Array.isArray(data.cvVersions)) {
-    await setList(STORAGE_KEYS.cvVersions, data.cvVersions, STORAGE_LIMITS.cvVersions);
-  }
-  if (Array.isArray(data.applications)) {
-    await saveApplications(data.applications);
-  }
-  if (Array.isArray(data.searches)) {
-    await saveSearches(data.searches);
-  }
+  const documents = Array.isArray(data.documents)
+    ? (data.documents as SavedDocuments[])
+    : [];
+  await saveDocuments(documents);
 
   return {
     profile: true,
-    jobs: data.jobs.length,
-    applications: Array.isArray(data.applications) ? data.applications.length : 0,
+    documents: documents.length,
   };
 }
 

@@ -1,7 +1,6 @@
-import Typography from '@mui/material/Typography';
 import type { EducationItem } from '~/lib/types';
 import { uid } from '~/lib/util';
-import { Button, Card, Field, Input } from '~/ui/components';
+import { Button, Card, EmptyState, Field, Input } from '~/ui/components';
 import { AddIcon } from '~/ui/icons';
 import { ItemCard } from '~/entrypoints/dashboard/sections/profile/ItemCard';
 import { patchById, removeById } from '~/entrypoints/dashboard/sections/profile/profile-helpers';
@@ -101,9 +100,13 @@ export function EducationEditor({
           </ItemCard>
         ))}
         {items.length === 0 && (
-          <Typography variant="body2" color="text.secondary">
-            No education entries yet.
-          </Typography>
+          <EmptyState
+            compact
+            title="No education entries yet"
+            body="Add your highest degree or most recent education so tailored documents stay complete."
+            illustrationSrc="/illustrations/education.svg"
+            illustrationAlt="Graduate with cap and diploma illustration"
+          />
         )}
       </div>
     </Card>

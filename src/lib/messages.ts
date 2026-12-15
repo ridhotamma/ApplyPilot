@@ -1,10 +1,8 @@
 import type {
-  ChatMessage,
-  FillPayload,
-  FillReport,
-  GeneratedDocs,
+  CvDocument,
+  GeneratedCoverLetter,
+  GeneratedCv,
   Job,
-  JobCard,
   JobContext,
   ParsedCv,
   Platform,
@@ -17,16 +15,13 @@ export interface KeyStatus {
   hasSession: boolean;
 }
 
-export interface FindApplyResult {
-  found: boolean;
-  clicked: boolean;
-  message: string;
-  url: string;
-  externalAts?: string | null;
+export interface GenerateCvResult {
+  cv: GeneratedCv;
+  model: string;
 }
 
-export interface GenerateResult {
-  docs: GeneratedDocs;
+export interface GenerateCoverLetterResult {
+  coverLetter: GeneratedCoverLetter;
   model: string;
 }
 
@@ -42,36 +37,36 @@ export interface ParseCvResult {
 
 export type ContentRequest =
   | { type: 'PING' }
-  | { type: 'GET_JOB' }
-  | { type: 'SCAN_SEARCH' }
-  | { type: 'FIND_APPLY'; click: boolean }
-  | { type: 'FILL_FORM'; payload: FillPayload };
+  | { type: 'GET_JOB' };
 
 export interface ContentResponseData {
   PING: { platform: Platform; url: string };
   GET_JOB: JobContext;
-  SCAN_SEARCH: JobCard[];
-  FIND_APPLY: FindApplyResult;
-  FILL_FORM: FillReport;
 }
 
 export type RuntimeRequest =
   | { type: 'LLM_TEST' }
   | {
-      type: 'LLM_GENERATE';
+      type: 'LLM_GENERATE_CV';
       profile: Profile;
       job: Job;
       languageMode: Settings['languageMode'];
     }
+  | {
+      type: 'LLM_GENERATE_COVER_LETTER';
+      profile: Profile;
+      job: Job;
+      languageMode: Settings['languageMode'];
+      cv?: Pick<CvDocument, 'headline' | 'summary' | 'language'>;
+    }
   | { type: 'LLM_PARSE_CV'; text: string }
-  | { type: 'LLM_CHAT'; messages: ChatMessage[]; json?: boolean }
   | { type: 'GET_KEY_STATUS' };
 
 export interface RuntimeResponseData {
   LLM_TEST: TestResult;
-  LLM_GENERATE: GenerateResult;
+  LLM_GENERATE_CV: GenerateCvResult;
+  LLM_GENERATE_COVER_LETTER: GenerateCoverLetterResult;
   LLM_PARSE_CV: ParseCvResult;
-  LLM_CHAT: { text: string };
   GET_KEY_STATUS: KeyStatus;
 }
 

@@ -137,8 +137,8 @@ export const theme = createTheme({
           boxShadow: 'none',
         },
         sizeSmall: {
-          minHeight: 34,
-          padding: '0 14px',
+          minHeight: 36,
+          padding: '0 16px',
           fontSize: 12,
         },
         contained: {
@@ -186,7 +186,7 @@ export const theme = createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 16,
+          borderRadius: 20,
           border: `1px solid ${brand.hairlineSoft}`,
           boxShadow: 'none',
           backgroundImage: 'none',
@@ -229,7 +229,7 @@ export const theme = createTheme({
     MuiInputBase: {
       styleOverrides: {
         input: {
-          padding: '10px 12px',
+          padding: '11px 14px',
           '&::placeholder': {
             color: brand.stone,
             opacity: 1,
@@ -240,34 +240,39 @@ export const theme = createTheme({
     MuiSelect: {
       styleOverrides: {
         select: {
-          padding: '10px 32px 10px 12px',
+          padding: '11px 34px 11px 14px',
         },
       },
     },
     MuiAlert: {
       styleOverrides: {
         root: {
-          borderRadius: 8,
+          borderRadius: 14,
           border: '1px solid',
           alignItems: 'center',
-          fontSize: 13,
-          paddingTop: 8,
-          paddingBottom: 8,
+          fontSize: 13.5,
+          paddingTop: 12,
+          paddingBottom: 12,
+          paddingLeft: 14,
+          paddingRight: 14,
           '& .MuiAlert-icon': {
             fontSize: 20,
             marginTop: 0,
-            marginRight: 12,
+            marginRight: 14,
             alignSelf: 'center',
             display: 'flex',
+            padding: 0,
           },
           '& .MuiAlert-message': {
             padding: '1px 0',
             alignSelf: 'center',
+            lineHeight: 1.55,
           },
           '& .MuiAlert-action': {
             alignItems: 'center',
             alignSelf: 'center',
             paddingTop: 0,
+            marginLeft: 12,
           },
         },
         standard: {
@@ -375,7 +380,7 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           borderBottom: `1px solid ${brand.hairlineSoft}`,
-          padding: '14px 8px',
+          padding: '16px 10px',
           fontSize: 13,
           letterSpacing: '-0.14px',
         },

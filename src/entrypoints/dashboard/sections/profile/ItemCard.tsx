@@ -19,11 +19,11 @@ export function ItemCard({
     <Paper
       variant="outlined"
       sx={{
-        p: 2.5,
+        p: 3,
         borderRadius: 2,
         display: 'flex',
         flexDirection: 'column',
-        gap: 2.5,
+        gap: 3,
       }}
     >
       <div className="row-between">

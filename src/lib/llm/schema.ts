@@ -66,13 +66,7 @@ export const ParsedCvSchema = z.object({
 
 export type ParsedCvSchemaType = z.infer<typeof ParsedCvSchema>;
 
-export const CoverLetterSchema = z.object({
-  greeting: z.string().min(1),
-  paragraphs: z.array(z.string()).min(2).max(6),
-  closing: z.string().min(1),
-});
-
-export const GeneratedSchema = z.object({
+export const CvSchema = z.object({
   language: z.enum(['en', 'id']),
   headline: z.string().min(2).max(140),
   summary: z.string().min(20).max(1600),
@@ -88,7 +82,17 @@ export const GeneratedSchema = z.object({
   skills: z.array(z.string()).max(40).default([]),
   matchedKeywords: z.array(z.string()).max(40).default([]),
   gaps: z.array(z.string()).max(20).default([]),
-  coverLetter: CoverLetterSchema,
 });
 
-export type GeneratedSchemaType = z.infer<typeof GeneratedSchema>;
+export type CvSchemaType = z.infer<typeof CvSchema>;
+
+export const GeneratedCoverLetterSchema = z.object({
+  language: z.enum(['en', 'id']),
+  greeting: z.string().min(1),
+  paragraphs: z.array(z.string().min(1)).min(2).max(6),
+  closing: z.string().min(1),
+});
+
+export type GeneratedCoverLetterSchemaType = z.infer<
+  typeof GeneratedCoverLetterSchema
+>;
