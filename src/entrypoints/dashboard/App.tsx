@@ -1,23 +1,38 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
 import AppBar from '@mui/material/AppBar';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
 import Drawer from '@mui/material/Drawer';
+import IconButton from '@mui/material/IconButton';
+import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import Toolbar from '@mui/material/Toolbar';
 import Typography from '@mui/material/Typography';
 import { useTheme } from '@mui/material/styles';
 import useMediaQuery from '@mui/material/useMediaQuery';
+import { browser } from 'wxt/browser';
 import { downloadJson } from '~/lib/files';
-import { parsedCvToProfile } from '~/lib/llm';
+import { parseCvText, parsedCvToProfile } from '~/lib/llm';
 import { errorMessage } from '~/lib/messages';
 import { extractPdfText } from '~/lib/pdf-import';
-import { profileCompleteness } from '~/lib/profile';
-import { sendBackground } from '~/lib/runtime';
+import { mergeImportedProfile, profileCompleteness } from '~/lib/profile';
+import {
+  fetchProfilePages,
+  parseProfileUrls,
+  profileLinkOrigins,
+} from '~/lib/profile-links';
 import {
   clearAllData,
   exportAllData,
-  getApiKey,
   getKeyStatus,
   getProfile,
   getSettings,
@@ -27,7 +42,7 @@ import {
   setApiKey,
 } from '~/lib/storage';
 import type { Profile, Settings } from '~/lib/types';
-import { Alert, Button, IconButton, LoadingState, SetupNotice } from '~/ui/components';
+import { safeHostname } from '~/lib/util';
 import { MenuIcon } from '~/ui/icons';
 import { DashboardSidebar } from '~/entrypoints/dashboard/components/DashboardSidebar';
 import { initialTab, TAB_META, type Tab } from '~/entrypoints/dashboard/navigation';
@@ -40,6 +55,11 @@ interface Banner {
   text: string;
 }
 
+function profileFingerprint(profile: Profile): string {
+  const { updatedAt: _updatedAt, ...content } = profile;
+  return JSON.stringify(content);
+}
+
 export function App() {
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
@@ -49,13 +69,17 @@ export function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileDraft, setProfileDraft] = useState<Profile | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
-  const [keyStatus, setKeyStatus] = useState({
-    hasLocal: false,
-    hasSession: false,
-  });
+  const [keyStatus, setKeyStatus] = useState({ hasKey: false });
   const [banner, setBanner] = useState<Banner | null>(null);
-  const [savingProfile, setSavingProfile] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [analyzingLinks, setAnalyzingLinks] = useState(false);
+  const [pendingImport, setPendingImport] = useState<{
+    name: string;
+    data: unknown;
+  } | null>(null);
+  const [importingData, setImportingData] = useState(false);
+  const savedProfileFingerprintRef = useRef('');
+  const autosaveQueueRef = useRef<Promise<void>>(Promise.resolve());
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -67,6 +91,7 @@ export function App() {
       ]);
       setProfile(nextProfile);
       setProfileDraft(nextProfile);
+      savedProfileFingerprintRef.current = profileFingerprint(nextProfile);
       setSettings(nextSettings);
       setKeyStatus(nextKeyStatus);
     } finally {
@@ -78,16 +103,83 @@ export function App() {
     void loadAll();
   }, [loadAll]);
 
+  const scrollToProfileDetails = useCallback(() => {
+    let attempts = 0;
+    const tryScroll = () => {
+      const target = document.getElementById('profile-details');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return;
+      }
+      if (attempts++ < 20) window.setTimeout(tryScroll, 50);
+    };
+    window.setTimeout(tryScroll, 0);
+  }, []);
+
   useEffect(() => {
-    const onHashChange = () => setTab(initialTab());
+    const openProfileDetails = () => {
+      setTab('profile');
+      history.replaceState(null, '', '#profile');
+      scrollToProfileDetails();
+    };
+    const onHashChange = () => {
+      const hash = window.location.hash.replace(/^#/, '');
+      if (hash === 'profile-details') {
+        openProfileDetails();
+        return;
+      }
+      setTab(initialTab());
+    };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [scrollToProfileDetails]);
+
+  useEffect(() => {
+    if (loading) return;
+    if (window.location.hash === '#profile-details') {
+      setTab('profile');
+      history.replaceState(null, '', '#profile');
+      scrollToProfileDetails();
+    }
+  }, [loading, scrollToProfileDetails]);
+
+  useEffect(() => {
+    if (!profileDraft) return;
+    const fingerprint = profileFingerprint(profileDraft);
+    if (fingerprint === savedProfileFingerprintRef.current) return;
+    const snapshot = profileDraft;
+    const timer = window.setTimeout(() => {
+      autosaveQueueRef.current = autosaveQueueRef.current
+        .catch(() => undefined)
+        .then(async () => {
+          try {
+            const saved = await saveProfile(snapshot);
+            savedProfileFingerprintRef.current = profileFingerprint(saved);
+            setProfile(saved);
+            setProfileDraft((current) =>
+              current === snapshot ? saved : current,
+            );
+          } catch (caught) {
+            setBanner({
+              tone: 'error',
+              title: 'Could not save profile',
+              text: errorMessage(caught),
+            });
+          }
+        });
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [profileDraft]);
 
   const changeTab = (next: Tab) => {
     setTab(next);
     setMobileOpen(false);
     history.replaceState(null, '', `#${next}`);
+  };
+
+  const goToProfileDetails = () => {
+    changeTab('profile');
+    scrollToProfileDetails();
   };
 
   const completeness = useMemo(
@@ -98,47 +190,24 @@ export function App() {
     [profileDraft],
   );
 
-  const dirtyProfile = useMemo(
-    () =>
-      Boolean(
-        profile &&
-          profileDraft &&
-          JSON.stringify(profile) !== JSON.stringify(profileDraft),
-      ),
-    [profile, profileDraft],
-  );
-
-  const saveProfileDraft = async () => {
-    if (!profileDraft) return;
-    setSavingProfile(true);
-    try {
-      const saved = await saveProfile(profileDraft);
-      setProfile(saved);
-      setProfileDraft(saved);
-      setBanner({ tone: 'success', text: 'Profile saved locally.' });
-    } catch (caught) {
-      setBanner({ tone: 'error', text: errorMessage(caught) });
-    } finally {
-      setSavingProfile(false);
-    }
-  };
-
   const importPdf = async (file: File) => {
     setImporting(true);
     setBanner(null);
     try {
       const text = await extractPdfText(file);
-      const data = await sendBackground({ type: 'LLM_PARSE_CV', text });
-      const draft = parsedCvToProfile(data.parsed);
-      setProfileDraft(draft);
+      const parsed = await parseCvText(text, 'cv');
+      const draft = parsedCvToProfile(parsed);
+      setProfileDraft((current) =>
+        current ? mergeImportedProfile(current, draft) : draft,
+      );
       changeTab('profile');
       setBanner({
         tone: 'warn',
         title: 'Review the parsed CV',
         text:
-          data.parsed.warnings.length > 0
-            ? `${data.parsed.warnings.join(' · ')} — check every field, then click Save profile.`
-            : 'Check every field for parsing mistakes, then click Save profile. Nothing is saved yet.',
+          parsed.warnings.length > 0
+            ? `${parsed.warnings.join(' · ')} — check every field; changes save automatically.`
+            : 'Check every field for parsing mistakes; changes save automatically.',
       });
     } catch (caught) {
       setBanner({
@@ -148,6 +217,86 @@ export function App() {
       });
     } finally {
       setImporting(false);
+    }
+  };
+
+  const importProfileLinks = async (input: string) => {
+    if (!keyStatus.hasKey) {
+      setBanner({
+        tone: 'error',
+        title: 'Add a model key first',
+        text: 'Configure a model provider and API key in Settings, then autofill your profile from links.',
+      });
+      return;
+    }
+
+    const urls = parseProfileUrls(input);
+    if (urls.length === 0) {
+      setBanner({
+        tone: 'error',
+        title: 'Add profile links',
+        text: 'Paste at least one valid http(s) URL, one per line.',
+      });
+      return;
+    }
+
+    setAnalyzingLinks(true);
+    setBanner(null);
+    try {
+      const granted = await browser.permissions.request({
+        origins: profileLinkOrigins(urls),
+      });
+      if (!granted) {
+        throw new Error(
+          'Chrome permission was not granted to read those profile pages.',
+        );
+      }
+
+      const fetched = await fetchProfilePages(urls);
+      if (fetched.pages.length === 0) {
+        const details = fetched.errors
+          .map((entry) => `${safeHostname(entry.url)}: ${entry.error}`)
+          .join(' · ');
+        throw new Error(details || 'Could not read any of those links.');
+      }
+
+      const combined = fetched.pages
+        .map(
+          (page) =>
+            `SOURCE URL: ${page.finalUrl || page.url}\nPAGE TITLE: ${page.title}\n\n${page.text}`,
+        )
+        .join('\n\n---\n\n');
+      const parsed = await parseCvText(combined, 'links');
+      const draft = parsedCvToProfile(parsed);
+      setProfileDraft((current) =>
+        current ? mergeImportedProfile(current, draft) : draft,
+      );
+      changeTab('profile');
+
+      const warnings = [
+        ...fetched.errors.map(
+          (entry) => `Could not read ${safeHostname(entry.url)}: ${entry.error}`,
+        ),
+        ...parsed.warnings,
+      ];
+      setBanner({
+        tone: 'warn',
+        title: 'Review the autofilled profile',
+        text:
+          warnings.length > 0
+            ? `${warnings.join(' · ')} — check every field; changes save automatically.`
+            : `Autofilled from ${fetched.pages.length} link${
+                fetched.pages.length === 1 ? '' : 's'
+              }. Check every field; changes save automatically.`,
+      });
+    } catch (caught) {
+      setBanner({
+        tone: 'error',
+        title: 'Could not autofill from links',
+        text: errorMessage(caught),
+      });
+    } finally {
+      setAnalyzingLinks(false);
     }
   };
 
@@ -165,8 +314,19 @@ export function App() {
     try {
       const text = await file.text();
       const parsed = JSON.parse(text) as unknown;
-      const result = await importAllData(parsed);
+      setPendingImport({ name: file.name, data: parsed });
+    } catch (caught) {
+      setBanner({ tone: 'error', text: errorMessage(caught) });
+    }
+  };
+
+  const confirmImportData = async () => {
+    if (!pendingImport) return;
+    setImportingData(true);
+    try {
+      const result = await importAllData(pendingImport.data);
       await loadAll();
+      setPendingImport(null);
       setBanner({
         tone: 'success',
         text: `Imported profile and ${result.documents} saved document set${
@@ -175,6 +335,8 @@ export function App() {
       });
     } catch (caught) {
       setBanner({ tone: 'error', text: errorMessage(caught) });
+    } finally {
+      setImportingData(false);
     }
   };
 
@@ -189,45 +351,55 @@ export function App() {
 
   const saveSettingsDraft = async (nextSettings: Settings, apiKey: string) => {
     if (!settings) return;
-    const modeChanged = settings.llm.sessionOnly !== nextSettings.llm.sessionOnly;
-
     await saveSettings(nextSettings);
-
-    if (apiKey) {
-      await setApiKey(apiKey, nextSettings.llm.sessionOnly);
-    } else if (modeChanged) {
-      const existing = await getApiKey(settings);
-      if (existing) {
-        await setApiKey(existing, nextSettings.llm.sessionOnly);
-      }
-    }
-
+    if (apiKey) await setApiKey(apiKey);
     setSettings(nextSettings);
     setKeyStatus(await getKeyStatus());
   };
 
   if (loading) {
     return (
-      <Box className="dashboard-loading">
-        <LoadingState
-          label="Reading local data…"
-          body="Loading your profile and settings from this browser."
-        />
+      <Box
+        sx={{
+          minHeight: '100vh',
+          display: 'grid',
+          placeItems: 'center',
+          p: 6,
+        }}
+      >
+        <Stack
+          role="status"
+          aria-live="polite"
+          spacing={1.5}
+          sx={{ alignItems: 'center', textAlign: 'center' }}
+        >
+          <CircularProgress size={32} thickness={4} />
+          <Typography sx={{ fontSize: 18, fontWeight: 600 }}>
+            Reading local data…
+          </Typography>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ maxWidth: 440, lineHeight: 1.65 }}
+          >
+            Loading your profile and settings from this browser.
+          </Typography>
+        </Stack>
       </Box>
     );
   }
 
-  const setupNeeded =
-    !profile?.fullName || (!keyStatus.hasLocal && !keyStatus.hasSession);
+  const keyReady = keyStatus.hasKey;
+  const setupNeeded = !keyReady || !profile?.fullName;
   const setupBody =
-    !profile?.fullName && !keyStatus.hasLocal && !keyStatus.hasSession
-      ? 'Add your profile and a model key to start.'
-      : !profile?.fullName
-        ? 'Add your profile to start generating documents.'
-        : 'Add a model key to start generating documents.';
+    !keyReady && !profile?.fullName
+      ? 'Add a model key first, then complete your profile.'
+      : !keyReady
+        ? 'Add a model key to start generating documents.'
+        : 'Add your profile to start generating documents.';
 
   return (
-    <Box className="app-shell" sx={{ display: 'flex', minHeight: '100vh' }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
       {isDesktop ? (
         <Drawer
           variant="permanent"
@@ -278,10 +450,10 @@ export function App() {
           >
             <Toolbar sx={{ minHeight: 56, px: 2, gap: 1 }}>
               <IconButton
-                label="Open navigation"
+                aria-label="Open navigation"
                 onClick={() => setMobileOpen(true)}
               >
-                <MenuIcon />
+                <MenuIcon fontSize="small" />
               </IconButton>
               <Avatar
                 variant="rounded"
@@ -304,7 +476,7 @@ export function App() {
             mx: 'auto',
             px: { xs: 3, md: 5 },
             pt: { xs: 3.5, md: 6 },
-            pb: 10,
+            pb: 14,
           }}
         >
           <Box sx={{ mb: 4 }}>
@@ -323,64 +495,109 @@ export function App() {
           <Stack spacing={2.5}>
             {banner && (
               <Alert
-                tone={banner.tone}
-                title={banner.title}
+                severity={banner.tone === 'warn' ? 'warning' : banner.tone}
                 action={
                   <Button
-                    size="sm"
-                    variant="ghost"
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
                     onClick={() => setBanner(null)}
                   >
                     Dismiss
                   </Button>
                 }
               >
+                {banner.title && <AlertTitle>{banner.title}</AlertTitle>}
                 {banner.text}
               </Alert>
             )}
 
             {setupNeeded && (
-              <SetupNotice
-                title="Finish setup"
-                body={setupBody}
-                illustrationSrc={
-                  !profile?.fullName
-                    ? '/illustrations/profile-setup.svg'
-                    : '/illustrations/checklist.svg'
-                }
-                illustrationAlt={
-                  !profile?.fullName
-                    ? 'Profile setup illustration'
-                    : 'Checklist illustration'
-                }
-                action={
-                  <Stack
-                    direction="row"
-                    spacing={1.25}
-                    useFlexGap
-                    sx={{ flexWrap: 'wrap' }}
+              <Paper
+                variant="outlined"
+                sx={{
+                  display: 'grid',
+                  gridTemplateColumns: {
+                    xs: '1fr',
+                    sm: 'auto minmax(0, 1fr) auto',
+                  },
+                  alignItems: 'center',
+                  gap: 3,
+                  p: { xs: 3.5, sm: 3 },
+                  borderRadius: 3,
+                  background:
+                    'linear-gradient(180deg, #fbfcff 0%, #ffffff 100%)',
+                }}
+              >
+                <Box
+                  component="img"
+                  src={
+                    !keyReady
+                      ? '/illustrations/checklist.svg'
+                      : '/illustrations/setup-launch.svg'
+                  }
+                  alt={
+                    !keyReady
+                      ? 'Checklist illustration'
+                      : 'Rocket launch illustration'
+                  }
+                  sx={{
+                    display: 'block',
+                    width: 120,
+                    height: 96,
+                    maxWidth: '100%',
+                    objectFit: 'contain',
+                    mx: { xs: 'auto', sm: 0 },
+                  }}
+                />
+                <Box sx={{ minWidth: 0, textAlign: { xs: 'center', sm: 'left' } }}>
+                  <Typography
+                    component="h3"
+                    variant="h3"
+                    sx={{ fontSize: 18, fontWeight: 600, lineHeight: 1.4 }}
                   >
-                    {!profile?.fullName && (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => changeTab('profile')}
-                      >
-                        Profile
-                      </Button>
-                    )}
-                    {!keyStatus.hasLocal && !keyStatus.hasSession && (
-                      <Button
-                        size="sm"
-                        variant="primary"
-                        onClick={() => changeTab('settings')}
-                      >
-                        Add model key
-                      </Button>
-                    )}
-                  </Stack>
-                }
-              />
+                    Finish setup
+                  </Typography>
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mt: 0.75, maxWidth: 520, lineHeight: 1.6 }}
+                  >
+                    {setupBody}
+                  </Typography>
+                </Box>
+                <Stack
+                  direction="row"
+                  spacing={1.25}
+                  useFlexGap
+                  sx={{
+                    flexWrap: 'wrap',
+                    alignItems: 'center',
+                    justifyContent: { xs: 'center', sm: 'flex-end' },
+                  }}
+                >
+                  {!keyReady && (
+                    <Button
+                      size="small"
+                      variant="contained"
+                      color="primary"
+                      onClick={() => changeTab('settings')}
+                    >
+                      Add model key
+                    </Button>
+                  )}
+                  {!profile?.fullName && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color="primary"
+                      onClick={goToProfileDetails}
+                    >
+                      Profile
+                    </Button>
+                  )}
+                </Stack>
+              </Paper>
             )}
           </Stack>
 
@@ -389,12 +606,12 @@ export function App() {
               <ProfileSection
                 draft={profileDraft}
                 completeness={completeness}
-                saving={savingProfile}
                 importing={importing}
-                dirty={dirtyProfile}
+                analyzingLinks={analyzingLinks}
+                hasKey={keyReady}
                 onChange={setProfileDraft}
-                onSave={() => void saveProfileDraft()}
                 onImportPdf={(file) => void importPdf(file)}
+                onImportLinks={(links) => void importProfileLinks(links)}
               />
             )}
 
@@ -411,6 +628,49 @@ export function App() {
           </Box>
         </Box>
       </Box>
+
+      <Dialog
+        open={Boolean(pendingImport)}
+        onClose={() => {
+          if (!importingData) setPendingImport(null);
+        }}
+        maxWidth="xs"
+        fullWidth
+        aria-labelledby="import-data-dialog-title"
+      >
+        <DialogTitle id="import-data-dialog-title">
+          Import local data?
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText
+            sx={{ fontSize: 14, lineHeight: 1.6, color: 'text.secondary' }}
+          >
+            {pendingImport
+              ? `Replace your current profile, settings, and saved documents with "${pendingImport.name}"? Anything not contained in this file will be overwritten. The API key is not included.`
+              : ''}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5, pt: 1 }}>
+          <Button
+            size="small"
+            variant="outlined"
+            color="inherit"
+            onClick={() => setPendingImport(null)}
+            disabled={importingData}
+          >
+            Cancel
+          </Button>
+          <Button
+            size="small"
+            variant="contained"
+            color="primary"
+            onClick={() => void confirmImportData()}
+            disabled={importingData}
+          >
+            {importingData ? 'Working…' : 'Import data'}
+          </Button>
+        </DialogActions>
+      </Dialog>
     </Box>
   );
 }

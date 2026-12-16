@@ -6,6 +6,7 @@ import ListItemIcon from '@mui/material/ListItemIcon';
 import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import { browser } from 'wxt/browser';
 import { ProfileIcon, SettingsIcon } from '~/ui/icons';
 import { DASHBOARD_TABS, type Tab } from '~/entrypoints/dashboard/navigation';
 
@@ -98,6 +99,20 @@ export function DashboardSidebar({
           );
         })}
       </List>
+
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{
+          mt: 'auto',
+          px: 1,
+          fontSize: 11,
+          fontWeight: 600,
+          letterSpacing: 0,
+        }}
+      >
+        ApplyPilot v{browser.runtime.getManifest().version}
+      </Typography>
     </Box>
   );
 }

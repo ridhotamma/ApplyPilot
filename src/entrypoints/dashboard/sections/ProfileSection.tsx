@@ -1,51 +1,49 @@
-import Typography from '@mui/material/Typography';
-import type { Profile } from '~/lib/types';
-import { Button } from '~/ui/components';
+import Stack from '@mui/material/Stack';
 import { CertificationsEditor } from '~/entrypoints/dashboard/sections/profile/CertificationsEditor';
 import { EducationEditor } from '~/entrypoints/dashboard/sections/profile/EducationEditor';
 import { ExperienceEditor } from '~/entrypoints/dashboard/sections/profile/ExperienceEditor';
 import { ImportCvCard } from '~/entrypoints/dashboard/sections/profile/ImportCvCard';
 import { ProfileDetailsCard } from '~/entrypoints/dashboard/sections/profile/ProfileDetailsCard';
 import { ProjectsEditor } from '~/entrypoints/dashboard/sections/profile/ProjectsEditor';
+import type { Profile } from '~/lib/types';
 
 export function ProfileSection({
   draft,
   completeness,
-  saving,
   importing,
-  dirty,
+  analyzingLinks,
+  hasKey,
   onChange,
-  onSave,
   onImportPdf,
+  onImportLinks,
 }: {
   draft: Profile;
   completeness: { pct: number; missing: string[] };
-  saving: boolean;
   importing: boolean;
-  dirty: boolean;
+  analyzingLinks: boolean;
+  hasKey: boolean;
   onChange: (next: Profile) => void;
-  onSave: () => void;
   onImportPdf: (file: File) => void;
+  onImportLinks: (links: string) => void;
 }) {
   const patch = (values: Partial<Profile>) => onChange({ ...draft, ...values });
   const isEmpty = !draft.fullName && draft.experience.length === 0;
 
   return (
-    <div className="stack">
+    <Stack spacing={3}>
       <ImportCvCard
         importing={importing}
+        analyzingLinks={analyzingLinks}
+        hasKey={hasKey}
         isEmpty={isEmpty}
         onImportPdf={onImportPdf}
+        onImportLinks={onImportLinks}
       />
 
       <ProfileDetailsCard
         draft={draft}
         completeness={completeness}
-        saving={saving}
-        importing={importing}
-        dirty={dirty}
         onChange={onChange}
-        onSave={onSave}
       />
 
       <ExperienceEditor
@@ -69,15 +67,6 @@ export function ProfileSection({
         onCertificationsChange={(certifications) => patch({ certifications })}
         onLanguagesChange={(languages) => patch({ languages })}
       />
-
-      <div className="row">
-        <Button variant="primary" onClick={onSave} disabled={saving || importing}>
-          {saving ? 'Saving…' : 'Save'}
-        </Button>
-        <Typography variant="caption" color="text.secondary">
-          {dirty ? 'Unsaved changes' : 'All changes saved locally'}
-        </Typography>
-      </div>
-    </div>
+    </Stack>
   );
 }

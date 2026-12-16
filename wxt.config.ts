@@ -8,7 +8,7 @@ export default defineConfig({
     description:
       'Reads a job detail page and generates a tailored CV and cover letter for manual upload.',
     version: '0.2.0',
-    permissions: ['storage', 'sidePanel', 'tabs'],
+    permissions: ['storage', 'sidePanel', 'tabs', 'scripting'],
     host_permissions: [
       'https://*.jobstreet.co.id/*',
       'https://*.jobstreet.com/*',
@@ -22,7 +22,7 @@ export default defineConfig({
       'https://api.commandcode.ai/*',
       'https://opencode.ai/*',
     ],
-    optional_host_permissions: ['https://*/*'],
+    optional_host_permissions: ['https://*/*', 'http://*/*'],
     minimum_chrome_version: '116',
     action: {
       default_title: 'ApplyPilot',

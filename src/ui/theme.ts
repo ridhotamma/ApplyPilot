@@ -154,6 +154,12 @@ export const theme = createTheme({
             '&:hover': { backgroundColor: brand.primaryDeep },
             '&:active': { backgroundColor: brand.primaryDeep },
           },
+          '&.MuiButton-containedInherit': {
+            backgroundColor: brand.surfaceSoft,
+            color: brand.inkDeep,
+            '&:hover': { backgroundColor: '#ececef' },
+            '&:active': { backgroundColor: '#ececef' },
+          },
         },
         outlined: {
           '&.MuiButton-outlinedPrimary': {
@@ -177,6 +183,16 @@ export const theme = createTheme({
               backgroundColor: '#ffe7e4',
             },
           },
+          '&.MuiButton-outlinedInherit': {
+            borderWidth: 1,
+            borderColor: brand.hairline,
+            color: brand.inkDeep,
+            '&:hover': {
+              borderWidth: 1,
+              borderColor: brand.hairline,
+              backgroundColor: brand.surfaceSoft,
+            },
+          },
         },
         text: {
           padding: '0 10px',
@@ -184,6 +200,9 @@ export const theme = createTheme({
       },
     },
     MuiCard: {
+      defaultProps: {
+        variant: 'outlined',
+      },
       styleOverrides: {
         root: {
           borderRadius: 20,
@@ -194,16 +213,81 @@ export const theme = createTheme({
         },
       },
     },
+    MuiCardHeader: {
+      styleOverrides: {
+        root: {
+          padding: '24px 28px 0',
+          alignItems: 'flex-start',
+          flexWrap: 'wrap',
+          columnGap: 16,
+          rowGap: 12,
+          '& .MuiCardHeader-content': {
+            flex: '1 1 160px',
+            minWidth: 0,
+          },
+          '& .MuiCardHeader-action': {
+            margin: 0,
+            alignSelf: 'flex-start',
+            marginLeft: 'auto',
+            maxWidth: '100%',
+            minWidth: 0,
+            display: 'flex',
+            justifyContent: 'flex-end',
+            flexWrap: 'wrap',
+            gap: 8,
+          },
+          '@media (max-width:600px)': {
+            padding: '18px 16px 0',
+            '& .MuiCardHeader-title': {
+              fontSize: 20,
+            },
+            '& .MuiCardHeader-subheader': {
+              fontSize: 13,
+            },
+          },
+        },
+        title: {
+          fontSize: 24,
+          fontWeight: 500,
+          lineHeight: 1.25,
+          letterSpacing: '-0.02em',
+        },
+        subheader: {
+          marginTop: 6,
+          fontSize: 14,
+          lineHeight: 1.55,
+        },
+      },
+    },
+    MuiCardContent: {
+      styleOverrides: {
+        root: {
+          padding: '24px 28px 28px',
+          '&:last-child': {
+            paddingBottom: 28,
+          },
+          '@media (max-width:600px)': {
+            padding: '18px 16px 20px',
+            '&:last-child': {
+              paddingBottom: 20,
+            },
+          },
+        },
+      },
+    },
+    MuiTextField: {
+      defaultProps: {
+        size: 'small',
+        fullWidth: true,
+      },
+    },
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          minHeight: 44,
+          minHeight: 40,
           borderRadius: 8,
           backgroundColor: brand.canvas,
           letterSpacing: '-0.14px',
-          // Keep the input text compact without shrinking the root font size.
-          // The root size drives the floating-label notch width (0.75em), so
-          // lowering it here made the notch narrower than the label.
           '& .MuiInputBase-input': {
             fontSize: 14,
           },
@@ -217,8 +301,15 @@ export const theme = createTheme({
             borderWidth: 2,
             borderColor: brand.primaryDeep,
           },
-          '&.MuiInputBase-sizeSmall': {
-            minHeight: 40,
+          '&.Mui-error .MuiOutlinedInput-notchedOutline': {
+            borderColor: brand.critical,
+          },
+          '&.Mui-error:hover .MuiOutlinedInput-notchedOutline': {
+            borderColor: brand.criticalStrong,
+          },
+          '&.Mui-error.Mui-focused .MuiOutlinedInput-notchedOutline': {
+            borderWidth: 2,
+            borderColor: brand.critical,
           },
           '& textarea': {
             lineHeight: 1.5,
@@ -229,7 +320,6 @@ export const theme = createTheme({
     MuiInputBase: {
       styleOverrides: {
         input: {
-          padding: '11px 14px',
           '&::placeholder': {
             color: brand.stone,
             opacity: 1,
@@ -237,42 +327,67 @@ export const theme = createTheme({
         },
       },
     },
-    MuiSelect: {
+    MuiFormHelperText: {
       styleOverrides: {
-        select: {
-          padding: '11px 34px 11px 14px',
+        root: {
+          marginLeft: 0,
+          marginRight: 0,
+          marginTop: 4,
+          fontSize: 12,
+          lineHeight: 1.5,
+          color: brand.slate,
+          display: '-webkit-box',
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: 'vertical',
+          overflow: 'hidden',
+          '&.Mui-error': {
+            color: brand.criticalStrong,
+            fontWeight: 500,
+          },
         },
       },
     },
     MuiAlert: {
       styleOverrides: {
         root: {
-          borderRadius: 14,
-          border: '1px solid',
+          display: 'flex',
+          width: '100%',
+          boxSizing: 'border-box',
+          justifyContent: 'space-between',
           alignItems: 'center',
+          gap: 12,
+          borderRadius: 16,
+          border: '1px solid',
           fontSize: 13.5,
-          paddingTop: 12,
-          paddingBottom: 12,
-          paddingLeft: 14,
-          paddingRight: 14,
+          padding: '12px 14px',
           '& .MuiAlert-icon': {
             fontSize: 20,
             marginTop: 0,
-            marginRight: 14,
+            marginRight: 0,
             alignSelf: 'center',
             display: 'flex',
+            flexShrink: 0,
             padding: 0,
           },
           '& .MuiAlert-message': {
+            flex: 1,
+            minWidth: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'center',
+            gap: '2px',
             padding: '1px 0',
             alignSelf: 'center',
-            lineHeight: 1.55,
+            lineHeight: 1.5,
           },
           '& .MuiAlert-action': {
             alignItems: 'center',
             alignSelf: 'center',
             paddingTop: 0,
-            marginLeft: 12,
+            paddingLeft: 0,
+            marginLeft: 0,
+            marginRight: 0,
+            flexShrink: 0,
           },
         },
         standard: {
@@ -303,6 +418,18 @@ export const theme = createTheme({
         },
       },
     },
+    MuiAlertTitle: {
+      styleOverrides: {
+        root: {
+          marginTop: 0,
+          marginBottom: 0,
+          fontSize: 14,
+          fontWeight: 600,
+          lineHeight: 1.35,
+          letterSpacing: '-0.01em',
+        },
+      },
+    },
     MuiChip: {
       styleOverrides: {
         root: {
@@ -310,6 +437,8 @@ export const theme = createTheme({
           borderRadius: 100,
           fontSize: 11,
           fontWeight: 600,
+          backgroundColor: brand.surfaceSoft,
+          color: brand.ink,
         },
         label: {
           paddingLeft: 10,
@@ -394,6 +523,9 @@ export const theme = createTheme({
       },
     },
     MuiIconButton: {
+      defaultProps: {
+        color: 'default',
+      },
       styleOverrides: {
         root: {
           border: `1px solid ${brand.hairline}`,
@@ -420,6 +552,10 @@ export const theme = createTheme({
         paper: {
           borderRadius: 24,
           boxShadow: 'rgba(20, 22, 26, 0.18) 0 8px 32px 0',
+          '@media (max-width:600px)': {
+            margin: 12,
+            borderRadius: 20,
+          },
         },
       },
     },
@@ -429,6 +565,19 @@ export const theme = createTheme({
           fontSize: 20,
           fontWeight: 700,
           letterSpacing: '-0.02em',
+          '@media (max-width:600px)': {
+            padding: '16px 16px 8px',
+          },
+        },
+      },
+    },
+    MuiDialogContent: {
+      styleOverrides: {
+        root: {
+          padding: '16px 24px',
+          '@media (max-width:600px)': {
+            padding: '12px 16px',
+          },
         },
       },
     },
@@ -437,6 +586,10 @@ export const theme = createTheme({
         root: {
           padding: '8px 24px 24px',
           gap: 8,
+          flexWrap: 'wrap',
+          '@media (max-width:600px)': {
+            padding: '8px 16px 18px',
+          },
         },
       },
     },

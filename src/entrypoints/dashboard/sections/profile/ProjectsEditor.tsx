@@ -1,15 +1,211 @@
+import { useEffect, useState } from 'react';
+import Autocomplete from '@mui/material/Autocomplete';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import CardHeader from '@mui/material/CardHeader';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import type { ProjectItem } from '~/lib/types';
 import { uid } from '~/lib/util';
-import { Button, Card, EmptyState, Field, Input, Textarea } from '~/ui/components';
+import { validateProjectItems } from '~/lib/validation';
+import { useFormValidation } from '~/ui/useFormValidation';
 import { AddIcon } from '~/ui/icons';
 import { ItemCard } from '~/entrypoints/dashboard/sections/profile/ItemCard';
 import {
-  commaToList,
+  excerpt,
+  firstError,
   linesToList,
   listToLines,
+  normalizeTags,
   patchById,
   removeById,
 } from '~/entrypoints/dashboard/sections/profile/profile-helpers';
+
+type EditingProject = { item: ProjectItem; isNew: boolean };
+
+const TAG_OPTIONS: string[] = [];
+
+function validateProjectItem(item: ProjectItem) {
+  return validateProjectItems([item]);
+}
+
+function newProject(): ProjectItem {
+  return {
+    id: uid('proj'),
+    name: '',
+    description: '',
+    bullets: [],
+    link: '',
+    tech: [],
+  };
+}
+
+function projectTitle(project: ProjectItem): string {
+  return project.name.trim() || 'Untitled project';
+}
+
+function projectSubtitle(project: ProjectItem): string {
+  const description = excerpt(project.description);
+  if (description) return description;
+  const tech = project.tech.map((item) => item.trim()).filter(Boolean).join(', ');
+  const link = project.link?.trim() ?? '';
+  return [tech, link].filter(Boolean).join(' · ') || 'Add project details';
+}
+
+function ProjectDialog({
+  open,
+  item,
+  isNew,
+  onCancel,
+  onSave,
+}: {
+  open: boolean;
+  item: ProjectItem;
+  isNew: boolean;
+  onCancel: () => void;
+  onSave: (item: ProjectItem) => void;
+}) {
+  const [draft, setDraft] = useState(item);
+  useEffect(() => {
+    if (open) setDraft(item);
+  }, [open, item]);
+
+  const { visibleErrors, touch, validateAll } = useFormValidation({
+    values: draft,
+    validate: validateProjectItem,
+  });
+  const error = (field: string) => visibleErrors[`${draft.id}.${field}`];
+  const patch = (values: Partial<ProjectItem>) =>
+    setDraft((current) => ({ ...current, ...values }));
+
+  const submit = () => {
+    if (!validateAll()) return;
+    onSave({
+      ...draft,
+      name: draft.name.trim(),
+      description: draft.description.trim(),
+      bullets: draft.bullets.map((bullet) => bullet.trim()).filter(Boolean),
+      link: draft.link?.trim() ?? '',
+      tech: draft.tech.map((tech) => tech.trim()).filter(Boolean),
+    });
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      maxWidth="sm"
+      fullWidth
+      aria-labelledby="project-dialog-title"
+    >
+      <Box
+        component="form"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+        sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
+      >
+        <DialogTitle id="project-dialog-title" sx={{ pb: 1 }}>
+          {isNew ? 'Add project' : 'Edit project'}
+        </DialogTitle>
+        <DialogContent sx={{ pt: 1 }}>
+          <Stack spacing={2.5} sx={{ pt: 0.5 }}>
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                gap: 2.5,
+                columnGap: 2,
+              }}
+            >
+              <TextField
+                label="Name"
+                required
+                error={Boolean(error('name'))}
+                helperText={error('name')}
+                value={draft.name}
+                onChange={(event) => patch({ name: event.target.value })}
+                onBlur={() => touch(`${draft.id}.name`)}
+                placeholder="ledger-reconcile"
+              />
+              <TextField
+                label="Link"
+                error={Boolean(error('link'))}
+                helperText={error('link')}
+                value={draft.link ?? ''}
+                onChange={(event) => patch({ link: event.target.value })}
+                onBlur={() => touch(`${draft.id}.link`)}
+                placeholder="https://github.com/…"
+              />
+            </Box>
+            <TextField
+              label="Description"
+              multiline
+              minRows={2}
+              value={draft.description}
+              onChange={(event) => patch({ description: event.target.value })}
+            />
+            <TextField
+              label="Bullets (one per line)"
+              multiline
+              minRows={3}
+              value={listToLines(draft.bullets)}
+              onChange={(event) =>
+                patch({ bullets: linesToList(event.target.value) })
+              }
+            />
+            <Autocomplete
+              multiple
+              freeSolo
+              autoSelect
+              filterSelectedOptions
+              options={TAG_OPTIONS}
+              value={draft.tech}
+              onChange={(_event, value) =>
+                patch({ tech: normalizeTags(value) })
+              }
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  label="Tech"
+                  helperText="Type a technology and press Enter."
+                />
+              )}
+            />
+          </Stack>
+        </DialogContent>
+        <DialogActions sx={{ px: { xs: 2.5, sm: 3 }, pb: 2.5, pt: 1 }}>
+          <Button
+            size="small"
+            variant="outlined"
+            color="inherit"
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+          <Button
+            size="small"
+            type="submit"
+            variant="contained"
+            color="primary"
+          >
+            {isNew ? 'Add project' : 'Save project'}
+          </Button>
+        </DialogActions>
+      </Box>
+    </Dialog>
+  );
+}
 
 export function ProjectsEditor({
   items,
@@ -18,99 +214,118 @@ export function ProjectsEditor({
   items: ProjectItem[];
   onChange: (items: ProjectItem[]) => void;
 }) {
-  const patchItem = (id: string, values: Partial<ProjectItem>) =>
-    onChange(patchById(items, id, values));
+  const [editing, setEditing] = useState<EditingProject | null>(null);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const { errors } = useFormValidation({
+    values: items,
+    validate: validateProjectItems,
+  });
 
-  const addProject = () =>
-    onChange([
-      ...items,
-      {
-        id: uid('proj'),
-        name: '',
-        description: '',
-        bullets: [],
-        link: '',
-        tech: [],
-      },
-    ]);
+  const openDialog = (next: EditingProject) => {
+    setEditing(next);
+    setDialogOpen(true);
+  };
+
+  const saveItem = (next: ProjectItem) => {
+    if (!editing) return;
+    onChange(
+      editing.isNew ? [...items, next] : patchById(items, next.id, next),
+    );
+    setDialogOpen(false);
+  };
 
   return (
-    <Card
-      title="Projects"
-      actions={
-        <Button size="sm" startIcon={<AddIcon />} onClick={addProject}>
-          Add project
-        </Button>
-      }
-    >
-      <div className="stack">
-        {items.map((project) => (
-          <ItemCard
-            key={project.id}
-            title="Project"
-            removeLabel="Remove project"
-            onRemove={() => onChange(removeById(items, project.id))}
-          >
-            <div className="grid-2">
-              <Field label="Name">
-                <Input
-                  value={project.name}
-                  onChange={(event) =>
-                    patchItem(project.id, { name: event.target.value })
-                  }
-                />
-              </Field>
-              <Field label="Link">
-                <Input
-                  value={project.link ?? ''}
-                  onChange={(event) =>
-                    patchItem(project.id, { link: event.target.value })
-                  }
-                />
-              </Field>
-            </div>
-            <Field label="Description">
-              <Textarea
-                rows={2}
-                value={project.description}
-                onChange={(event) =>
-                  patchItem(project.id, { description: event.target.value })
-                }
+    <>
+      <Card>
+        <CardHeader
+          title="Projects"
+          action={
+            <Button
+              size="small"
+              variant="contained"
+              color="inherit"
+              startIcon={<AddIcon />}
+              onClick={() => openDialog({ item: newProject(), isNew: true })}
+            >
+              Add project
+            </Button>
+          }
+        />
+        <CardContent>
+          {items.length === 0 ? (
+            <Paper
+              variant="outlined"
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 1.5,
+                p: 4,
+                borderRadius: 2.5,
+                borderColor: 'divider',
+                bgcolor: '#fafafa',
+                textAlign: 'center',
+              }}
+            >
+              <Box
+                component="img"
+                src="/illustrations/projects.svg"
+                alt="Folder illustration"
+                sx={{
+                  display: 'block',
+                  width: 120,
+                  height: 96,
+                  maxWidth: '100%',
+                  objectFit: 'contain',
+                }}
               />
-            </Field>
-            <Field label="Bullets (one per line)">
-              <Textarea
-                rows={3}
-                value={listToLines(project.bullets)}
-                onChange={(event) =>
-                  patchItem(project.id, {
-                    bullets: linesToList(event.target.value),
-                  })
-                }
-              />
-            </Field>
-            <Field label="Tech (comma separated)">
-              <Input
-                value={project.tech.join(', ')}
-                onChange={(event) =>
-                  patchItem(project.id, {
-                    tech: commaToList(event.target.value),
-                  })
-                }
-              />
-            </Field>
-          </ItemCard>
-        ))}
-        {items.length === 0 && (
-          <EmptyState
-            compact
-            title="No projects yet"
-            body="Optional but useful: add side projects, open-source work, or portfolio pieces."
-            illustrationSrc="/illustrations/projects.svg"
-            illustrationAlt="Folder illustration"
-          />
-        )}
-      </div>
-    </Card>
+              <Typography component="h3" variant="h3" sx={{ fontSize: 18 }}>
+                No projects yet
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ maxWidth: 400, fontSize: 13, lineHeight: 1.6 }}
+              >
+                Optional but useful: add side projects, open-source work, or
+                portfolio pieces.
+              </Typography>
+            </Paper>
+          ) : (
+            <Stack spacing={1.25}>
+              {items.map((project) => {
+                const title = projectTitle(project);
+                return (
+                  <ItemCard
+                    key={project.id}
+                    title={title}
+                    subtitle={projectSubtitle(project)}
+                    error={firstError(errors, `${project.id}.`)}
+                    editLabel="Edit project"
+                    removeLabel="Remove project"
+                    removeTitle="Delete project?"
+                    removeBody={`Remove ${title} from your profile? This cannot be undone.`}
+                    onEdit={() =>
+                      openDialog({ item: { ...project }, isNew: false })
+                    }
+                    onRemove={() => onChange(removeById(items, project.id))}
+                  />
+                );
+              })}
+            </Stack>
+          )}
+        </CardContent>
+      </Card>
+
+      {editing && (
+        <ProjectDialog
+          open={dialogOpen}
+          item={editing.item}
+          isNew={editing.isNew}
+          onCancel={() => setDialogOpen(false)}
+          onSave={saveItem}
+        />
+      )}
+    </>
   );
 }

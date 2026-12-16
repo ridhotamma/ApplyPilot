@@ -4,7 +4,6 @@ import {
   LlmError,
   generateCoverLetter,
   generateCv,
-  parseCvText,
   testConnection,
 } from '~/lib/llm';
 import type { RuntimeFailure, RuntimeRequest } from '~/lib/messages';
@@ -36,9 +35,6 @@ async function handle(request: RuntimeRequest): Promise<unknown> {
         request.languageMode,
         request.cv,
       );
-
-    case 'LLM_PARSE_CV':
-      return { parsed: await parseCvText(request.text) };
 
     case 'GET_KEY_STATUS':
       return getKeyStatus();

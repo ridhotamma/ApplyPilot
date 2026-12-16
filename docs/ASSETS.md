@@ -10,13 +10,14 @@ The ApplyPilot mark is an original squircle + apply-arrow shape, maintained as S
 
 ## Illustrations
 
-All illustrations are original ApplyPilot vector assets in `public/illustrations/`, sharing one light flat outline style, a 5:4 aspect ratio, and a two-color palette: light blue `#9CDCF7` fill and black `#000000` outlines/details on transparent backgrounds. They use thin rounded strokes and are rendered at a consistent `120 × 96` size across setup, empty, and loading states.
+All illustrations are original ApplyPilot vector assets in `public/illustrations/`, sharing one light flat outline style, a 5:4 aspect ratio, and a two-color palette derived from the app design tokens: soft cobalt tint `#EEF3FF` fill (from `--primary-soft`) and ink `#0A1317` outlines/details (`--ink-deep`) on transparent backgrounds. They use thin rounded strokes (`4px` in SVG units) and are rendered at a consistent `120 × 96` size across setup, empty, and loading states.
 
-The certification badge shape is based on the earlier Pixabay reference by Mohamed_hassan (`honor-proud-certification-2273362`) and was redrawn as SVG to match the unified style and palette.
+The certification badge shape is based on the earlier Pixabay reference by Mohamed_hassan (`honor-proud-certification-2273362`) and was redrawn as SVG to match the unified style and palette. The setup launch rocket concept was informed by a Pixabay reference by Mohamed_hassan (`rocket-space-earth-launch-7774875`) and redrawn in the unified palette.
 
 | File | Used for |
 | --- | --- |
-| `profile-setup.svg` | Finish setup / missing profile |
+| `profile-setup.svg` | Profile details empty state |
+| `setup-launch.svg` | Finish setup / missing profile (rocket launch) |
 | `import-cv.svg` | Import CV empty state |
 | `experience.svg` | Experience empty state |
 | `education.svg` | Education empty state |
@@ -24,9 +25,9 @@ The certification badge shape is based on the earlier Pixabay reference by Moham
 | `certifications.svg` | Certifications and languages empty state |
 | `checklist.svg` | Setup checklist / missing model key |
 | `ai-tailoring.svg` | Loading and generation states |
-| `info.svg` | Info alerts |
-| `error.svg` | Error, warning, and page-wait states |
-| `success.svg` | Success alerts |
+| `error.svg` | Page-wait / job-search error states |
+| `info.svg` | Legacy info illustration (alerts now use Material icons) |
+| `success.svg` | Legacy success illustration (alerts now use Material icons) |
 | `job-search.svg` | No active job page |
 | `job-search-alt.svg` | Unsupported page / capture manually |
 

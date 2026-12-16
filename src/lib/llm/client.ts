@@ -37,6 +37,7 @@ interface ChatOptions {
   maxTokens?: number;
   temperature?: number;
   timeoutMs?: number;
+  apiKey?: string;
 }
 
 const opencodeSessionId = `applypilot-${crypto.randomUUID()}`;
@@ -88,7 +89,7 @@ async function requestCompletion({
   override,
 }: CompletionInput): Promise<{ content: string; model: string }> {
   const { url, model } = resolveEndpoint(settings);
-  const apiKey = await getApiKey(settings);
+  const apiKey = options.apiKey ?? (await getApiKey());
   if (!apiKey) {
     throw new LlmError(
       'no_key',
@@ -308,8 +309,10 @@ export function parseJsonObject(raw: string): unknown {
   }
 }
 
-export async function testConnection(): Promise<TestResult> {
-  const settings = await getSettings();
+export async function testConnection(
+  overrides: { settings?: Settings; apiKey?: string } = {},
+): Promise<TestResult> {
+  const settings = overrides.settings ?? (await getSettings());
   const started = Date.now();
   const sample = await chat(
     [
@@ -320,7 +323,13 @@ export async function testConnection(): Promise<TestResult> {
       },
     ],
     settings,
-    { json: true, maxTokens: 40, temperature: 0, timeoutMs: 30_000 },
+    {
+      json: true,
+      maxTokens: 40,
+      temperature: 0,
+      timeoutMs: 30_000,
+      apiKey: overrides.apiKey,
+    },
   );
 
   return {

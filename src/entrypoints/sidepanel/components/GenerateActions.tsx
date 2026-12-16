@@ -1,4 +1,6 @@
-import { Button } from '~/ui/components';
+import Button from '@mui/material/Button';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import { AutoAwesomeIcon, EmailIcon } from '~/ui/icons';
 
 export function GenerateActions({
@@ -23,12 +25,14 @@ export function GenerateActions({
   const blocked = !hasKey || missingCore || detecting || busy !== null;
 
   return (
-    <div className="generate-actions">
+    <Stack spacing={1.5}>
       <Button
-        variant="primary"
+        variant="contained"
+        color="primary"
         startIcon={<AutoAwesomeIcon />}
         onClick={onGenerateCv}
         disabled={blocked}
+        sx={{ width: '100%', minHeight: 46 }}
       >
         {busy === 'cv'
           ? 'Generating CV/resume…'
@@ -37,10 +41,12 @@ export function GenerateActions({
             : 'Generate CV/Resume'}
       </Button>
       <Button
-        variant="buy"
+        variant="contained"
+        color="secondary"
         startIcon={<EmailIcon />}
         onClick={onGenerateCoverLetter}
         disabled={blocked}
+        sx={{ width: '100%', minHeight: 46 }}
       >
         {busy === 'coverLetter'
           ? 'Generating cover letter…'
@@ -48,11 +54,15 @@ export function GenerateActions({
             ? 'Regenerate cover letter'
             : 'Generate cover letter'}
       </Button>
-      <p className="generate-note">
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ lineHeight: 1.6 }}
+      >
         Generate your documents, then download the PDFs or copy the cover letter
         text and upload them manually on the job application page. Nothing is
         filled or submitted automatically.
-      </p>
-    </div>
+      </Typography>
+    </Stack>
   );
 }

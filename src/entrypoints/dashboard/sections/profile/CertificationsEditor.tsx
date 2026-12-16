@@ -1,9 +1,307 @@
+import { useEffect, useState } from 'react';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import CardHeader from '@mui/material/CardHeader';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogTitle from '@mui/material/DialogTitle';
+import Paper from '@mui/material/Paper';
+import Stack from '@mui/material/Stack';
+import TextField from '@mui/material/TextField';
+import Typography from '@mui/material/Typography';
 import type { CertificationItem, LanguageItem } from '~/lib/types';
 import { uid } from '~/lib/util';
-import { Button, Card, EmptyState, Field, Input } from '~/ui/components';
+import {
+  validateCertifications,
+  validateLanguages,
+  type FieldErrors,
+} from '~/lib/validation';
+import { useFormValidation } from '~/ui/useFormValidation';
 import { AddIcon } from '~/ui/icons';
 import { ItemCard } from '~/entrypoints/dashboard/sections/profile/ItemCard';
-import { patchById, removeById } from '~/entrypoints/dashboard/sections/profile/profile-helpers';
+import {
+  firstError,
+  patchById,
+  removeById,
+} from '~/entrypoints/dashboard/sections/profile/profile-helpers';
+
+type EditingCertification = { item: CertificationItem; isNew: boolean };
+type EditingLanguage = { item: LanguageItem; index: number; isNew: boolean };
+
+function validateCertificationItem(item: CertificationItem) {
+  return validateCertifications([item]);
+}
+
+function validateLanguageItem(item: LanguageItem): FieldErrors {
+  const errors = validateLanguages([item]);
+  const result: FieldErrors = {};
+  const nameError = errors['language.0.name'];
+  const levelError = errors['language.0.level'];
+  if (nameError) result.name = nameError;
+  if (levelError) result.level = levelError;
+  return result;
+}
+
+function newCertification(): CertificationItem {
+  return { id: uid('cert'), name: '', issuer: '', year: '', url: '' };
+}
+
+function certificationTitle(certification: CertificationItem): string {
+  return certification.name.trim() || 'Untitled certification';
+}
+
+function certificationSubtitle(certification: CertificationItem): string {
+  const meta = [
+    certification.issuer?.trim() ?? '',
+    certification.year?.trim() ?? '',
+  ].filter(Boolean);
+  return meta.join(' · ') || 'Add issuer and year';
+}
+
+function languageTitle(language: LanguageItem): string {
+  return language.name.trim() || 'Untitled language';
+}
+
+function languageSubtitle(language: LanguageItem): string {
+  return language.level.trim() || 'Add proficiency level';
+}
+
+function CertificationDialog({
+  open,
+  item,
+  isNew,
+  onCancel,
+  onSave,
+}: {
+  open: boolean;
+  item: CertificationItem;
+  isNew: boolean;
+  onCancel: () => void;
+  onSave: (item: CertificationItem) => void;
+}) {
+  const [draft, setDraft] = useState(item);
+  useEffect(() => {
+    if (open) setDraft(item);
+  }, [open, item]);
+
+  const { visibleErrors, touch, validateAll } = useFormValidation({
+    values: draft,
+    validate: validateCertificationItem,
+  });
+  const error = (field: string) => visibleErrors[`${draft.id}.${field}`];
+  const patch = (values: Partial<CertificationItem>) =>
+    setDraft((current) => ({ ...current, ...values }));
+
+  const submit = () => {
+    if (!validateAll()) return;
+    onSave({
+      ...draft,
+      name: draft.name.trim(),
+      issuer: draft.issuer?.trim() ?? '',
+      year: draft.year?.trim() ?? '',
+      url: draft.url?.trim() ?? '',
+    });
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      maxWidth="sm"
+      fullWidth
+      aria-labelledby="certification-dialog-title"
+    >
+      <Box
+        component="form"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+        sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
+      >
+        <DialogTitle id="certification-dialog-title" sx={{ pb: 1 }}>
+          {isNew ? 'Add certification' : 'Edit certification'}
+        </DialogTitle>
+        <DialogContent sx={{ pt: 1 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+              gap: 2.5,
+              columnGap: 2,
+              pt: 0.5,
+            }}
+          >
+            <TextField
+              label="Name"
+              required
+              error={Boolean(error('name'))}
+              helperText={error('name')}
+              value={draft.name}
+              onChange={(event) => patch({ name: event.target.value })}
+              onBlur={() => touch(`${draft.id}.name`)}
+              placeholder="AWS Certified Solutions Architect"
+            />
+            <TextField
+              label="Issuer"
+              value={draft.issuer ?? ''}
+              onChange={(event) => patch({ issuer: event.target.value })}
+              placeholder="Amazon Web Services"
+            />
+            <TextField
+              label="Year"
+              error={Boolean(error('year'))}
+              helperText={error('year')}
+              value={draft.year ?? ''}
+              onChange={(event) => patch({ year: event.target.value })}
+              onBlur={() => touch(`${draft.id}.year`)}
+              placeholder="2023"
+            />
+            <TextField
+              label="URL"
+              error={Boolean(error('url'))}
+              helperText={error('url')}
+              value={draft.url ?? ''}
+              onChange={(event) => patch({ url: event.target.value })}
+              onBlur={() => touch(`${draft.id}.url`)}
+              placeholder="https://…"
+            />
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: { xs: 2.5, sm: 3 }, pb: 2.5, pt: 1 }}>
+          <Button
+            size="small"
+            variant="outlined"
+            color="inherit"
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+          <Button
+            size="small"
+            type="submit"
+            variant="contained"
+            color="primary"
+          >
+            {isNew ? 'Add certification' : 'Save certification'}
+          </Button>
+        </DialogActions>
+      </Box>
+    </Dialog>
+  );
+}
+
+function LanguageDialog({
+  open,
+  item,
+  isNew,
+  onCancel,
+  onSave,
+}: {
+  open: boolean;
+  item: LanguageItem;
+  isNew: boolean;
+  onCancel: () => void;
+  onSave: (item: LanguageItem) => void;
+}) {
+  const [draft, setDraft] = useState(item);
+  useEffect(() => {
+    if (open) setDraft(item);
+  }, [open, item]);
+
+  const { visibleErrors, touch, validateAll } = useFormValidation({
+    values: draft,
+    validate: validateLanguageItem,
+  });
+  const patch = (values: Partial<LanguageItem>) =>
+    setDraft((current) => ({ ...current, ...values }));
+
+  const submit = () => {
+    if (!validateAll()) return;
+    onSave({
+      name: draft.name.trim(),
+      level: draft.level.trim(),
+    });
+  };
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onCancel}
+      maxWidth="sm"
+      fullWidth
+      aria-labelledby="language-dialog-title"
+    >
+      <Box
+        component="form"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+        sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
+      >
+        <DialogTitle id="language-dialog-title" sx={{ pb: 1 }}>
+          {isNew ? 'Add language' : 'Edit language'}
+        </DialogTitle>
+        <DialogContent sx={{ pt: 1 }}>
+          <Box
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+              gap: 2.5,
+              columnGap: 2,
+              pt: 0.5,
+            }}
+          >
+            <TextField
+              label="Language"
+              required
+              error={Boolean(visibleErrors.name)}
+              helperText={visibleErrors.name}
+              value={draft.name}
+              onChange={(event) => patch({ name: event.target.value })}
+              onBlur={() => touch('name')}
+              placeholder="Indonesian"
+            />
+            <TextField
+              label="Level"
+              required
+              error={Boolean(visibleErrors.level)}
+              helperText={visibleErrors.level}
+              value={draft.level}
+              onChange={(event) => patch({ level: event.target.value })}
+              onBlur={() => touch('level')}
+              placeholder="Native"
+            />
+          </Box>
+        </DialogContent>
+        <DialogActions sx={{ px: { xs: 2.5, sm: 3 }, pb: 2.5, pt: 1 }}>
+          <Button
+            size="small"
+            variant="outlined"
+            color="inherit"
+            onClick={onCancel}
+          >
+            Cancel
+          </Button>
+          <Button
+            size="small"
+            type="submit"
+            variant="contained"
+            color="primary"
+          >
+            {isNew ? 'Add language' : 'Save language'}
+          </Button>
+        </DialogActions>
+      </Box>
+    </Dialog>
+  );
+}
 
 export function CertificationsEditor({
   certifications,
@@ -16,141 +314,220 @@ export function CertificationsEditor({
   onCertificationsChange: (items: CertificationItem[]) => void;
   onLanguagesChange: (items: LanguageItem[]) => void;
 }) {
-  const patchCertification = (id: string, values: Partial<CertificationItem>) =>
-    onCertificationsChange(patchById(certifications, id, values));
+  const [editingCertification, setEditingCertification] =
+    useState<EditingCertification | null>(null);
+  const [certDialogOpen, setCertDialogOpen] = useState(false);
+  const [editingLanguage, setEditingLanguage] =
+    useState<EditingLanguage | null>(null);
+  const [langDialogOpen, setLangDialogOpen] = useState(false);
+  const { errors } = useFormValidation({
+    values: { certifications, languages },
+    validate: ({
+      certifications: nextCertifications,
+      languages: nextLanguages,
+    }) => ({
+      ...validateCertifications(nextCertifications),
+      ...validateLanguages(nextLanguages),
+    }),
+  });
 
-  const patchLanguage = (index: number, values: Partial<LanguageItem>) =>
-    onLanguagesChange(
-      languages.map((item, itemIndex) =>
-        itemIndex === index ? { ...item, ...values } : item,
-      ),
+  const openCertification = (next: EditingCertification) => {
+    setEditingCertification(next);
+    setCertDialogOpen(true);
+  };
+
+  const openLanguage = (next: EditingLanguage) => {
+    setEditingLanguage(next);
+    setLangDialogOpen(true);
+  };
+
+  const saveCertification = (next: CertificationItem) => {
+    if (!editingCertification) return;
+    onCertificationsChange(
+      editingCertification.isNew
+        ? [...certifications, next]
+        : patchById(certifications, next.id, next),
     );
+    setCertDialogOpen(false);
+  };
 
-  const addCertification = () =>
-    onCertificationsChange([
-      ...certifications,
-      { id: uid('cert'), name: '', issuer: '', year: '', url: '' },
-    ]);
+  const saveLanguage = (next: LanguageItem) => {
+    if (!editingLanguage) return;
+    onLanguagesChange(
+      editingLanguage.isNew
+        ? [...languages, next]
+        : languages.map((item, index) =>
+            index === editingLanguage.index ? next : item,
+          ),
+    );
+    setLangDialogOpen(false);
+  };
 
   return (
-    <Card
-      title="Certifications and languages"
-      actions={
-        <Button size="sm" startIcon={<AddIcon />} onClick={addCertification}>
-          Add certification
-        </Button>
-      }
-    >
-      <div className="stack">
-        {certifications.map((certification) => (
-          <ItemCard
-            key={certification.id}
-            title="Certification"
-            removeLabel="Remove certification"
-            onRemove={() =>
-              onCertificationsChange(removeById(certifications, certification.id))
-            }
-          >
-            <div className="grid-2">
-              <Field label="Name">
-                <Input
-                  value={certification.name}
-                  onChange={(event) =>
-                    patchCertification(certification.id, {
-                      name: event.target.value,
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Issuer">
-                <Input
-                  value={certification.issuer ?? ''}
-                  onChange={(event) =>
-                    patchCertification(certification.id, {
-                      issuer: event.target.value,
-                    })
-                  }
-                />
-              </Field>
-              <Field label="Year">
-                <Input
-                  value={certification.year ?? ''}
-                  onChange={(event) =>
-                    patchCertification(certification.id, {
-                      year: event.target.value,
-                    })
-                  }
-                />
-              </Field>
-              <Field label="URL">
-                <Input
-                  value={certification.url ?? ''}
-                  onChange={(event) =>
-                    patchCertification(certification.id, {
-                      url: event.target.value,
-                    })
-                  }
-                />
-              </Field>
-            </div>
-          </ItemCard>
-        ))}
+    <>
+      <Card>
+        <CardHeader
+          title="Certifications and languages"
+          action={
+            <Stack
+              direction="row"
+              spacing={1}
+              useFlexGap
+              sx={{ justifyContent: 'flex-end', flexWrap: 'wrap', maxWidth: '100%' }}
+            >
+              <Button
+                size="small"
+                variant="contained"
+                color="inherit"
+                startIcon={<AddIcon />}
+                onClick={() =>
+                  openCertification({
+                    item: newCertification(),
+                    isNew: true,
+                  })
+                }
+              >
+                Add certification
+              </Button>
+              <Button
+                size="small"
+                variant="contained"
+                color="inherit"
+                startIcon={<AddIcon />}
+                onClick={() =>
+                  openLanguage({
+                    item: { name: '', level: '' },
+                    index: -1,
+                    isNew: true,
+                  })
+                }
+              >
+                Add language
+              </Button>
+            </Stack>
+          }
+        />
+        <CardContent>
+          {certifications.length === 0 && languages.length === 0 ? (
+            <Paper
+              variant="outlined"
+              sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 1.5,
+                p: 4,
+                borderRadius: 2.5,
+                borderColor: 'divider',
+                bgcolor: '#fafafa',
+                textAlign: 'center',
+              }}
+            >
+              <Box
+                component="img"
+                src="/illustrations/certifications.svg"
+                alt="Award ribbon illustration"
+                sx={{
+                  display: 'block',
+                  width: 120,
+                  height: 96,
+                  maxWidth: '100%',
+                  objectFit: 'contain',
+                }}
+              />
+              <Typography component="h3" variant="h3" sx={{ fontSize: 18 }}>
+                No certifications or languages yet
+              </Typography>
+              <Typography
+                variant="body2"
+                color="text.secondary"
+                sx={{ maxWidth: 400, fontSize: 13, lineHeight: 1.6 }}
+              >
+                Add certifications, courses, or spoken languages to strengthen
+                your profile.
+              </Typography>
+            </Paper>
+          ) : (
+            <Stack spacing={1.25}>
+              {certifications.map((certification) => {
+                const title = certificationTitle(certification);
+                return (
+                  <ItemCard
+                    key={certification.id}
+                    title={title}
+                    subtitle={certificationSubtitle(certification)}
+                    error={firstError(errors, `${certification.id}.`)}
+                    editLabel="Edit certification"
+                    removeLabel="Remove certification"
+                    removeTitle="Delete certification?"
+                    removeBody={`Remove ${title} from your profile? This cannot be undone.`}
+                    onEdit={() =>
+                      openCertification({
+                        item: { ...certification },
+                        isNew: false,
+                      })
+                    }
+                    onRemove={() =>
+                      onCertificationsChange(
+                        removeById(certifications, certification.id),
+                      )
+                    }
+                  />
+                );
+              })}
+              {languages.map((language, index) => {
+                const title = languageTitle(language);
+                return (
+                  <ItemCard
+                    key={index}
+                    title={title}
+                    subtitle={languageSubtitle(language)}
+                    error={firstError(errors, `language.${index}.`)}
+                    editLabel="Edit language"
+                    removeLabel="Remove language"
+                    removeTitle="Delete language?"
+                    removeBody={`Remove ${title} from your profile? This cannot be undone.`}
+                    onEdit={() =>
+                      openLanguage({
+                        item: { ...language },
+                        index,
+                        isNew: false,
+                      })
+                    }
+                    onRemove={() =>
+                      onLanguagesChange(
+                        languages.filter(
+                          (_, itemIndex) => itemIndex !== index,
+                        ),
+                      )
+                    }
+                  />
+                );
+              })}
+            </Stack>
+          )}
+        </CardContent>
+      </Card>
 
-        {languages.map((language, index) => (
-          <ItemCard
-            key={index}
-            title={`Language ${index + 1}`}
-            removeLabel="Remove language"
-            onRemove={() =>
-              onLanguagesChange(
-                languages.filter((_, itemIndex) => itemIndex !== index),
-              )
-            }
-          >
-            <div className="grid-2">
-              <Field label="Language">
-                <Input
-                  value={language.name}
-                  onChange={(event) =>
-                    patchLanguage(index, { name: event.target.value })
-                  }
-                  placeholder="Indonesian"
-                />
-              </Field>
-              <Field label="Level">
-                <Input
-                  value={language.level}
-                  onChange={(event) =>
-                    patchLanguage(index, { level: event.target.value })
-                  }
-                  placeholder="Native"
-                />
-              </Field>
-            </div>
-          </ItemCard>
-        ))}
-        {certifications.length === 0 && languages.length === 0 && (
-          <EmptyState
-            compact
-            title="No certifications or languages yet"
-            body="Add certifications, courses, or spoken languages to strengthen your profile."
-            illustrationSrc="/illustrations/certifications.svg"
-            illustrationAlt="Award ribbon illustration"
-          />
-        )}
-        <div className="row">
-          <Button
-            size="sm"
-            startIcon={<AddIcon />}
-            variant="ghost"
-            onClick={() =>
-              onLanguagesChange([...languages, { name: '', level: '' }])
-            }
-          >
-            Add language
-          </Button>
-        </div>
-      </div>
-    </Card>
+      {editingCertification && (
+        <CertificationDialog
+          open={certDialogOpen}
+          item={editingCertification.item}
+          isNew={editingCertification.isNew}
+          onCancel={() => setCertDialogOpen(false)}
+          onSave={saveCertification}
+        />
+      )}
+
+      {editingLanguage && (
+        <LanguageDialog
+          open={langDialogOpen}
+          item={editingLanguage.item}
+          isNew={editingLanguage.isNew}
+          onCancel={() => setLangDialogOpen(false)}
+          onSave={saveLanguage}
+        />
+      )}
+    </>
   );
 }

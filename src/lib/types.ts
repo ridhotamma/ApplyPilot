@@ -146,7 +146,6 @@ export interface LlmSettings {
   provider: LlmProvider;
   model: string;
   baseUrl: string;
-  sessionOnly: boolean;
 }
 
 export interface Settings {
@@ -164,6 +163,23 @@ export interface Diagnostic {
 export interface ChatMessage {
   role: 'system' | 'user' | 'assistant';
   content: string;
+}
+
+export interface ProfileLinkPage {
+  url: string;
+  finalUrl: string;
+  title: string;
+  text: string;
+}
+
+export interface ProfileLinkError {
+  url: string;
+  error: string;
+}
+
+export interface ProfileLinksFetchResult {
+  pages: ProfileLinkPage[];
+  errors: ProfileLinkError[];
 }
 
 export interface ParsedCv {

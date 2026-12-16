@@ -60,7 +60,6 @@ export const DEFAULT_SETTINGS: Settings = {
     provider: 'openrouter',
     model: PROVIDER_PRESETS.openrouter.model,
     baseUrl: PROVIDER_PRESETS.openrouter.baseUrl,
-    sessionOnly: false,
   },
   languageMode: 'auto',
 };

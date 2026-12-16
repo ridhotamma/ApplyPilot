@@ -11,12 +11,16 @@ Generic auto-appliers send the same CV everywhere and automate form submission. 
 - **Tailored, not fabricated.** Your profile is the only source of truth. The model may reorder and rephrase; it may not add employers, dates, degrees, certifications, skills, or metrics. Unknown requirements become `gaps`.
 - **Manual apply by design.** ApplyPilot never clicks Apply, fills forms, uploads files, or submits anything. You stay in control of the application page.
 - **Local-only.** No backend, no account, no telemetry. Your profile and the current job description are sent only to the LLM endpoint you configure.
+- **Consent for profile links.** Importing profile links requests host permission for those sites, opens each page in a background tab, and sends extracted text to your configured model for structuring.
 - **Separate document generation.** Generate a CV/resume or a cover letter independently, then regenerate or edit either one.
 
 ## Features (v0.2)
 
 - Structured master profile with experience, education, skills, projects, certifications, and languages.
-- PDF import: extract text locally with `pdfjs-dist`, structure it with your model, review every field before saving.
+- Setup order: add your model provider/API key first, then complete your profile.
+- AI profile building: import a CV PDF, or open the **Autofill from links** dialog and paste profile links (LinkedIn, personal website, portfolio, Cake.me). The extension reads the pages and your model structures experience, projects, skills, education, and contact details for review.
+- Consistent form editing: profile details and items open in focused **Add/Edit dialogs** with inline validation and **auto-save** on add, edit, or delete. Skills and tech use Material UI multi-select tag inputs. Settings, CV, and cover-letter edits save through explicit **Save** actions. Destructive actions and imports use a shared confirmation dialog.
+- PDF import: extract text locally with `pdfjs-dist`, structure it with your model, and review every field — profile changes save automatically.
 - Job detail capture on JobStreet, Glints, LinkedIn, Kalibrr, Indeed, plus manual capture fallback for other pages.
 - Two clear actions in the side panel: **Generate CV/Resume** and **Generate cover letter**.
 - Tailored documents in English or Bahasa Indonesia (auto-detected from the JD or chosen in Settings).
@@ -27,7 +31,7 @@ Generic auto-appliers send the same CV everywhere and automate form submission. 
 - Generated documents are saved locally per job URL and restored when you reopen the panel on that job.
 - BYO key: OpenAI, OpenRouter, Google Gemini, Command Code, OpenCode Go, or a custom OpenAI-compatible endpoint.
 - Export/import all local data as JSON. API keys are never included.
-- Consistent light-blue/black outline illustrations for empty, loading, setup, and alert states.
+- Consistent cobalt-tinted/ink outline illustrations for empty, loading, and setup states; minimal Material icons for alerts.
 
 ## Quick start
 
@@ -42,8 +46,8 @@ bun run build
 2. Enable **Developer mode**.
 3. Click **Load unpacked** and select `.output/chrome-mv3`.
 4. The dashboard opens automatically on install. If not, click the ApplyPilot toolbar icon → **Dashboard**.
-5. Fill your profile or import a text-based PDF CV.
-6. Add a model provider and API key in **Settings**, then click **Test connection**.
+5. Add a model provider and API key in **Settings** first, then click **Test connection**.
+6. Complete your profile: paste profile links (LinkedIn, personal site, portfolio, Cake.me) and click **Autofill from links**, import a text-based PDF CV, or fill it manually. Review every field; profile changes save automatically.
 7. Open a job detail page on a supported board and click the ApplyPilot toolbar icon to open the side panel.
 
 For development with hot reload:
@@ -76,12 +80,12 @@ There is intentionally no Apply click, form filler, file upload injection, job s
 | Framework | WXT 0.21 + React 19 + TypeScript 5.9 |
 | Tooling | Bun 1.4 (package manager, scripts, tests) |
 | UI | Material UI 9 with Montserrat and a shared theme |
-| Storage | `chrome.storage.local` + `chrome.storage.session` for optional session-only key |
+| Storage | `chrome.storage.local` for profile, settings, documents, and the local API key (never exported) |
 | LLM | OpenAI-compatible `chat/completions`, JSON mode with schema validation and one repair retry |
 | Validation | Zod |
 | PDF | jsPDF (CV and cover letter) |
 | PDF import | pdfjs-dist (text-based PDFs only) |
-| Icons / illustrations | Material UI action icons; bundled light-blue/black outline illustrations for states |
+| Icons / illustrations | Material UI action icons; bundled cobalt-tinted/ink outline illustrations for states |
 
 No server. No database. No analytics.
 
@@ -106,7 +110,7 @@ assets/brand/            SVG icon sources
 scripts/generate-icons.ts  PNG/ICO/favicon generation
 tests/                   Bun unit tests for validation, skills, language, URLs
 public/icon/             generated extension icons
-public/illustrations/    Consistent light-blue/black outline SVG illustrations
+public/illustrations/    Consistent cobalt-tinted/ink outline SVG illustrations
 ```
 
 ## Supported platforms
@@ -124,7 +128,7 @@ Selectors change. Patch the selector lists in `src/adapters/*.ts` when a site sh
 
 ## Privacy and safety
 
-- API key is stored locally, or in session storage if you choose session-only mode. Export never includes it.
+- API key is stored locally in `chrome.storage.local` on this device. Export never includes it.
 - No telemetry. No remote logging. No server to leak your data.
 - Job descriptions are treated as untrusted input and never executed. The model has no tools.
 - No form filling, no Apply clicking, no file uploads, no CAPTCHA solving, no submit handler.

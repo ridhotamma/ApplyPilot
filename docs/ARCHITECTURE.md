@@ -26,22 +26,24 @@ Job detail tab
 Background service worker
   ├─ LLM_TEST
   ├─ LLM_GENERATE_CV
-  ├─ LLM_GENERATE_COVER_LETTER
-  └─ LLM_PARSE_CV
+  └─ LLM_GENERATE_COVER_LETTER
 
 Dashboard
-  ├─ ProfileSection (profile + PDF import)
+  ├─ ProfileSection (auto-saving profile + PDF import + link autofill)
   └─ SettingsSection (provider/key/language + data export/import)
 ```
 
-The background worker handles short extension requests: model calls, test connection, and CV PDF parsing. LLM calls keep the worker alive while in flight.
+Setup order is model provider/API key first, then profile. The background worker handles model calls and connection tests for the side panel and settings. Profile imports run in the dashboard extension page: link imports request host permission for the pasted origins, open each URL in a background tab, extract visible page text with `chrome.scripting`, close the tab, and send the text to the configured model for structuring. Profile details and item edits open in dialogs and auto-save to local storage.
 
 ## UI
 
 - Material UI 9 for app chrome: AppBar, Card, TextField, Select, ToggleButtonGroup, Dialog, Accordion, Alert, Chip, LinearProgress.
-- Shared theme in `src/ui/theme.ts`; layout helpers and document preview styles in `src/ui/styles.css`.
-- All state visuals use local SVG illustrations in `public/illustrations/` sharing one flat light-blue/black outline style and a consistent `120 × 96` render size: loading, empty states, setup panels, and alert icons. Details are in [`ASSETS.md`](./ASSETS.md).
+- Shared theme in `src/ui/theme.ts`; all UI uses Material UI components directly with `sx` and theme overrides (no custom CSS file or HTML wrapper components).
+- All illustrations use local SVG files in `public/illustrations/` sharing one flat cobalt-tinted/ink outline style derived from the app tokens and a consistent `120 × 96` render size for loading, empty, and setup states. Details are in [`ASSETS.md`](./ASSETS.md).
+- Alerts use minimal Material icons (`InfoOutlined`, `WarningAmberOutlined`, `ErrorOutlineOutlined`, `CheckCircleOutlineOutlined`) with a space-between layout and right-aligned action.
+- Form fields integrate validation through MUI `error`/`helperText` states, inline error messages on blur, and full-form validation on save.
 - Buttons keep functional Material icons (download, preview, copy, delete).
+- Dialogs use Material UI `Dialog` directly: profile details, profile items (role, education, project, certification, language), model configuration, import confirmation, delete confirmations, regenerate confirmation, and profile-link autofill all have enter/exit transitions and inline validation. Skills and tech use Material UI `Autocomplete` multi-select inputs. Profile changes auto-save; settings edits save from the model dialog; CV and cover-letter edits persist through explicit Save buttons. Loading and splash states show a Material UI spinner with simple text.
 
 ## Messaging
 
@@ -58,15 +60,14 @@ Runtime requests (UI → background):
 
 | Type | Purpose |
 | --- | --- |
-| `GET_KEY_STATUS` | Local/session API key presence |
+| `GET_KEY_STATUS` | Local API key presence |
 | `LLM_TEST` | Test configured model provider |
-| `LLM_PARSE_CV` | Parse CV text into profile fields (PDF import) |
 | `LLM_GENERATE_CV` | Generate tailored CV/resume only |
 | `LLM_GENERATE_COVER_LETTER` | Generate tailored cover letter only |
 
 ## Storage
 
-`src/lib/storage.ts` uses `chrome.storage.local` and optional `chrome.storage.session` for a session-only API key.
+`src/lib/storage.ts` uses `chrome.storage.local` for profile, settings, documents, diagnostics, and the API key.
 
 | Key | Value |
 | --- | --- |
@@ -74,15 +75,16 @@ Runtime requests (UI → background):
 | `ap.settings` | `Settings` (`llm`, `languageMode`) |
 | `ap.documents` | `SavedDocuments[]` capped at 200, keyed by `jobId` with latest generated/edited CV and cover letter |
 | `ap.diagnostics` | Small capped diagnostic log for background errors |
-| `ap.llmKey` / `ap.llmKeySession` | API key in local or session storage |
+| `ap.llmKey` | API key stored locally; never exported |
 
 Export includes profile, settings, and saved documents; it never includes the API key.
 
 ## LLM pipeline
 
 - `src/lib/llm/client.ts` — OpenAI-compatible `chat/completions`, Bearer key, optional `response_format: json_object`, 90s default timeout (longer for generation), error mapping for auth/rate limits/credit/config issues. OpenCode endpoints receive `x-opencode-session`.
-- `src/lib/llm/prompts.ts` — separate prompts for CV generation, cover letter generation, CV parsing, and repair messages. Job descriptions are delimited as untrusted data.
-- `src/lib/llm/schema.ts` — Zod schemas for parsed CVs, generated CVs, and generated cover letters.
+- `src/lib/llm/prompts.ts` — separate prompts for CV generation, cover letter generation, profile parsing (CV or links), and repair messages. Job descriptions and page text are delimited as untrusted data.
+- `src/lib/llm/schema.ts` — Zod schemas for parsed profiles, generated CVs, and generated cover letters.
+- `src/lib/profile-links.ts` — URL parsing, origin permission patterns, background-tab page extraction, and per-link error handling (sign-in walls, empty pages). Imported profile data is merged into the current draft so existing fields are preserved, and the profile auto-saves as changes are reviewed.
 - `src/lib/llm/generate.ts`:
   - `validateCv` checks language, existing experience IDs, bullet counts, allowed skills, and invented four-digit years.
   - `validateCoverLetter` checks language, paragraph count, word-count target warnings, and invented years.

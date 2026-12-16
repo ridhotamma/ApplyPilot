@@ -19,9 +19,13 @@ The install handler opens the dashboard.
 
 | # | Test | Expected |
 | --- | --- | --- |
-| S1 | Dashboard loads | Profile and Settings tabs render without console errors; no Jobs/Applications/Overview |
-| S2 | Fill profile fields, save | "Profile saved locally"; reload persists |
+| S1 | Dashboard loads | Profile and Settings tabs render without console errors; responsive layouts at 320, 375, 768, and 1440 widths without horizontal overflow; no Jobs/Applications/Overview |
+| S2 | Setup order check | Model provider/API key step appears first, then Profile (dashboard and side panel) |
 | S3 | Add provider + key, save, test | Success shows model and latency |
+| S3b | Autofill profile from links | Button opens dialog for URLs; background tabs open pasted links; model fills editable profile draft; failures (e.g. LinkedIn login wall) surface as warnings |
+| S3c | Dialogs, auto-save, and theme consistency | Edit details and Add/Edit role, education, project, certification, and language open focused dialogs with inline validation; skills/tech use MUI multi-select inputs; bullets preserve spaces and newlines; Add language sits beside Add certification; deletes confirm via the shared dialog; profile changes auto-save with no bottom Save button; model settings open in a transition dialog with Test connection and Save actions; form inputs share consistent sizing and concise hints (max two lines); CV and cover letter keep explicit Save buttons |
+| S3d | Confirmation dialogs | Profile item deletion, delete all data, import data overwrite, and regenerate documents all use the shared confirmation dialog |
+| S2b | Fill profile fields | Changes save automatically; reload persists |
 | S4 | Open a job detail page + side panel | Job title, company, location/salary, language, and extracted description appear |
 | S5 | Generate CV/Resume | Button shows loading state; CV card appears with headline, summary, skills, bullets, gaps; no auto-apply action |
 | S6 | Generate cover letter | Generates independently; card appears with greeting, paragraphs, closing, word count |
@@ -53,6 +57,25 @@ Tested in Chrome for Testing 159 with the unpacked build.
   - Cover letter generated independently in ~47s; 237 words
   - Both PDFs downloaded (~6 KB and ~5 KB) and persisted after reloading the side panel
 - Apply flow was intentionally not automated. The test stopped at generated documents ready for manual upload.
+
+## 3b. Profile autofill from links verification (2026-12-16)
+
+Tested in Chrome for Testing 159 with OpenCode Go (`deepseek-v4.1-flash`):
+
+- Setup screen showed **1. Model provider & API key** before **2. Profile**.
+- After configuring the key, pasted profile links:
+  - `https://www.linkedin.com/in/ridho-t-a1866719a/`
+  - `https://ridhotamma.com/`
+  - `https://www.cake.me/resumes/ridho-tamma?locale=id`
+- Personal website and Cake.me loaded in background tabs; LinkedIn redirected to a sign-in page and was reported as a warning without blocking the other links.
+- Model structured the draft profile:
+  - 6 experience entries
+  - 1 education entry
+  - 8 projects
+  - 44 skills
+  - 2 languages
+  - contact, headline, summary, and portfolio link populated
+- Draft auto-saves and persists after reload.
 
 ## 4. Selector calibration
 

@@ -1,3 +1,6 @@
+import Box from '@mui/material/Box';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import type { CoverLetterDocument, CvDocument, Profile } from '~/lib/types';
 
 function contactLine(profile: Profile): string {
@@ -12,6 +15,89 @@ function contactLine(profile: Profile): string {
     .join('  ·  ');
 }
 
+const paperSx = {
+  p: 3,
+  border: 1,
+  borderColor: '#e4e4e7',
+  borderRadius: 1.5,
+  bgcolor: '#ffffff',
+  color: '#111827',
+  fontFamily: 'Arial, Helvetica, sans-serif',
+  fontSize: '10.5px',
+  lineHeight: 1.45,
+  letterSpacing: 0,
+} as const;
+
+const sectionTitleSx = {
+  m: 0,
+  mt: 1.5,
+  mb: 0.75,
+  pb: 0.25,
+  borderBottom: 1,
+  borderColor: '#d1d5db',
+  color: '#374151',
+  fontSize: '9px',
+  fontWeight: 700,
+  letterSpacing: '0.07em',
+  textTransform: 'uppercase',
+} as const;
+
+const bodyTextSx = {
+  m: 0,
+  mb: 0.75,
+  fontSize: '10.5px',
+  lineHeight: 1.45,
+} as const;
+
+function PaperHeader({
+  profile,
+  headline,
+}: {
+  profile: Profile;
+  headline?: string;
+}) {
+  return (
+    <>
+      <Typography
+        component="h1"
+        sx={{
+          m: 0,
+          mb: 0.25,
+          color: '#111827',
+          fontSize: '20px',
+          fontWeight: 700,
+          letterSpacing: '-0.02em',
+        }}
+      >
+        {profile.fullName || 'Your Name'}
+      </Typography>
+      <Typography
+        sx={{
+          mb: 0.75,
+          color: '#4b5563',
+          fontSize: '11px',
+          lineHeight: 1.4,
+        }}
+      >
+        {headline || profile.headline}
+      </Typography>
+      <Typography
+        sx={{
+          mb: 1.5,
+          pb: 1,
+          borderBottom: 1,
+          borderColor: '#111827',
+          color: '#4b5563',
+          fontSize: '8.5px',
+          lineHeight: 1.4,
+        }}
+      >
+        {contactLine(profile)}
+      </Typography>
+    </>
+  );
+}
+
 export function CvPreview({
   profile,
   version,
@@ -24,90 +110,149 @@ export function CvPreview({
   );
 
   return (
-    <div className="paper">
-      <h1>{profile.fullName || 'Your Name'}</h1>
-      <div className="paper-headline">{version.headline || profile.headline}</div>
-      <div className="paper-contact">{contactLine(profile)}</div>
+    <Box sx={paperSx}>
+      <PaperHeader profile={profile} headline={version.headline} />
 
-      <h2>Summary</h2>
-      <p>{version.summary}</p>
+      <Typography component="h2" sx={sectionTitleSx}>
+        Summary
+      </Typography>
+      <Typography sx={bodyTextSx}>{version.summary}</Typography>
 
       {version.skills.length > 0 && (
         <>
-          <h2>Skills</h2>
-          <p>{version.skills.join('  ·  ')}</p>
+          <Typography component="h2" sx={sectionTitleSx}>
+            Skills
+          </Typography>
+          <Typography sx={bodyTextSx}>
+            {version.skills.join('  ·  ')}
+          </Typography>
         </>
       )}
 
-      <h2>Experience</h2>
+      <Typography component="h2" sx={sectionTitleSx}>
+        Experience
+      </Typography>
       {profile.experience.map((exp) => {
-        const bullets =
-          bulletsById.get(exp.id)?.length
-            ? bulletsById.get(exp.id)!
-            : exp.bullets;
+        const bullets = bulletsById.get(exp.id)?.length
+          ? bulletsById.get(exp.id)!
+          : exp.bullets;
         return (
-          <div key={exp.id}>
-            <div className="paper-role">
-              <span>{exp.title}</span>
-              <span>
+          <Box key={exp.id}>
+            <Stack
+              direction="row"
+              spacing={1.25}
+              sx={{
+                justifyContent: 'space-between',
+                mt: 1,
+                fontSize: '10.5px',
+                fontWeight: 700,
+              }}
+            >
+              <Typography component="span" sx={{ fontSize: '10.5px', fontWeight: 700 }}>
+                {exp.title}
+              </Typography>
+              <Typography component="span" sx={{ fontSize: '10.5px', fontWeight: 700 }}>
                 {exp.start} – {exp.end}
-              </span>
-            </div>
-            <div className="paper-sub">
+              </Typography>
+            </Stack>
+            <Typography
+              sx={{
+                mb: 0.25,
+                color: '#4b5563',
+                fontSize: '9.5px',
+                lineHeight: 1.4,
+              }}
+            >
               {[exp.company, exp.location].filter(Boolean).join(' · ')}
-            </div>
-            <ul>
+            </Typography>
+            <Box component="ul" sx={{ m: 0, mt: 0.25, mb: 1, pl: 2 }}>
               {bullets.map((bullet, index) => (
-                <li key={index}>{bullet}</li>
+                <Typography
+                  key={index}
+                  component="li"
+                  sx={{ mb: 0.25, fontSize: '10.5px' }}
+                >
+                  {bullet}
+                </Typography>
               ))}
-            </ul>
-          </div>
+            </Box>
+          </Box>
         );
       })}
 
       {profile.education.length > 0 && (
         <>
-          <h2>Education</h2>
+          <Typography component="h2" sx={sectionTitleSx}>
+            Education
+          </Typography>
           {profile.education.map((edu) => (
-            <div key={edu.id}>
-              <div className="paper-role">
-                <span>{edu.degree || edu.school}</span>
-                <span>
+            <Box key={edu.id}>
+              <Stack
+                direction="row"
+                spacing={1.25}
+                sx={{
+                  justifyContent: 'space-between',
+                  mt: 1,
+                  fontSize: '10.5px',
+                  fontWeight: 700,
+                }}
+              >
+                <Typography component="span" sx={{ fontSize: '10.5px', fontWeight: 700 }}>
+                  {edu.degree || edu.school}
+                </Typography>
+                <Typography component="span" sx={{ fontSize: '10.5px', fontWeight: 700 }}>
                   {edu.start} – {edu.end}
-                </span>
-              </div>
-              <div className="paper-sub">{edu.school}</div>
-            </div>
+                </Typography>
+              </Stack>
+              <Typography
+                sx={{
+                  mb: 0.25,
+                  color: '#4b5563',
+                  fontSize: '9.5px',
+                  lineHeight: 1.4,
+                }}
+              >
+                {edu.school}
+              </Typography>
+            </Box>
           ))}
         </>
       )}
 
       {profile.certifications.length > 0 && (
         <>
-          <h2>Certifications</h2>
-          <ul>
+          <Typography component="h2" sx={sectionTitleSx}>
+            Certifications
+          </Typography>
+          <Box component="ul" sx={{ m: 0, mt: 0.25, mb: 1, pl: 2 }}>
             {profile.certifications.map((cert) => (
-              <li key={cert.id}>
+              <Typography
+                key={cert.id}
+                component="li"
+                sx={{ mb: 0.25, fontSize: '10.5px' }}
+              >
                 {[cert.name, cert.issuer, cert.year].filter(Boolean).join(' · ')}
-              </li>
+              </Typography>
             ))}
-          </ul>
+          </Box>
         </>
       )}
 
       {profile.languages.length > 0 && (
         <>
-          <h2>Languages</h2>
-          <p>
+          <Typography component="h2" sx={sectionTitleSx}>
+            Languages
+          </Typography>
+          <Typography sx={bodyTextSx}>
             {profile.languages
               .map((language) =>
                 [language.name, language.level].filter(Boolean).join(' — '),
               )
               .join('  ·  ')}
-          </p>
+          </Typography>
         </>
       )}
-    </div>
+    </Box>
   );
 }
 
@@ -126,17 +271,23 @@ export function LetterPreview({
   );
 
   return (
-    <div className="paper">
-      <h1>{profile.fullName || 'Your Name'}</h1>
-      <div className="paper-headline">{headline || profile.headline}</div>
-      <div className="paper-contact">{contactLine(profile)}</div>
-      <p style={{ color: '#4b5563', fontSize: 9 }}>{date}</p>
-      <p style={{ fontWeight: 700 }}>Re: {headline || 'Application'}</p>
-      <p>{letter.greeting}</p>
+    <Box sx={paperSx}>
+      <PaperHeader profile={profile} headline={headline} />
+      <Typography sx={{ ...bodyTextSx, color: '#4b5563', fontSize: '9px' }}>
+        {date}
+      </Typography>
+      <Typography sx={{ ...bodyTextSx, fontWeight: 700 }}>
+        Re: {headline || 'Application'}
+      </Typography>
+      <Typography sx={bodyTextSx}>{letter.greeting}</Typography>
       {letter.paragraphs.map((paragraph, index) => (
-        <p key={index}>{paragraph}</p>
+        <Typography key={index} sx={bodyTextSx}>
+          {paragraph}
+        </Typography>
       ))}
-      <p style={{ whiteSpace: 'pre-line' }}>{letter.closing}</p>
-    </div>
+      <Typography sx={{ ...bodyTextSx, whiteSpace: 'pre-line' }}>
+        {letter.closing}
+      </Typography>
+    </Box>
   );
 }

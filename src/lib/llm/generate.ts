@@ -23,9 +23,9 @@ import {
 import {
   buildCoverLetterPrompt,
   buildCoverLetterRepairMessages,
-  buildCvParsePrompt,
   buildCvPrompt,
   buildCvRepairMessages,
+  buildProfileParsePrompt,
 } from '~/lib/llm/prompts';
 import {
   CvSchema,
@@ -403,13 +403,16 @@ export async function generateCoverLetter(
   return { coverLetter, model: currentModelLabel(settings) };
 }
 
-export async function parseCvText(text: string): Promise<ParsedCv> {
+export async function parseCvText(
+  text: string,
+  source: 'cv' | 'links' = 'cv',
+): Promise<ParsedCv> {
   const settings = await getSettings();
-  const raw = await chat(buildCvParsePrompt(text), settings, {
+  const raw = await chat(buildProfileParsePrompt(text, source), settings, {
     json: true,
-    maxTokens: 4096,
+    maxTokens: 8192,
     temperature: 0.1,
-    timeoutMs: 120_000,
+    timeoutMs: 150_000,
   });
 
   const value = parseJsonObject(raw);

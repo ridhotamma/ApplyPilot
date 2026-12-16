@@ -21,7 +21,7 @@ export function useProfileData(): {
         if (cancelled) return;
         setProfile(nextProfile);
         setSettings(nextSettings);
-        setHasKey(keyStatus.hasLocal || keyStatus.hasSession);
+        setHasKey(keyStatus.hasKey);
         setReady(true);
       },
     );
@@ -41,13 +41,8 @@ export function useProfileData(): {
         const nextSettings = changes[STORAGE_KEYS.settings]?.newValue;
         if (nextSettings) setSettings(nextSettings as Settings);
       }
-      if (
-        STORAGE_KEYS.llmKey in changes ||
-        STORAGE_KEYS.llmKeySession in changes
-      ) {
-        void getKeyStatus().then((status) =>
-          setHasKey(status.hasLocal || status.hasSession),
-        );
+      if (STORAGE_KEYS.llmKey in changes) {
+        void getKeyStatus().then((status) => setHasKey(status.hasKey));
       }
     };
 

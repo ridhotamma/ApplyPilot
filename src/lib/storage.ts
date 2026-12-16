@@ -18,7 +18,6 @@ export const STORAGE_KEYS = {
   documents: 'ap.documents',
   diagnostics: 'ap.diagnostics',
   llmKey: 'ap.llmKey',
-  llmKeySession: 'ap.llmKeySession',
 } as const;
 
 async function getLocal<T>(key: string, fallback: T): Promise<T> {
@@ -37,15 +36,6 @@ async function getList<T>(key: string): Promise<T[]> {
 
 async function setList<T>(key: string, items: T[], limit?: number): Promise<void> {
   await setLocal(key, limit ? items.slice(0, limit) : items);
-}
-
-async function getSessionValue(key: string): Promise<string> {
-  try {
-    const result = await browser.storage.session.get(key);
-    return (result[key] as string | undefined) ?? '';
-  } catch {
-    return '';
-  }
 }
 
 function cleanList(values: string[]): string[] {
@@ -132,44 +122,17 @@ export async function saveSettings(settings: Settings): Promise<void> {
   });
 }
 
-export async function getApiKey(settings: Settings): Promise<string> {
-  if (settings.llm.sessionOnly) {
-    return getSessionValue(STORAGE_KEYS.llmKeySession);
-  }
+export async function getApiKey(): Promise<string> {
   return getLocal<string>(STORAGE_KEYS.llmKey, '');
 }
 
-export async function setApiKey(
-  apiKey: string,
-  sessionOnly: boolean,
-): Promise<void> {
-  const value = apiKey.trim();
-  if (sessionOnly) {
-    await setLocal(STORAGE_KEYS.llmKey, '');
-    try {
-      await browser.storage.session.set({ [STORAGE_KEYS.llmKeySession]: value });
-    } catch {
-      throw new Error(
-        'Chrome refused session storage. Turn off session-only mode and save the key locally.',
-      );
-    }
-    return;
-  }
-
-  try {
-    await browser.storage.session.remove(STORAGE_KEYS.llmKeySession);
-  } catch {
-    // Session storage is optional.
-  }
-  await setLocal(STORAGE_KEYS.llmKey, value);
+export async function setApiKey(apiKey: string): Promise<void> {
+  await setLocal(STORAGE_KEYS.llmKey, apiKey.trim());
 }
 
 export async function getKeyStatus(): Promise<KeyStatus> {
-  const [local, session] = await Promise.all([
-    getLocal<string>(STORAGE_KEYS.llmKey, ''),
-    getSessionValue(STORAGE_KEYS.llmKeySession),
-  ]);
-  return { hasLocal: Boolean(local), hasSession: Boolean(session) };
+  const key = await getLocal<string>(STORAGE_KEYS.llmKey, '');
+  return { hasKey: Boolean(key) };
 }
 
 export async function getDocuments(): Promise<SavedDocuments[]> {
@@ -293,9 +256,4 @@ export async function importAllData(raw: unknown): Promise<{
 
 export async function clearAllData(): Promise<void> {
   await browser.storage.local.clear();
-  try {
-    await browser.storage.session.clear();
-  } catch {
-    // Session storage is optional.
-  }
 }

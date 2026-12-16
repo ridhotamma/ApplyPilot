@@ -1,9 +1,10 @@
 import AppBar from '@mui/material/AppBar';
 import Avatar from '@mui/material/Avatar';
+import IconButton from '@mui/material/IconButton';
 import Stack from '@mui/material/Stack';
 import Toolbar from '@mui/material/Toolbar';
+import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
-import { IconButton } from '~/ui/components';
 import { HomeIcon, RefreshIcon } from '~/ui/icons';
 
 export function SidepanelHeader({
@@ -18,7 +19,6 @@ export function SidepanelHeader({
       position="sticky"
       color="inherit"
       elevation={0}
-      className="sidepanel-topbar"
       sx={{
         borderBottom: 1,
         borderColor: 'divider',
@@ -26,11 +26,14 @@ export function SidepanelHeader({
         backdropFilter: 'blur(12px)',
       }}
     >
-      <Toolbar variant="dense" sx={{ minHeight: 64, px: 2.5, gap: 1.5 }}>
+      <Toolbar
+        variant="dense"
+        sx={{ minHeight: 64, px: 2.5, gap: 1.25 }}
+      >
         <Stack
           direction="row"
           spacing={1.25}
-          sx={{ mr: 'auto', alignItems: 'center' }}
+          sx={{ mr: 'auto', alignItems: 'center', minWidth: 0 }}
         >
           <Avatar
             variant="rounded"
@@ -40,16 +43,36 @@ export function SidepanelHeader({
           >
             A
           </Avatar>
-          <Typography sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.2 }}>
+          <Typography
+            sx={{
+              fontSize: 16,
+              fontWeight: 700,
+              lineHeight: 1.2,
+              whiteSpace: 'nowrap',
+            }}
+          >
             ApplyPilot
           </Typography>
         </Stack>
-        <IconButton label="Open dashboard" onClick={onOpenDashboard}>
-          <HomeIcon />
-        </IconButton>
-        <IconButton label="Refresh this job" onClick={onRefresh}>
-          <RefreshIcon />
-        </IconButton>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ alignItems: 'center', flex: 'none' }}
+        >
+          <Tooltip title="Open dashboard">
+            <IconButton
+              aria-label="Open dashboard"
+              onClick={onOpenDashboard}
+            >
+              <HomeIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+          <Tooltip title="Refresh this job">
+            <IconButton aria-label="Refresh this job" onClick={onRefresh}>
+              <RefreshIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        </Stack>
       </Toolbar>
     </AppBar>
   );

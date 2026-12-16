@@ -4,15 +4,13 @@ import type {
   GeneratedCv,
   Job,
   JobContext,
-  ParsedCv,
   Platform,
   Profile,
   Settings,
 } from '~/lib/types';
 
 export interface KeyStatus {
-  hasLocal: boolean;
-  hasSession: boolean;
+  hasKey: boolean;
 }
 
 export interface GenerateCvResult {
@@ -29,10 +27,6 @@ export interface TestResult {
   model: string;
   latencyMs: number;
   sample: string;
-}
-
-export interface ParseCvResult {
-  parsed: ParsedCv;
 }
 
 export type ContentRequest =
@@ -59,14 +53,12 @@ export type RuntimeRequest =
       languageMode: Settings['languageMode'];
       cv?: Pick<CvDocument, 'headline' | 'summary' | 'language'>;
     }
-  | { type: 'LLM_PARSE_CV'; text: string }
   | { type: 'GET_KEY_STATUS' };
 
 export interface RuntimeResponseData {
   LLM_TEST: TestResult;
   LLM_GENERATE_CV: GenerateCvResult;
   LLM_GENERATE_COVER_LETTER: GenerateCoverLetterResult;
-  LLM_PARSE_CV: ParseCvResult;
   GET_KEY_STATUS: KeyStatus;
 }
 

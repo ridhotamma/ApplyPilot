@@ -23,9 +23,11 @@ Tailoring a CV and cover letter for every job is repetitive, and generic auto-ap
 
 ### In scope
 
-- Structured master profile with experience, education, skills, projects, certifications, languages, and links.
+- Setup order: AI model provider/API key first, then profile.
+- Structured master profile with experience, education, skills, projects, certifications, languages, and links; profile details and items edit in dialogs and auto-save.
+- AI profile autofill from CV PDFs and profile links (LinkedIn, personal website, portfolio, Cake.me) into an editable, auto-saving draft.
 - CV PDF import into the profile (local PDF text extraction + model structuring).
-- Model provider settings (OpenAI, OpenRouter, Gemini, Command Code, OpenCode Go, custom OpenAI-compatible) with local or session-only API key storage.
+- Model provider settings (OpenAI, OpenRouter, Gemini, Command Code, OpenCode Go, custom OpenAI-compatible) with local-only API key storage on the device.
 - Output language setting: auto from JD, English, or Bahasa Indonesia.
 - Job detail extraction on JobStreet, Glints, LinkedIn, Kalibrr, Indeed, plus manual capture fallback.
 - Separate CV/resume generation and cover letter generation.
@@ -34,7 +36,7 @@ Tailoring a CV and cover letter for every job is repetitive, and generic auto-ap
 - Downloadable ATS-friendly PDFs and clipboard copy for the cover letter.
 - Per-job local document persistence.
 - Local export/import of profile, settings, and saved documents.
-- Consistent light-blue/black outline illustrations for empty, loading, setup, and alert states.
+- Consistent cobalt-tinted/ink outline illustrations for empty, loading, and setup states; minimal Material icons for alerts.
 
 ### Out of scope / removed
 

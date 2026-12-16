@@ -1,4 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
+import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
+import Dialog from '@mui/material/Dialog';
+import DialogActions from '@mui/material/DialogActions';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogTitle from '@mui/material/DialogTitle';
+import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 import { platformFromUrl } from '~/lib/constants';
 import { coverLetterText } from '~/lib/cover-letter';
 import { detectLanguage } from '~/lib/language';
@@ -13,7 +25,6 @@ import type {
   Job,
 } from '~/lib/types';
 import { countWords, hashId } from '~/lib/util';
-import { Alert, Button, LoadingState } from '~/ui/components';
 import { CvEditorCard } from '~/entrypoints/sidepanel/components/CvEditorCard';
 import { GenerateActions } from '~/entrypoints/sidepanel/components/GenerateActions';
 import { JobSummary } from '~/entrypoints/sidepanel/components/JobSummary';
@@ -34,6 +45,9 @@ export function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [dirtyCv, setDirtyCv] = useState(false);
   const [dirtyLetter, setDirtyLetter] = useState(false);
+  const [confirmRegenerate, setConfirmRegenerate] = useState<
+    'cv' | 'coverLetter' | null
+  >(null);
   const [cvPreview, setCvPreview] = useState(false);
   const [letterPreview, setLetterPreview] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
@@ -48,6 +62,7 @@ export function App() {
   const onJobSwitch = useCallback(() => {
     setDirtyCv(false);
     setDirtyLetter(false);
+    setConfirmRegenerate(null);
     setCvPreview(false);
     setLetterPreview(false);
     setNotice(null);
@@ -360,135 +375,251 @@ export function App() {
     : 0;
 
   return (
-    <div className="app-shell sidepanel-shell">
+    <Box sx={{ minWidth: 320, bgcolor: 'background.default' }}>
       <SidepanelHeader
         onOpenDashboard={() => void openDashboard()}
         onRefresh={reload}
       />
 
-      {!ready && (
-        <LoadingState
-          label="Loading your profile…"
-          body="Getting your local profile, settings, and saved documents ready."
-        />
-      )}
-
-      {setupIncomplete && (
-        <SetupBanner
-          missingCore={missingCore}
-          hasKey={hasKey}
-          onOpenDashboard={(hash) => void openDashboard(hash)}
-        />
-      )}
-
-      {ready && !setupIncomplete && (
-        <>
-          {error && (
-            <Alert
-              tone="error"
-              title="Something went wrong"
-              action={
-                <Button size="sm" variant="ghost" onClick={() => setError(null)}>
-                  Dismiss
-                </Button>
-              }
+      <Stack spacing={2.5} sx={{ px: 2.5, pt: 2.5, pb: 7 }}>
+        {!ready && (
+          <Stack
+            role="status"
+            aria-live="polite"
+            spacing={1.5}
+            sx={{ alignItems: 'center', py: 7, textAlign: 'center' }}
+          >
+            <CircularProgress size={32} thickness={4} />
+            <Typography sx={{ fontSize: 17, fontWeight: 600 }}>
+              Loading your profile…
+            </Typography>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              sx={{ maxWidth: 420, lineHeight: 1.6 }}
             >
-              {error}
-            </Alert>
-          )}
+              Getting your local profile, settings, and saved documents ready.
+            </Typography>
+          </Stack>
+        )}
 
-          {notice && (
-            <Alert
-              tone="info"
-              action={
-                <Button size="sm" variant="ghost" onClick={() => setNotice(null)}>
-                  Dismiss
-                </Button>
-              }
-            >
-              {notice}
-            </Alert>
-          )}
+        {setupIncomplete && (
+          <SetupBanner
+            missingCore={missingCore}
+            hasKey={hasKey}
+            onOpenDashboard={(hash) => void openDashboard(hash)}
+          />
+        )}
 
-          {busyLabel && (
-            <LoadingState compact label={busyLabel} body={busyBody} />
-          )}
+        {ready && !setupIncomplete && (
+          <>
+            {error && (
+              <Alert
+                severity="error"
+                action={
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
+                    onClick={() => setError(null)}
+                  >
+                    Dismiss
+                  </Button>
+                }
+              >
+                <AlertTitle>Something went wrong</AlertTitle>
+                {error}
+              </Alert>
+            )}
 
-          {detecting && !job && (
-            <LoadingState
-              label="Reading this job page…"
-              body="Extracting the job title, company, location, and full description from this tab."
-            />
-          )}
+            {notice && (
+              <Alert
+                severity="info"
+                action={
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
+                    onClick={() => setNotice(null)}
+                  >
+                    Dismiss
+                  </Button>
+                }
+              >
+                {notice}
+              </Alert>
+            )}
 
-          {!job && manualOpen && (
-            <ManualCaptureCard
-              draft={manual}
-              onChange={setManual}
-              onCapture={() => void captureManual()}
-              onBack={() => setManualOpen(false)}
-            />
-          )}
+            {busyLabel && (
+              <Stack
+                role="status"
+                aria-live="polite"
+                spacing={1.25}
+                sx={{
+                  alignItems: 'center',
+                  py: 4,
+                  textAlign: 'center',
+                }}
+              >
+                <CircularProgress size={24} thickness={4} />
+                <Typography sx={{ fontSize: 15, fontWeight: 600 }}>
+                  {busyLabel}
+                </Typography>
+                {busyBody && (
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ lineHeight: 1.55 }}
+                  >
+                    {busyBody}
+                  </Typography>
+                )}
+              </Stack>
+            )}
 
-          {!job && !manualOpen && !detecting && (
-            <NoJobEmptyState
-              tabInfo={tabInfo}
-              onRetry={reload}
-              onManual={() => setManualOpen(true)}
-              onOpenDashboard={() => void openDashboard()}
-            />
-          )}
+            {detecting && !job && (
+              <Stack
+                role="status"
+                aria-live="polite"
+                spacing={1.5}
+                sx={{ alignItems: 'center', py: 7, textAlign: 'center' }}
+              >
+                <CircularProgress size={32} thickness={4} />
+                <Typography sx={{ fontSize: 17, fontWeight: 600 }}>
+                  Reading this job page…
+                </Typography>
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ maxWidth: 420, lineHeight: 1.6 }}
+                >
+                  Extracting the job title, company, location, and full
+                  description from this tab.
+                </Typography>
+              </Stack>
+            )}
 
-          {job && profile && settings && (
-            <>
-              <JobSummary job={job} />
-
-              <GenerateActions
-                hasKey={hasKey}
-                missingCore={missingCore}
-                hasCv={Boolean(cv)}
-                hasCoverLetter={Boolean(coverLetter)}
-                busy={busy}
-                detecting={detecting}
-                onGenerateCv={() => void generateCv()}
-                onGenerateCoverLetter={() => void generateCoverLetter()}
+            {!job && manualOpen && (
+              <ManualCaptureCard
+                draft={manual}
+                onChange={setManual}
+                onCapture={() => void captureManual()}
+                onBack={() => setManualOpen(false)}
               />
+            )}
 
-              {cv && (
-                <CvEditorCard
-                  profile={profile}
-                  cv={cv}
-                  previewMode={cvPreview}
-                  dirty={dirtyCv}
-                  onTogglePreview={() => setCvPreview((value) => !value)}
-                  onOpenPdf={() => void previewCv()}
-                  onDownload={() => void downloadCv()}
-                  onPatch={patchCv}
-                  onUpdateBullet={updateBullet}
-                  onSave={() => void persistCvEdits()}
-                />
-              )}
+            {!job && !manualOpen && !detecting && (
+              <NoJobEmptyState
+                tabInfo={tabInfo}
+                onRetry={reload}
+                onManual={() => setManualOpen(true)}
+                onOpenDashboard={() => void openDashboard()}
+              />
+            )}
 
-              {coverLetter && (
-                <LetterEditorCard
-                  profile={profile}
-                  letter={coverLetter}
-                  headline={cv?.headline}
-                  previewMode={letterPreview}
-                  dirty={dirtyLetter}
-                  wordCount={wordCount}
-                  onTogglePreview={() => setLetterPreview((value) => !value)}
-                  onCopy={() => void copyCoverLetter()}
-                  onOpenPdf={() => void previewCoverLetter()}
-                  onPatch={patchLetter}
-                  onSave={() => void persistLetterEdits()}
-                  onDownload={() => void downloadCoverLetter()}
+            {job && profile && settings && (
+              <>
+                <JobSummary job={job} />
+
+                <GenerateActions
+                  hasKey={hasKey}
+                  missingCore={missingCore}
+                  hasCv={Boolean(cv)}
+                  hasCoverLetter={Boolean(coverLetter)}
+                  busy={busy}
+                  detecting={detecting}
+                  onGenerateCv={() => {
+                    if (cv) setConfirmRegenerate('cv');
+                    else void generateCv();
+                  }}
+                  onGenerateCoverLetter={() => {
+                    if (coverLetter) setConfirmRegenerate('coverLetter');
+                    else void generateCoverLetter();
+                  }}
                 />
-              )}
-            </>
-          )}
-        </>
-      )}
-    </div>
+
+                {cv && (
+                  <CvEditorCard
+                    profile={profile}
+                    cv={cv}
+                    previewMode={cvPreview}
+                    dirty={dirtyCv}
+                    onTogglePreview={() => setCvPreview((value) => !value)}
+                    onOpenPdf={() => void previewCv()}
+                    onDownload={() => void downloadCv()}
+                    onPatch={patchCv}
+                    onUpdateBullet={updateBullet}
+                    onSave={() => void persistCvEdits()}
+                  />
+                )}
+
+                {coverLetter && (
+                  <LetterEditorCard
+                    profile={profile}
+                    letter={coverLetter}
+                    headline={cv?.headline}
+                    previewMode={letterPreview}
+                    dirty={dirtyLetter}
+                    wordCount={wordCount}
+                    onTogglePreview={() => setLetterPreview((value) => !value)}
+                    onCopy={() => void copyCoverLetter()}
+                    onOpenPdf={() => void previewCoverLetter()}
+                    onPatch={patchLetter}
+                    onSave={() => void persistLetterEdits()}
+                    onDownload={() => void downloadCoverLetter()}
+                  />
+                )}
+              </>
+            )}
+          </>
+        )}
+      </Stack>
+
+      <Dialog
+        open={Boolean(confirmRegenerate)}
+        onClose={() => setConfirmRegenerate(null)}
+        maxWidth="xs"
+        fullWidth
+        aria-labelledby="regenerate-dialog-title"
+      >
+        <DialogTitle id="regenerate-dialog-title">
+          {confirmRegenerate === 'cv'
+            ? 'Regenerate CV/Resume?'
+            : 'Regenerate cover letter?'}
+        </DialogTitle>
+        <DialogContent>
+          <DialogContentText
+            sx={{ fontSize: 14, lineHeight: 1.6, color: 'text.secondary' }}
+          >
+            {confirmRegenerate === 'cv'
+              ? 'This replaces your current CV/resume draft for this job. This cannot be undone.'
+              : 'This replaces your current cover letter draft for this job. This cannot be undone.'}
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions sx={{ px: 3, pb: 2.5, pt: 1 }}>
+          <Button
+            size="small"
+            variant="outlined"
+            color="inherit"
+            onClick={() => setConfirmRegenerate(null)}
+          >
+            Cancel
+          </Button>
+          <Button
+            size="small"
+            variant="contained"
+            color="primary"
+            onClick={() => {
+              const target = confirmRegenerate;
+              setConfirmRegenerate(null);
+              if (target === 'cv') void generateCv();
+              else if (target === 'coverLetter') void generateCoverLetter();
+            }}
+          >
+            Regenerate
+          </Button>
+        </DialogActions>
+      </Dialog>
+    </Box>
   );
 }
