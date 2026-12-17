@@ -177,7 +177,7 @@ function contactLine(profile: Profile): string {
     profile.links.portfolio,
   ]
     .filter((value) => Boolean(value && value.trim()))
-    .join('  ·  ');
+    .join(' | ');
 }
 
 function header(layout: Layout, profile: Profile, headline: string): void {
@@ -210,7 +210,7 @@ export function buildCvPdf(
   const skills = cv.skills.length > 0 ? cv.skills : profile.skills.slice(0, 16);
   if (skills.length > 0) {
     layout.section('Skills');
-    layout.text(skills.join('  ·  '), { size: 9.2, gap: 1 });
+    layout.text(skills.join(', '), { size: 9.2, gap: 1 });
   }
 
   layout.section('Experience');
@@ -224,7 +224,7 @@ export function buildCvPdf(
 
     layout.ensure(12);
     layout.text(exp.title, { size: 10.2, bold: true });
-    const dates = `${exp.start} – ${exp.end}`;
+    const dates = [exp.start, exp.end].filter(Boolean).join(' - ');
     layout.doc.setFont('helvetica', 'normal');
     layout.doc.setFontSize(8.4);
     layout.doc.setTextColor(...MUTED);
@@ -232,7 +232,9 @@ export function buildCvPdf(
       align: 'right',
     });
 
-    const companyLine = [exp.company, exp.location].filter(Boolean).join(' · ');
+    const companyLine = [exp.company, exp.location]
+      .filter(Boolean)
+      .join(', ');
     if (companyLine) {
       layout.text(companyLine, { size: 9, color: MUTED, gap: 0.4 });
     }
@@ -247,7 +249,9 @@ export function buildCvPdf(
     layout.section('Projects');
     for (const project of profile.projects.slice(0, 3)) {
       layout.text(project.name, { size: 9.8, bold: true });
-      const meta = [project.tech.join(', '), project.link].filter(Boolean).join(' · ');
+      const meta = [project.tech.join(', '), project.link]
+        .filter(Boolean)
+        .join(' | ');
       if (meta) layout.text(meta, { size: 8.2, color: MUTED });
       if (project.description) {
         layout.text(project.description, { size: 9.1 });
@@ -263,12 +267,13 @@ export function buildCvPdf(
     layout.section('Education');
     for (const edu of profile.education) {
       layout.text(edu.degree || edu.school, { size: 9.8, bold: true });
-      const line = [edu.school, edu.field].filter(Boolean).join(' · ');
+      const line = [edu.school, edu.field].filter(Boolean).join(', ');
       if (line) {
         layout.text(line, { size: 8.5, color: MUTED });
       }
-      if (edu.start || edu.end) {
-        layout.text(`${edu.start ?? ''} – ${edu.end ?? ''}`, {
+      const dates = [edu.start, edu.end].filter(Boolean).join(' - ');
+      if (dates) {
+        layout.text(dates, {
           size: 8.4,
           color: MUTED,
         });
@@ -281,7 +286,9 @@ export function buildCvPdf(
   if (profile.certifications.length > 0) {
     layout.section('Certifications');
     for (const cert of profile.certifications) {
-      const line = [cert.name, cert.issuer, cert.year].filter(Boolean).join(' · ');
+      const line = [cert.name, cert.issuer, cert.year]
+        .filter(Boolean)
+        .join(', ');
       layout.bullet(line, 8.9);
     }
   }
@@ -291,9 +298,11 @@ export function buildCvPdf(
     layout.text(
       profile.languages
         .map((language) =>
-          [language.name, language.level].filter(Boolean).join(' — '),
+          [language.name, language.level].filter(Boolean).length > 1
+            ? `${language.name} (${language.level})`
+            : language.name,
         )
-        .join('  ·  '),
+        .join(', '),
       { size: 9, gap: 1 },
     );
   }

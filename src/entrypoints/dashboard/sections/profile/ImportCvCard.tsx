@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -37,13 +37,17 @@ export function ImportCvCard({
   const [links, setLinks] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const busy = importing || analyzingLinks;
-  const { visibleErrors, touch, validateAll } = useFormValidation({
+  const { visibleErrors, touch, validateAll, reset } = useFormValidation({
     values: links,
     validate: (value): FieldErrors => {
       const error = validateProfileLinks(value);
       return error ? { links: error } : {};
     },
   });
+
+  useEffect(() => {
+    if (!dialogOpen) reset();
+  }, [dialogOpen, reset]);
 
   const closeDialog = () => {
     if (!analyzingLinks) setDialogOpen(false);

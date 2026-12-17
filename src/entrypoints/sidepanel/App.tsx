@@ -25,6 +25,7 @@ import type {
   Job,
 } from '~/lib/types';
 import { countWords, hashId } from '~/lib/util';
+import { AtsCheckCard } from '~/entrypoints/sidepanel/components/AtsCheckCard';
 import { CvEditorCard } from '~/entrypoints/sidepanel/components/CvEditorCard';
 import { GenerateActions } from '~/entrypoints/sidepanel/components/GenerateActions';
 import { JobSummary } from '~/entrypoints/sidepanel/components/JobSummary';
@@ -36,12 +37,11 @@ import { SidepanelHeader } from '~/entrypoints/sidepanel/components/SidepanelHea
 import { useActiveJob } from '~/entrypoints/sidepanel/hooks/useActiveJob';
 import { useProfileData } from '~/entrypoints/sidepanel/hooks/useProfileData';
 
-type BusyAction = 'cv' | 'coverLetter' | null;
-
 export function App() {
   const { ready, profile, settings, hasKey } = useProfileData();
 
-  const [busy, setBusy] = useState<BusyAction>(null);
+  const [busyCv, setBusyCv] = useState(false);
+  const [busyCoverLetter, setBusyCoverLetter] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [dirtyCv, setDirtyCv] = useState(false);
   const [dirtyLetter, setDirtyLetter] = useState(false);
@@ -95,8 +95,8 @@ export function App() {
   } = activeJob;
 
   useEffect(() => {
-    busyRef.current = busy !== null || detecting;
-  }, [busy, detecting]);
+    busyRef.current = busyCv || busyCoverLetter || detecting;
+  }, [busyCv, busyCoverLetter, detecting]);
 
   const persistCvEdits = async (): Promise<CvDocument | null> => {
     if (!cv || !job) return null;
@@ -169,6 +169,24 @@ export function App() {
     setDirtyLetter(true);
   };
 
+  const saveCvEdits = async () => {
+    try {
+      await persistCvEdits();
+      setNotice('CV/resume edits saved.');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  };
+
+  const saveLetterEdits = async () => {
+    try {
+      await persistLetterEdits();
+      setNotice('Cover letter edits saved.');
+    } catch (caught) {
+      setError(errorMessage(caught));
+    }
+  };
+
   const generateCv = async () => {
     if (!profile || !settings || !job) return;
     if (!hasKey) {
@@ -182,7 +200,7 @@ export function App() {
       return;
     }
 
-    setBusy('cv');
+    setBusyCv(true);
     setError(null);
     setNotice(null);
 
@@ -208,7 +226,7 @@ export function App() {
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
-      setBusy(null);
+      setBusyCv(false);
     }
   };
 
@@ -225,7 +243,7 @@ export function App() {
       return;
     }
 
-    setBusy('coverLetter');
+    setBusyCoverLetter(true);
     setError(null);
     setNotice(null);
 
@@ -265,7 +283,7 @@ export function App() {
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
-      setBusy(null);
+      setBusyCoverLetter(false);
     }
   };
 
@@ -354,21 +372,9 @@ export function App() {
     setCvPreview(false);
     setLetterPreview(false);
     setManualOpen(false);
-    setNotice('Job captured manually. You can generate your documents now.');
+    setError(null);
+    setNotice(null);
   };
-
-  const busyLabel =
-    busy === 'cv'
-      ? 'Generating your CV/resume…'
-      : busy === 'coverLetter'
-        ? 'Generating your cover letter…'
-        : null;
-  const busyBody =
-    busy === 'cv'
-      ? 'Tailoring your experience, skills, and summary to this job description.'
-      : busy === 'coverLetter'
-        ? 'Writing a cover letter from your profile facts and the job description.'
-        : undefined;
 
   const wordCount = coverLetter
     ? countWords(coverLetterText(coverLetter))
@@ -413,7 +419,7 @@ export function App() {
 
         {ready && !setupIncomplete && (
           <>
-            {error && (
+            {error && job && (
               <Alert
                 severity="error"
                 action={
@@ -450,33 +456,6 @@ export function App() {
               </Alert>
             )}
 
-            {busyLabel && (
-              <Stack
-                role="status"
-                aria-live="polite"
-                spacing={1.25}
-                sx={{
-                  alignItems: 'center',
-                  py: 4,
-                  textAlign: 'center',
-                }}
-              >
-                <CircularProgress size={24} thickness={4} />
-                <Typography sx={{ fontSize: 15, fontWeight: 600 }}>
-                  {busyLabel}
-                </Typography>
-                {busyBody && (
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    sx={{ lineHeight: 1.55 }}
-                  >
-                    {busyBody}
-                  </Typography>
-                )}
-              </Stack>
-            )}
-
             {detecting && !job && (
               <Stack
                 role="status"
@@ -511,6 +490,7 @@ export function App() {
             {!job && !manualOpen && !detecting && (
               <NoJobEmptyState
                 tabInfo={tabInfo}
+                error={error}
                 onRetry={reload}
                 onManual={() => setManualOpen(true)}
                 onOpenDashboard={() => void openDashboard()}
@@ -526,7 +506,8 @@ export function App() {
                   missingCore={missingCore}
                   hasCv={Boolean(cv)}
                   hasCoverLetter={Boolean(coverLetter)}
-                  busy={busy}
+                  busyCv={busyCv}
+                  busyCoverLetter={busyCoverLetter}
                   detecting={detecting}
                   onGenerateCv={() => {
                     if (cv) setConfirmRegenerate('cv');
@@ -539,18 +520,26 @@ export function App() {
                 />
 
                 {cv && (
-                  <CvEditorCard
-                    profile={profile}
-                    cv={cv}
-                    previewMode={cvPreview}
-                    dirty={dirtyCv}
-                    onTogglePreview={() => setCvPreview((value) => !value)}
-                    onOpenPdf={() => void previewCv()}
-                    onDownload={() => void downloadCv()}
-                    onPatch={patchCv}
-                    onUpdateBullet={updateBullet}
-                    onSave={() => void persistCvEdits()}
-                  />
+                  <>
+                    <AtsCheckCard
+                      key={job.id}
+                      profile={profile}
+                      cv={cv}
+                      job={job}
+                    />
+                    <CvEditorCard
+                      profile={profile}
+                      cv={cv}
+                      previewMode={cvPreview}
+                      dirty={dirtyCv}
+                      onTogglePreview={() => setCvPreview((value) => !value)}
+                      onOpenPdf={() => void previewCv()}
+                      onDownload={() => void downloadCv()}
+                      onPatch={patchCv}
+                      onUpdateBullet={updateBullet}
+                      onSave={() => void saveCvEdits()}
+                    />
+                  </>
                 )}
 
                 {coverLetter && (
@@ -565,7 +554,7 @@ export function App() {
                     onCopy={() => void copyCoverLetter()}
                     onOpenPdf={() => void previewCoverLetter()}
                     onPatch={patchLetter}
-                    onSave={() => void persistLetterEdits()}
+                    onSave={() => void saveLetterEdits()}
                     onDownload={() => void downloadCoverLetter()}
                   />
                 )}

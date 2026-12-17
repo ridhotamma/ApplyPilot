@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -41,7 +42,12 @@ function ProfileDetailsDialog({
     links: { ...profile.links },
     skills: [...profile.skills],
   }));
+  const { visibleErrors, touch, validateAll, reset } = useFormValidation({
+    values: draft,
+    validate: validateProfileDetails,
+  });
   useEffect(() => {
+    reset();
     if (open) {
       setDraft({
         ...profile,
@@ -49,12 +55,7 @@ function ProfileDetailsDialog({
         skills: [...profile.skills],
       });
     }
-  }, [open, profile]);
-
-  const { visibleErrors, touch, validateAll } = useFormValidation({
-    values: draft,
-    validate: validateProfileDetails,
-  });
+  }, [open, profile, reset]);
   const patch = (values: Partial<Profile>) =>
     setDraft((current) => ({ ...current, ...values }));
   const patchLink = (key: LinkKey, value: string) =>
@@ -96,10 +97,10 @@ function ProfileDetailsDialog({
         }}
         sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
       >
-        <DialogTitle id="profile-details-dialog-title" sx={{ pb: 1 }}>
+        <DialogTitle id="profile-details-dialog-title">
           Edit profile details
         </DialogTitle>
-        <DialogContent sx={{ pt: 1 }}>
+        <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 0.5 }}>
             <Box
               sx={{
@@ -246,6 +247,7 @@ export function ProfileDetailsCard({
   onChange: (next: Profile) => void;
 }) {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const detailItems = [
     { label: 'Full name', value: draft.fullName.trim() },
@@ -283,6 +285,23 @@ export function ProfileDetailsCard({
         />
         <CardContent>
           <Stack spacing={2.5}>
+            {feedback && (
+              <Alert
+                severity="success"
+                action={
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
+                    onClick={() => setFeedback(null)}
+                  >
+                    Dismiss
+                  </Button>
+                }
+              >
+                {feedback}
+              </Alert>
+            )}
             <Stack
               direction={{ xs: 'column', sm: 'row' }}
               spacing={2.5}
@@ -519,6 +538,7 @@ export function ProfileDetailsCard({
         onApply={(next) => {
           onChange(next);
           setDialogOpen(false);
+          setFeedback('Profile details updated.');
         }}
       />
     </>

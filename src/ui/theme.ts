@@ -1,4 +1,5 @@
 import { createTheme } from '@mui/material/styles';
+import type {} from '@mui/x-date-pickers/themeAugmentation';
 
 export const brand = {
   canvas: '#ffffff',
@@ -347,6 +348,72 @@ export const theme = createTheme({
         },
       },
     },
+    MuiPickersTextField: {
+      defaultProps: {
+        size: 'small',
+        fullWidth: true,
+      },
+    },
+    MuiPickersOutlinedInput: {
+      styleOverrides: {
+        root: {
+          minHeight: 40,
+          borderRadius: 8,
+          backgroundColor: brand.canvas,
+          fontFamily,
+          fontSize: 14,
+          lineHeight: 1.5,
+          letterSpacing: '-0.14px',
+          '& .MuiPickersOutlinedInput-notchedOutline': {
+            borderColor: brand.hairline,
+          },
+          '&:hover .MuiPickersOutlinedInput-notchedOutline': {
+            borderColor: '#c7cbd1',
+          },
+          '&.Mui-focused:not(.Mui-error) .MuiPickersOutlinedInput-notchedOutline': {
+            borderWidth: 2,
+            borderColor: brand.primaryDeep,
+          },
+          '&.Mui-error .MuiPickersOutlinedInput-notchedOutline': {
+            borderColor: brand.critical,
+          },
+          '&.Mui-error:hover .MuiPickersOutlinedInput-notchedOutline': {
+            borderColor: brand.criticalStrong,
+          },
+          '&.Mui-error.Mui-focused .MuiPickersOutlinedInput-notchedOutline': {
+            borderWidth: 2,
+            borderColor: brand.critical,
+          },
+          '&.Mui-disabled': {
+            color: brand.stone,
+            cursor: 'default',
+          },
+          '&.Mui-disabled .MuiPickersOutlinedInput-notchedOutline': {
+            borderColor: brand.hairline,
+          },
+          '& .MuiPickersInputBase-sectionsContainer': {
+            padding: '9px 0',
+          },
+          '& .MuiInputAdornment-root': {
+            marginLeft: 4,
+          },
+          '& .MuiIconButton-root': {
+            border: 0,
+            backgroundColor: 'transparent',
+            color: brand.steel,
+            padding: 4,
+            marginRight: -6,
+            '&:hover': {
+              backgroundColor: 'transparent',
+              color: brand.inkDeep,
+            },
+          },
+          '& .MuiIconButton-root .MuiSvgIcon-root': {
+            fontSize: 20,
+          },
+        },
+      },
+    },
     MuiAlert: {
       styleOverrides: {
         root: {
@@ -562,11 +629,12 @@ export const theme = createTheme({
     MuiDialogTitle: {
       styleOverrides: {
         root: {
+          padding: '20px 24px 16px',
           fontSize: 20,
           fontWeight: 700,
           letterSpacing: '-0.02em',
           '@media (max-width:600px)': {
-            padding: '16px 16px 8px',
+            padding: '20px 16px 14px',
           },
         },
       },
@@ -574,9 +642,21 @@ export const theme = createTheme({
     MuiDialogContent: {
       styleOverrides: {
         root: {
-          padding: '16px 24px',
+          padding: '16px 24px 20px',
+          '&.MuiDialogContent-root': {
+            paddingTop: 20,
+          },
+          '.MuiDialogTitle-root + &': {
+            paddingTop: 20,
+          },
           '@media (max-width:600px)': {
-            padding: '12px 16px',
+            padding: '16px 16px 20px',
+            '&.MuiDialogContent-root': {
+              paddingTop: 20,
+            },
+            '.MuiDialogTitle-root + &': {
+              paddingTop: 20,
+            },
           },
         },
       },

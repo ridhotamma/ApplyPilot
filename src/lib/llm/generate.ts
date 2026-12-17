@@ -72,6 +72,14 @@ function unknownYearsIn(text: string, allowedYears: Set<string>): string[] {
   return [...unknown];
 }
 
+function roleFallbackBullet(source: Profile['experience'][number]): string {
+  const role = [source.title.trim(), source.company.trim()]
+    .filter(Boolean)
+    .join(' at ');
+  const tech = source.tech.map((item) => item.trim()).filter(Boolean);
+  return `${role || 'Experience'}${tech.length > 0 ? ` — ${tech.join(', ')}` : ''}.`;
+}
+
 function schemaIssueMessage(
   issues: { path: PropertyKey[]; message: string }[],
   includePath: boolean,
@@ -116,14 +124,25 @@ export function validateCv(
     }
     seenIds.add(item.id);
 
+    const sourceBullets = uniqueStrings(
+      source.bullets.map(normalizeBullet),
+    ).slice(0, 6);
+    if (sourceBullets.length === 0) {
+      experience.push({
+        id: item.id,
+        bullets: [roleFallbackBullet(source)],
+      });
+      continue;
+    }
+
     const bullets = uniqueStrings(item.bullets.map(normalizeBullet)).slice(0, 6);
     if (bullets.length === 0) {
       errors.push(`Role "${source.title}" has no bullets.`);
       continue;
     }
-    if (source.bullets.length > 0 && bullets.length > source.bullets.length) {
+    if (bullets.length > sourceBullets.length) {
       errors.push(
-        `Role "${source.title}" has ${bullets.length} bullets but the profile only has ${source.bullets.length}.`,
+        `Role "${source.title}" has ${bullets.length} bullets but the profile only has ${sourceBullets.length}.`,
       );
       continue;
     }
@@ -131,7 +150,25 @@ export function validateCv(
   }
 
   if (profile.experience.length > 0 && experience.length === 0) {
-    errors.push('No valid experience entries were returned.');
+    if (parsed.experience.length === 0) {
+      for (const source of profile.experience.slice(0, 6)) {
+        const sourceBullets = uniqueStrings(
+          source.bullets.map(normalizeBullet),
+        ).slice(0, 6);
+        experience.push({
+          id: source.id,
+          bullets:
+            sourceBullets.length > 0
+              ? sourceBullets
+              : [roleFallbackBullet(source)],
+        });
+      }
+      warnings.push(
+        'The model returned no experience entries; used profile experience as a fallback.',
+      );
+    } else {
+      errors.push('No valid experience entries were returned.');
+    }
   }
 
   const allowedSkills = profileSkillSet(profile);

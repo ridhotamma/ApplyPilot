@@ -1,5 +1,12 @@
 import { createAdapter } from '~/adapters/base';
-import { blockTextOf, cleanText } from '~/adapters/dom';
+import { blockTextOf, cleanText, isVisible } from '~/adapters/dom';
+
+function kalibrrDetailsRoot(doc: Document): ParentNode {
+  for (const page of doc.querySelectorAll('kb-job-page, kb-job-full-page')) {
+    if (page instanceof HTMLElement && isVisible(page)) return page;
+  }
+  return doc;
+}
 
 function descriptionFromHeading(doc: Document): string {
   const heading = [...doc.querySelectorAll('h2, h3, h4')].find((element) =>
@@ -35,18 +42,24 @@ function stripLocale(url: string): string {
 export const kalibrr = createAdapter({
   id: 'kalibrr',
   jobUrlPattern: /\/jobs\/[^/?#]+|\/c\/[^/]+\/jobs\//i,
+  detailsRoot: kalibrrDetailsRoot,
   title: [
+    'kb-job-page h1',
+    'kb-job-full-page h1',
     '[data-testid="job-title"]',
     '[class*="JobDetail"] h1',
     '[class*="job-detail"] h1',
     'h1',
   ],
   company: [
+    'kb-job-page h2.k-inline-block',
+    'kb-job-page h2[class*="k-inline-block"]',
     '[data-testid="company-name"]',
     '[class*="CompanyName"]',
     'a[href*="/c/"]',
   ],
   location: [
+    'kb-job-page li a[href*="/job-board/l/"]',
     '[data-testid="job-location"]',
     '[class*="JobLocation"]',
     '[class*="location"]',
@@ -57,6 +70,14 @@ export const kalibrr = createAdapter({
     '[class*="JobDescription"]',
     '#job-description',
     'article',
+  ],
+  postedAt: [
+    'kb-job-page .k-metadata-width p',
+    '[data-testid="job-posted-date"]',
+    'time',
+  ],
+  employmentType: [
+    'kb-job-page li a[href*="/job-board/t/"]',
   ],
   descriptionFallback: descriptionFromHeading,
   locationFallback: locationFromHeader,

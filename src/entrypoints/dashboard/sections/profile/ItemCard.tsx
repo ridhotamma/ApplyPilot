@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
@@ -14,6 +15,7 @@ import Typography from '@mui/material/Typography';
 import { DeleteIcon, EditIcon } from '~/ui/icons';
 
 export function ItemCard({
+  icon,
   title,
   subtitle,
   error,
@@ -24,6 +26,7 @@ export function ItemCard({
   onEdit,
   onRemove,
 }: {
+  icon?: ReactNode;
   title: string;
   subtitle?: string;
   error?: string;
@@ -50,6 +53,21 @@ export function ItemCard({
           borderColor: error ? 'error.main' : undefined,
         }}
       >
+        {icon && (
+          <Avatar
+            variant="rounded"
+            aria-hidden="true"
+            sx={{
+              width: 36,
+              height: 36,
+              flexShrink: 0,
+              bgcolor: '#f5f5f7',
+              color: 'text.secondary',
+            }}
+          >
+            {icon}
+          </Avatar>
+        )}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography
             variant="subtitle2"

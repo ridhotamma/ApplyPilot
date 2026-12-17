@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -16,7 +17,8 @@ import type { EducationItem } from '~/lib/types';
 import { uid } from '~/lib/util';
 import { validateEducationItems } from '~/lib/validation';
 import { useFormValidation } from '~/ui/useFormValidation';
-import { AddIcon } from '~/ui/icons';
+import { MonthYearPicker } from '~/ui/DatePickerFields';
+import { AddIcon, SchoolIcon } from '~/ui/icons';
 import { ItemCard } from '~/entrypoints/dashboard/sections/profile/ItemCard';
 import {
   firstError,
@@ -70,14 +72,14 @@ function EducationDialog({
   onSave: (item: EducationItem) => void;
 }) {
   const [draft, setDraft] = useState(item);
-  useEffect(() => {
-    if (open) setDraft(item);
-  }, [open, item]);
-
-  const { visibleErrors, touch, validateAll } = useFormValidation({
+  const { visibleErrors, touch, validateAll, reset } = useFormValidation({
     values: draft,
     validate: validateEducationItem,
   });
+  useEffect(() => {
+    reset();
+    if (open) setDraft(item);
+  }, [open, item, reset]);
   const error = (field: string) => visibleErrors[`${draft.id}.${field}`];
   const patch = (values: Partial<EducationItem>) =>
     setDraft((current) => ({ ...current, ...values }));
@@ -112,10 +114,10 @@ function EducationDialog({
         }}
         sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
       >
-        <DialogTitle id="education-dialog-title" sx={{ pb: 1 }}>
+        <DialogTitle id="education-dialog-title">
           {isNew ? 'Add education' : 'Edit education'}
         </DialogTitle>
-        <DialogContent sx={{ pt: 1 }}>
+        <DialogContent>
           <Box
             sx={{
               display: 'grid',
@@ -157,23 +159,23 @@ function EducationDialog({
               onChange={(event) => patch({ notes: event.target.value })}
               placeholder="GPA 3.6/4.0"
             />
-            <TextField
-              label="Start (YYYY or YYYY-MM)"
+            <MonthYearPicker
+              label="Start date"
+              allowYearOnly
+              value={draft.start ?? ''}
+              onChange={(value) => patch({ start: value })}
+              onBlur={() => touch(`${draft.id}.start`)}
               error={Boolean(error('start'))}
               helperText={error('start')}
-              value={draft.start ?? ''}
-              onChange={(event) => patch({ start: event.target.value })}
-              onBlur={() => touch(`${draft.id}.start`)}
-              placeholder="2015-08"
             />
-            <TextField
-              label="End (YYYY or YYYY-MM)"
+            <MonthYearPicker
+              label="End date"
+              allowYearOnly
+              value={draft.end ?? ''}
+              onChange={(value) => patch({ end: value })}
+              onBlur={() => touch(`${draft.id}.end`)}
               error={Boolean(error('end'))}
               helperText={error('end')}
-              value={draft.end ?? ''}
-              onChange={(event) => patch({ end: event.target.value })}
-              onBlur={() => touch(`${draft.id}.end`)}
-              placeholder="2019-05"
             />
           </Box>
         </DialogContent>
@@ -209,6 +211,7 @@ export function EducationEditor({
 }) {
   const [editing, setEditing] = useState<EditingEducation | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const { errors } = useFormValidation({
     values: items,
     validate: validateEducationItems,
@@ -221,10 +224,12 @@ export function EducationEditor({
 
   const saveItem = (next: EducationItem) => {
     if (!editing) return;
+    const wasNew = editing.isNew;
     onChange(
-      editing.isNew ? [...items, next] : patchById(items, next.id, next),
+      wasNew ? [...items, next] : patchById(items, next.id, next),
     );
     setDialogOpen(false);
+    setFeedback(wasNew ? 'Education added.' : 'Education updated.');
   };
 
   return (
@@ -245,7 +250,25 @@ export function EducationEditor({
           }
         />
         <CardContent>
-          {items.length === 0 ? (
+          <Stack spacing={2}>
+            {feedback && (
+              <Alert
+                severity="success"
+                action={
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
+                    onClick={() => setFeedback(null)}
+                  >
+                    Dismiss
+                  </Button>
+                }
+              >
+                {feedback}
+              </Alert>
+            )}
+            {items.length === 0 ? (
             <Paper
               variant="outlined"
               sx={{
@@ -291,6 +314,7 @@ export function EducationEditor({
                 return (
                   <ItemCard
                     key={education.id}
+                    icon={<SchoolIcon fontSize="small" />}
                     title={title}
                     subtitle={educationSubtitle(education)}
                     error={firstError(errors, `${education.id}.`)}
@@ -301,12 +325,16 @@ export function EducationEditor({
                     onEdit={() =>
                       openDialog({ item: { ...education }, isNew: false })
                     }
-                    onRemove={() => onChange(removeById(items, education.id))}
+                    onRemove={() => {
+                      onChange(removeById(items, education.id));
+                      setFeedback('Education deleted.');
+                    }}
                   />
                 );
               })}
             </Stack>
           )}
+          </Stack>
         </CardContent>
       </Card>
 

@@ -12,7 +12,7 @@ function contactLine(profile: Profile): string {
     profile.links.portfolio,
   ]
     .filter(Boolean)
-    .join('  ·  ');
+    .join(' | ');
 }
 
 const paperSx = {
@@ -123,9 +123,7 @@ export function CvPreview({
           <Typography component="h2" sx={sectionTitleSx}>
             Skills
           </Typography>
-          <Typography sx={bodyTextSx}>
-            {version.skills.join('  ·  ')}
-          </Typography>
+          <Typography sx={bodyTextSx}>{version.skills.join(', ')}</Typography>
         </>
       )}
 
@@ -152,7 +150,7 @@ export function CvPreview({
                 {exp.title}
               </Typography>
               <Typography component="span" sx={{ fontSize: '10.5px', fontWeight: 700 }}>
-                {exp.start} – {exp.end}
+                {[exp.start, exp.end].filter(Boolean).join(' - ')}
               </Typography>
             </Stack>
             <Typography
@@ -163,7 +161,7 @@ export function CvPreview({
                 lineHeight: 1.4,
               }}
             >
-              {[exp.company, exp.location].filter(Boolean).join(' · ')}
+              {[exp.company, exp.location].filter(Boolean).join(', ')}
             </Typography>
             <Box component="ul" sx={{ m: 0, mt: 0.25, mb: 1, pl: 2 }}>
               {bullets.map((bullet, index) => (
@@ -231,7 +229,7 @@ export function CvPreview({
                 component="li"
                 sx={{ mb: 0.25, fontSize: '10.5px' }}
               >
-                {[cert.name, cert.issuer, cert.year].filter(Boolean).join(' · ')}
+                {[cert.name, cert.issuer, cert.year].filter(Boolean).join(', ')}
               </Typography>
             ))}
           </Box>
@@ -246,9 +244,11 @@ export function CvPreview({
           <Typography sx={bodyTextSx}>
             {profile.languages
               .map((language) =>
-                [language.name, language.level].filter(Boolean).join(' — '),
+                language.level
+                  ? `${language.name} (${language.level})`
+                  : language.name,
               )
-              .join('  ·  ')}
+              .join(', ')}
           </Typography>
         </>
       )}

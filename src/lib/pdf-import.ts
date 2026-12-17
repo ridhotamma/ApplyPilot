@@ -4,12 +4,9 @@ import { PDF_MAX_IMPORT_BYTES } from '~/lib/constants';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
-export async function extractPdfText(file: File): Promise<string> {
-  if (file.size > PDF_MAX_IMPORT_BYTES) {
-    throw new Error('That PDF is larger than 15 MB. Upload a smaller file.');
-  }
-
-  const data = new Uint8Array(await file.arrayBuffer());
+export async function extractPdfTextFromData(
+  data: Uint8Array,
+): Promise<string> {
   const task = pdfjs.getDocument({ data });
   const doc = await task.promise;
 
@@ -57,4 +54,12 @@ export async function extractPdfText(file: File): Promise<string> {
   } finally {
     await task.destroy();
   }
+}
+
+export async function extractPdfText(file: File): Promise<string> {
+  if (file.size > PDF_MAX_IMPORT_BYTES) {
+    throw new Error('That PDF is larger than 15 MB. Upload a smaller file.');
+  }
+
+  return extractPdfTextFromData(new Uint8Array(await file.arrayBuffer()));
 }

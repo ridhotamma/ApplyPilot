@@ -52,7 +52,16 @@ function ModelDialog({
     null,
   );
 
+  const hasKey = keyStatus.hasKey;
+  const isCustom = draft.llm.provider === 'custom';
+  const { visibleErrors, touch, validateAll, reset } = useFormValidation({
+    values: { draft, apiKey, hasKey },
+    validate: (values) =>
+      validateSettings(values.draft, values.apiKey, values.hasKey),
+  });
+
   useEffect(() => {
+    reset();
     if (!open) return;
     setDraft({ ...settings, llm: { ...settings.llm } });
     setApiKey('');
@@ -61,7 +70,7 @@ function ModelDialog({
     setError(null);
     setTestResult(null);
     setPermissionMessage(null);
-  }, [open, settings]);
+  }, [open, settings, reset]);
 
   const patchLlm = (patch: Partial<Settings['llm']>) =>
     setDraft((current) => ({
@@ -78,14 +87,6 @@ function ModelDialog({
     });
     setPermissionMessage(null);
   };
-
-  const hasKey = keyStatus.hasKey;
-  const isCustom = draft.llm.provider === 'custom';
-  const { visibleErrors, touch, validateAll } = useFormValidation({
-    values: { draft, apiKey, hasKey },
-    validate: (values) =>
-      validateSettings(values.draft, values.apiKey, values.hasKey),
-  });
 
   const normalizedSettings = (): Settings => ({
     ...draft,
@@ -171,7 +172,6 @@ function ModelDialog({
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: 2,
-            pb: 1,
           }}
         >
           Edit model configuration
@@ -184,7 +184,7 @@ function ModelDialog({
             <CloseIcon fontSize="small" />
           </IconButton>
         </DialogTitle>
-        <DialogContent sx={{ pt: 1 }}>
+        <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 0.5 }}>
             <Box
               sx={{

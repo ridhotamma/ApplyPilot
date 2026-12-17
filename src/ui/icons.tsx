@@ -17,6 +17,7 @@ export { default as SuccessIcon } from '@mui/icons-material/CheckCircleOutlineOu
 export { default as BriefcaseIcon } from '@mui/icons-material/WorkOutlineOutlined';
 export { default as WorkIcon } from '@mui/icons-material/WorkOutlineOutlined';
 export { default as AutoAwesomeIcon } from '@mui/icons-material/AutoAwesomeOutlined';
+export { default as AtsCheckIcon } from '@mui/icons-material/FactCheckOutlined';
 export { default as SendIcon } from '@mui/icons-material/SendOutlined';
 export { default as EmailIcon } from '@mui/icons-material/MailOutlineOutlined';
 export { default as DownloadIcon } from '@mui/icons-material/DownloadOutlined';
@@ -29,3 +30,7 @@ export { default as UploadFileIcon } from '@mui/icons-material/UploadFileOutline
 export { default as ContentCopyIcon } from '@mui/icons-material/ContentCopyOutlined';
 export { default as ExpandMoreIcon } from '@mui/icons-material/ExpandMoreOutlined';
 export { default as CloseIcon } from '@mui/icons-material/CloseOutlined';
+export { default as SchoolIcon } from '@mui/icons-material/SchoolOutlined';
+export { default as FolderIcon } from '@mui/icons-material/FolderOutlined';
+export { default as WorkspacePremiumIcon } from '@mui/icons-material/WorkspacePremiumOutlined';
+export { default as LanguageIcon } from '@mui/icons-material/TranslateOutlined';

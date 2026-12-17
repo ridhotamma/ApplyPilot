@@ -10,12 +10,14 @@ import type { ActiveTab } from '~/lib/tabs';
 function EmptyPanel({
   title,
   body,
+  error = false,
   illustrationSrc,
   illustrationAlt,
   action,
 }: {
   title: string;
   body: string;
+  error?: boolean;
   illustrationSrc: string;
   illustrationAlt: string;
   action: ReactNode;
@@ -55,8 +57,12 @@ function EmptyPanel({
       </Typography>
       <Typography
         variant="body2"
-        color="text.secondary"
-        sx={{ maxWidth: 400, lineHeight: 1.6 }}
+        sx={{
+          maxWidth: 400,
+          lineHeight: 1.6,
+          color: error ? 'error.main' : 'text.secondary',
+          fontWeight: error ? 500 : 400,
+        }}
       >
         {body}
       </Typography>
@@ -74,11 +80,13 @@ function EmptyPanel({
 
 export function NoJobEmptyState({
   tabInfo,
+  error,
   onRetry,
   onManual,
   onOpenDashboard,
 }: {
   tabInfo: ActiveTab | null;
+  error?: string | null;
   onRetry: () => void;
   onManual: () => void;
   onOpenDashboard: () => void;
@@ -131,7 +139,8 @@ export function NoJobEmptyState({
   return (
     <EmptyPanel
       title="Waiting for this page"
-      body="Reload the page, then try again."
+      body={error ?? 'Reload the page, then try again.'}
+      error={Boolean(error)}
       illustrationSrc="/illustrations/error.svg"
       illustrationAlt="Page error illustration"
       action={

@@ -1,8 +1,21 @@
 import { createAdapter } from '~/adapters/base';
+import { isVisible } from '~/adapters/dom';
+
+function glintsDetailsRoot(doc: Document): ParentNode {
+  for (const main of doc.querySelectorAll('main')) {
+    if (!(main instanceof HTMLElement) || !isVisible(main)) continue;
+    const title = main.querySelector(
+      '[data-testid="job-title"], [class*="JobTitle"], h1',
+    );
+    if (title instanceof HTMLElement && isVisible(title)) return main;
+  }
+  return doc;
+}
 
 export const glints = createAdapter({
   id: 'glints',
   jobUrlPattern: /\/opportunities\/jobs\/|\/jobs\/[^/?#]+/i,
+  detailsRoot: glintsDetailsRoot,
   title: [
     '[data-testid="job-title"]',
     '[class*="JobTitle"]',
@@ -14,12 +27,7 @@ export const glints = createAdapter({
     '[class*="CompanyName"]',
     '[class*="company-name"]',
   ],
-  location: [
-    '[data-testid="job-location"]',
-    '[class*="JobLocation"]',
-    '[class*="Location"]',
-    '[class*="OpportunityInfo"]',
-  ],
+  location: [],
   salary: [
     '[data-testid="job-salary"]',
     '[class*="Salary"]',

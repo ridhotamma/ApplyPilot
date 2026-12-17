@@ -67,6 +67,8 @@ WRITING RULES:
 - Mirror the job's vocabulary only where it is truthful.
 - Cut generic filler. Prefer concrete outcomes and technologies.
 - Summary: 40-100 words, first person implied (no "I" needed), specific to this role.
+- Always include at least one role from PROFILE FACTS in "experience" using an existing experience id.
+- Never return more bullets for a role than its source bullets. If a source role has no bullets, write one concise factual bullet from its title, company, dates, and listed tech only; do not invent achievements or metrics.
 ${LANGUAGE_RULES}
 
 JSON SHAPE:

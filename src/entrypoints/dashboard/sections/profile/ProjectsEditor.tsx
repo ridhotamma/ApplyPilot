@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -17,7 +18,7 @@ import type { ProjectItem } from '~/lib/types';
 import { uid } from '~/lib/util';
 import { validateProjectItems } from '~/lib/validation';
 import { useFormValidation } from '~/ui/useFormValidation';
-import { AddIcon } from '~/ui/icons';
+import { AddIcon, FolderIcon } from '~/ui/icons';
 import { ItemCard } from '~/entrypoints/dashboard/sections/profile/ItemCard';
 import {
   excerpt,
@@ -74,14 +75,14 @@ function ProjectDialog({
   onSave: (item: ProjectItem) => void;
 }) {
   const [draft, setDraft] = useState(item);
-  useEffect(() => {
-    if (open) setDraft(item);
-  }, [open, item]);
-
-  const { visibleErrors, touch, validateAll } = useFormValidation({
+  const { visibleErrors, touch, validateAll, reset } = useFormValidation({
     values: draft,
     validate: validateProjectItem,
   });
+  useEffect(() => {
+    reset();
+    if (open) setDraft(item);
+  }, [open, item, reset]);
   const error = (field: string) => visibleErrors[`${draft.id}.${field}`];
   const patch = (values: Partial<ProjectItem>) =>
     setDraft((current) => ({ ...current, ...values }));
@@ -115,10 +116,10 @@ function ProjectDialog({
         }}
         sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
       >
-        <DialogTitle id="project-dialog-title" sx={{ pb: 1 }}>
+        <DialogTitle id="project-dialog-title">
           {isNew ? 'Add project' : 'Edit project'}
         </DialogTitle>
-        <DialogContent sx={{ pt: 1 }}>
+        <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 0.5 }}>
             <Box
               sx={{
@@ -216,6 +217,7 @@ export function ProjectsEditor({
 }) {
   const [editing, setEditing] = useState<EditingProject | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const { errors } = useFormValidation({
     values: items,
     validate: validateProjectItems,
@@ -228,10 +230,12 @@ export function ProjectsEditor({
 
   const saveItem = (next: ProjectItem) => {
     if (!editing) return;
+    const wasNew = editing.isNew;
     onChange(
-      editing.isNew ? [...items, next] : patchById(items, next.id, next),
+      wasNew ? [...items, next] : patchById(items, next.id, next),
     );
     setDialogOpen(false);
+    setFeedback(wasNew ? 'Project added.' : 'Project updated.');
   };
 
   return (
@@ -252,7 +256,25 @@ export function ProjectsEditor({
           }
         />
         <CardContent>
-          {items.length === 0 ? (
+          <Stack spacing={2}>
+            {feedback && (
+              <Alert
+                severity="success"
+                action={
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
+                    onClick={() => setFeedback(null)}
+                  >
+                    Dismiss
+                  </Button>
+                }
+              >
+                {feedback}
+              </Alert>
+            )}
+            {items.length === 0 ? (
             <Paper
               variant="outlined"
               sx={{
@@ -298,6 +320,7 @@ export function ProjectsEditor({
                 return (
                   <ItemCard
                     key={project.id}
+                    icon={<FolderIcon fontSize="small" />}
                     title={title}
                     subtitle={projectSubtitle(project)}
                     error={firstError(errors, `${project.id}.`)}
@@ -308,12 +331,16 @@ export function ProjectsEditor({
                     onEdit={() =>
                       openDialog({ item: { ...project }, isNew: false })
                     }
-                    onRemove={() => onChange(removeById(items, project.id))}
+                    onRemove={() => {
+                      onChange(removeById(items, project.id));
+                      setFeedback('Project deleted.');
+                    }}
                   />
                 );
               })}
             </Stack>
           )}
+          </Stack>
         </CardContent>
       </Card>
 

@@ -9,6 +9,7 @@ import type {
   CoverLetterDocument,
   CvDocument,
   Job,
+  JobContext,
 } from '~/lib/types';
 import { hashId } from '~/lib/util';
 
@@ -32,6 +33,7 @@ export function useActiveJob({
   const [reloadToken, setReloadToken] = useState(0);
 
   const jobIdRef = useRef<string | null>(null);
+  const inFlightRef = useRef(false);
 
   const clearJob = useCallback(() => {
     jobIdRef.current = null;
@@ -40,22 +42,8 @@ export function useActiveJob({
     setCoverLetter(null);
   }, []);
 
-  const refresh = useCallback(async () => {
-    if (!ready) return;
-    if (busyRef.current) return;
-
-    setError(null);
-    const tab = await getActiveTab();
-    setTabInfo(tab);
-
-    if (!tab || !isSupportedPlatform(tab.url)) {
-      clearJob();
-      return;
-    }
-
-    setDetecting(true);
-    try {
-      const context = await sendToTab(tab.id, { type: 'GET_JOB' }, 25_000);
+  const applyContext = useCallback(
+    async (context: JobContext) => {
       const id = hashId('job', context.url);
       const nextJob: Job = {
         ...context,
@@ -70,19 +58,86 @@ export function useActiveJob({
 
       setJob(nextJob);
       const saved = await getDocumentsForJob(id);
-      setCv(saved?.cv ?? null);
-      setCoverLetter(saved?.coverLetter ?? null);
-    } catch (caught) {
-      clearJob();
-      setError(errorMessage(caught));
+      if (jobIdRef.current === id) {
+        setCv(saved?.cv ?? null);
+        setCoverLetter(saved?.coverLetter ?? null);
+      }
+    },
+    [onJobSwitch],
+  );
+
+  const refresh = useCallback(async () => {
+    if (!ready) return;
+    if (busyRef.current) return;
+    if (inFlightRef.current) return;
+    inFlightRef.current = true;
+
+    setError(null);
+    try {
+      const tab = await getActiveTab();
+      setTabInfo(tab);
+
+      if (!tab || !isSupportedPlatform(tab.url)) {
+        clearJob();
+        return;
+      }
+
+      setDetecting(true);
+      try {
+        const context = await sendToTab(tab.id, { type: 'GET_JOB' }, 25_000);
+        await applyContext(context);
+      } catch (caught) {
+        clearJob();
+        setError(errorMessage(caught));
+      } finally {
+        setDetecting(false);
+      }
     } finally {
-      setDetecting(false);
+      inFlightRef.current = false;
     }
-  }, [ready, busyRef, onJobSwitch, clearJob]);
+  }, [ready, busyRef, clearJob, applyContext]);
 
   useEffect(() => {
     if (ready) void refresh();
   }, [ready, refresh, reloadToken]);
+
+  useEffect(() => {
+    if (!ready) return;
+
+    let cancelled = false;
+    let polling = false;
+
+    const poll = async () => {
+      if (cancelled || polling || document.hidden) return;
+      if (busyRef.current || inFlightRef.current) return;
+      polling = true;
+      try {
+        const tab = await getActiveTab();
+        if (cancelled || !tab || !isSupportedPlatform(tab.url)) return;
+        if (busyRef.current || inFlightRef.current) return;
+        const context = await sendToTab(tab.id, { type: 'GET_JOB' }, 8_000);
+        if (cancelled) return;
+        const id = hashId('job', context.url);
+        if (jobIdRef.current === id) return;
+        if (busyRef.current) return;
+        await applyContext(context);
+        if (!cancelled) setError(null);
+      } catch {
+        // Explicit refresh owns user-facing errors; polling only picks up readable jobs.
+      } finally {
+        polling = false;
+      }
+    };
+
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 1200);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [ready, busyRef, applyContext]);
 
   useEffect(() => {
     let timer: number | undefined;

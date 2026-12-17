@@ -1,4 +1,5 @@
 import Button from '@mui/material/Button';
+import CircularProgress from '@mui/material/CircularProgress';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { AutoAwesomeIcon, EmailIcon } from '~/ui/icons';
@@ -8,7 +9,8 @@ export function GenerateActions({
   missingCore,
   hasCv,
   hasCoverLetter,
-  busy,
+  busyCv,
+  busyCoverLetter,
   detecting,
   onGenerateCv,
   onGenerateCoverLetter,
@@ -17,24 +19,31 @@ export function GenerateActions({
   missingCore: boolean;
   hasCv: boolean;
   hasCoverLetter: boolean;
-  busy: 'cv' | 'coverLetter' | null;
+  busyCv: boolean;
+  busyCoverLetter: boolean;
   detecting: boolean;
   onGenerateCv: () => void;
   onGenerateCoverLetter: () => void;
 }) {
-  const blocked = !hasKey || missingCore || detecting || busy !== null;
+  const baseBlocked = !hasKey || missingCore || detecting;
 
   return (
     <Stack spacing={1.5}>
       <Button
         variant="contained"
         color="primary"
-        startIcon={<AutoAwesomeIcon />}
+        startIcon={
+          busyCv ? (
+            <CircularProgress size={16} thickness={5} color="inherit" />
+          ) : (
+            <AutoAwesomeIcon />
+          )
+        }
         onClick={onGenerateCv}
-        disabled={blocked}
+        disabled={baseBlocked || busyCv}
         sx={{ width: '100%', minHeight: 46 }}
       >
-        {busy === 'cv'
+        {busyCv
           ? 'Generating CV/resume…'
           : hasCv
             ? 'Regenerate CV/Resume'
@@ -43,12 +52,18 @@ export function GenerateActions({
       <Button
         variant="contained"
         color="secondary"
-        startIcon={<EmailIcon />}
+        startIcon={
+          busyCoverLetter ? (
+            <CircularProgress size={16} thickness={5} color="inherit" />
+          ) : (
+            <EmailIcon />
+          )
+        }
         onClick={onGenerateCoverLetter}
-        disabled={blocked}
+        disabled={baseBlocked || busyCoverLetter}
         sx={{ width: '100%', minHeight: 46 }}
       >
-        {busy === 'coverLetter'
+        {busyCoverLetter
           ? 'Generating cover letter…'
           : hasCoverLetter
             ? 'Regenerate cover letter'

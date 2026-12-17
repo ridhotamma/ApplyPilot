@@ -26,6 +26,7 @@ Generic auto-appliers send the same CV everywhere and automate form submission. 
 - Tailored documents in English or Bahasa Indonesia (auto-detected from the JD or chosen in Settings).
 - Fact validation: existing experience IDs only, bullets cannot outnumber the source, skills must exist in the profile, and invented four-digit years are rejected.
 - Live editing and preview for both documents.
+- Local **ATS Check**: reads the generated CV PDF like an ATS parser and compares it with the current job description using `@veriworkly/ats-engine`, showing readiness/job-match scores, requirement evidence, missing keywords, and prioritized fixes entirely on-device.
 - ATS-friendly single-column PDFs via jsPDF for CV and cover letter.
 - Copy cover letter text to clipboard for pasting directly into an application form.
 - Generated documents are saved locally per job URL and restored when you reopen the panel on that job.
@@ -117,11 +118,11 @@ public/illustrations/    Consistent cobalt-tinted/ink outline SVG illustrations
 
 | Platform | Detail capture | Notes |
 | --- | --- | --- |
-| JobStreet | Verified live | `jobAdDetails`, `job-detail-title`, `advertiser-name`; query params normalized |
-| Glints | Verified live (logged out) | Styled-components class prefixes |
+| JobStreet | Verified live | Full detail pages and logged-in split-view drawers (including same-URL homepage drawer); visible-drawer scoping and canonical `/job/<id>` URLs |
+| Glints | Verified live | Main content scoping + JobPosting JSON-LD fields |
 | LinkedIn | Selector set included | May require login; high automation restrictions on their side do not affect us because we only read the page |
-| Kalibrr | Selector set included | Locale prefix normalized |
-| Indeed | Verified live | `#jobDescriptionText` |
+| Kalibrr | Verified live | Angular `kb-job-page` selectors + description heading fallback |
+| Indeed | Verified live | Legacy detail pages and new split-view DOM (`vj-job-title`, company metadata, `structured-job-summary`, `simple-job-description-html`); canonical `/viewjob?jk=<id>` URLs |
 | Generic | JSON-LD + heuristics | Up to you to capture manually if extraction misses |
 
 Selectors change. Patch the selector lists in `src/adapters/*.ts` when a site ships a redesign.
@@ -148,6 +149,7 @@ bun run zip       # packaged extension for distribution
 ## Known limitations
 
 - **Selectors are the maintenance surface.** A site redesign can break job detail extraction without breaking the build.
+- **ATS Check is a local proxy, not a hiring prediction.** It estimates PDF parseability and job-description coverage; no score guarantees shortlisting or ranking.
 - **Manual upload is intentional.** You must download/copy the generated documents and upload/paste them on the application page yourself.
 - **PDF import needs selectable text.** Scanned image PDFs must be pasted manually.
 - **No DOCX export yet.** The PDF template is ATS-friendly.

@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Autocomplete from '@mui/material/Autocomplete';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
+import Checkbox from '@mui/material/Checkbox';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogTitle from '@mui/material/DialogTitle';
+import FormControlLabel from '@mui/material/FormControlLabel';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
 import TextField from '@mui/material/TextField';
@@ -20,7 +23,8 @@ import {
   validateExperienceItems,
 } from '~/lib/validation';
 import { useFormValidation } from '~/ui/useFormValidation';
-import { AddIcon } from '~/ui/icons';
+import { MonthYearPicker } from '~/ui/DatePickerFields';
+import { AddIcon, BriefcaseIcon } from '~/ui/icons';
 import { ItemCard } from '~/entrypoints/dashboard/sections/profile/ItemCard';
 import {
   excerpt,
@@ -78,15 +82,16 @@ function ExperienceDialog({
   onSave: (item: ExperienceItem) => void;
 }) {
   const [draft, setDraft] = useState(item);
-  useEffect(() => {
-    if (open) setDraft(item);
-  }, [open, item]);
-
-  const { visibleErrors, touch, validateAll } = useFormValidation({
+  const { visibleErrors, touch, validateAll, reset } = useFormValidation({
     values: draft,
     validate: validateExperienceItem,
   });
+  useEffect(() => {
+    reset();
+    if (open) setDraft(item);
+  }, [open, item, reset]);
   const error = (field: string) => visibleErrors[`${draft.id}.${field}`];
+  const isPresent = draft.end.trim().toLowerCase() === 'present';
   const patch = (values: Partial<ExperienceItem>) =>
     setDraft((current) => ({ ...current, ...values }));
 
@@ -121,10 +126,10 @@ function ExperienceDialog({
         }}
         sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
       >
-        <DialogTitle id="experience-dialog-title" sx={{ pb: 1 }}>
+        <DialogTitle id="experience-dialog-title">
           {isNew ? 'Add role' : 'Edit role'}
         </DialogTitle>
-        <DialogContent sx={{ pt: 1 }}>
+        <DialogContent>
           <Stack spacing={2.5} sx={{ pt: 0.5 }}>
             <Box
               sx={{
@@ -154,24 +159,41 @@ function ExperienceDialog({
                 onBlur={() => touch(`${draft.id}.title`)}
                 placeholder="Senior Software Engineer"
               />
-              <TextField
-                label="Start (YYYY-MM)"
+              <MonthYearPicker
+                label="Start date"
                 required
+                value={draft.start}
+                onChange={(value) => patch({ start: value })}
+                onBlur={() => touch(`${draft.id}.start`)}
                 error={Boolean(error('start'))}
                 helperText={error('start')}
-                value={draft.start}
-                onChange={(event) => patch({ start: event.target.value })}
-                onBlur={() => touch(`${draft.id}.start`)}
-                placeholder="2022-03"
               />
-              <TextField
-                label="End (YYYY-MM or present)"
-                error={Boolean(error('end'))}
-                helperText={error('end')}
-                value={draft.end}
-                onChange={(event) => patch({ end: event.target.value })}
+              <MonthYearPicker
+                label="End date"
+                value={isPresent ? '' : draft.end}
+                onChange={(value) => patch({ end: value })}
                 onBlur={() => touch(`${draft.id}.end`)}
-                placeholder="present"
+                error={!isPresent && Boolean(error('end'))}
+                helperText={isPresent ? 'Present' : error('end')}
+                disabled={isPresent}
+              />
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={isPresent}
+                    onChange={(event) =>
+                      patch({ end: event.target.checked ? 'present' : '' })
+                    }
+                  />
+                }
+                label="I currently work here (Present)"
+                sx={{
+                  gridColumn: '1 / -1',
+                  m: 0,
+                  alignSelf: 'center',
+                  '& .MuiFormControlLabel-label': { fontSize: 14 },
+                }}
               />
             </Box>
             <TextField
@@ -244,6 +266,7 @@ export function ExperienceEditor({
 }) {
   const [editing, setEditing] = useState<EditingExperience | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const { errors } = useFormValidation({
     values: items,
     validate: validateExperienceItems,
@@ -256,10 +279,12 @@ export function ExperienceEditor({
 
   const saveItem = (next: ExperienceItem) => {
     if (!editing) return;
+    const wasNew = editing.isNew;
     onChange(
-      editing.isNew ? [...items, next] : patchById(items, next.id, next),
+      wasNew ? [...items, next] : patchById(items, next.id, next),
     );
     setDialogOpen(false);
+    setFeedback(wasNew ? 'Role added.' : 'Role updated.');
   };
 
   return (
@@ -283,7 +308,25 @@ export function ExperienceEditor({
           }
         />
         <CardContent>
-          {items.length === 0 ? (
+          <Stack spacing={2}>
+            {feedback && (
+              <Alert
+                severity="success"
+                action={
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
+                    onClick={() => setFeedback(null)}
+                  >
+                    Dismiss
+                  </Button>
+                }
+              >
+                {feedback}
+              </Alert>
+            )}
+            {items.length === 0 ? (
             <Paper
               variant="outlined"
               sx={{
@@ -329,6 +372,7 @@ export function ExperienceEditor({
                 return (
                   <ItemCard
                     key={experience.id}
+                    icon={<BriefcaseIcon fontSize="small" />}
                     title={title}
                     subtitle={experienceSubtitle(experience)}
                     error={firstError(errors, `${experience.id}.`)}
@@ -342,12 +386,16 @@ export function ExperienceEditor({
                         isNew: false,
                       })
                     }
-                    onRemove={() => onChange(removeById(items, experience.id))}
+                    onRemove={() => {
+                      onChange(removeById(items, experience.id));
+                      setFeedback('Role deleted.');
+                    }}
                   />
                 );
               })}
             </Stack>
           )}
+          </Stack>
         </CardContent>
       </Card>
 

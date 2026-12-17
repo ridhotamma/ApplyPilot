@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { normalizeIndeedUrl } from '~/adapters/indeed';
 import { normalizeJobstreetUrl } from '~/adapters/jobstreet';
 import { coverLetterText } from '~/lib/cover-letter';
 import { detectLanguage, resolveLanguage } from '~/lib/language';
@@ -66,6 +67,46 @@ describe('LLM CV validation', () => {
     const result = validateCv(validCv, profile, 'en');
     expect(result.errors).toEqual([]);
     expect(result.docs.skills).toEqual(['Go', 'Kubernetes']);
+  });
+
+  test('falls back to profile experience when the model returns none', () => {
+    const profile = sampleProfile();
+    const result = validateCv(
+      {
+        language: 'en' as const,
+        headline: profile.headline,
+        summary:
+          'Backend engineer focused on reliable payment systems and distributed services.',
+        experience: [],
+        skills: ['Go'],
+        matchedKeywords: [],
+        gaps: [],
+      },
+      profile,
+      'en',
+    );
+    expect(result.errors).toEqual([]);
+    expect(result.docs.experience.length).toBe(profile.experience.length);
+    expect(result.docs.warnings.join(' ')).toContain('fallback');
+  });
+
+  test('creates a factual fallback bullet when a profile role has no bullets', () => {
+    const profile = sampleProfile();
+    const role = profile.experience[0]!;
+    profile.experience = [{ ...role, bullets: [] }];
+    const result = validateCv(
+      {
+        ...validCv,
+        language: 'en' as const,
+        experience: [{ id: role.id, bullets: [] }],
+      },
+      profile,
+      'en',
+    );
+    expect(result.errors).toEqual([]);
+    expect(result.docs.experience[0]?.bullets).toEqual([
+      `${role.title} at ${role.company} — ${role.tech.join(', ')}.`,
+    ]);
   });
 
   test('rejects unknown experience ids, invented skills, and unknown years', () => {
@@ -136,5 +177,28 @@ describe('util', () => {
         'https://id.jobstreet.com/id/job/96123224/?type=standard&ref=search-standalone#sol=abc',
       ),
     ).toBe('https://id.jobstreet.com/id/job/96123224');
+    expect(
+      normalizeJobstreetUrl(
+        'https://id.jobstreet.com/id/job/96123224/apply?sol=abc',
+      ),
+    ).toBe('https://id.jobstreet.com/id/job/96123224');
+    expect(
+      normalizeJobstreetUrl(
+        'https://id.jobstreet.com/id/software-engineer-jobs?jobId=96460481&type=standard',
+      ),
+    ).toBe('https://id.jobstreet.com/id/job/96460481');
+  });
+
+  test('normalizes Indeed job URLs from detail links and split-view links', () => {
+    expect(
+      normalizeIndeedUrl(
+        'https://id.indeed.com/viewjob?jk=42da94eec7d80f7d&from=hp&tk=abc',
+      ),
+    ).toBe('https://id.indeed.com/viewjob?jk=42da94eec7d80f7d');
+    expect(
+      normalizeIndeedUrl(
+        'https://id.indeed.com/cmp/Example?fromjk=42da94eec7d80f7d&tk=abc',
+      ),
+    ).toBe('https://id.indeed.com/viewjob?jk=42da94eec7d80f7d');
   });
 });

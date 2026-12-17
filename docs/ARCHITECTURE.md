@@ -17,10 +17,11 @@ Job detail tab
             │ chrome.tabs.sendMessage({ type: 'GET_JOB' })
             │
       side panel
-        ├─ useActiveJob → extract job + load saved documents for job id
+        ├─ useActiveJob → extract job + load saved documents for job id; polls while open to pick up same-URL split-view drawers
         ├─ Generate CV/Resume → background LLM_GENERATE_CV
         ├─ Generate cover letter → background LLM_GENERATE_COVER_LETTER
         ├─ edit/preview (React state + storage)
+        ├─ ATS Check → generated CV PDF text + @veriworkly/ats-engine (local)
         └─ download PDF / copy text
 
 Background service worker
@@ -91,15 +92,24 @@ Export includes profile, settings, and saved documents; it never includes the AP
   - Both flows make one repair attempt if schema validation or fact-check validation fails.
   - Output language is resolved from the JD unless Settings forces `en`/`id`.
 
+## ATS Check
+
+The ATS Check card appears in the side panel once a CV exists, ahead of the CV editor:
+
+- `src/lib/ats-pdf.ts` builds the exact CV PDF that would be downloaded, extracts its selectable text through the shared `pdf-import.ts` PDF.js helper, and evaluates it.
+- `src/lib/ats.ts` wraps `@veriworkly/ats-engine` (MIT, deterministic, offline) with the current job's title/description. It maps the report into a compact UI model: readiness and job-match scores, verdict, requirement status/evidence, missing keywords, parsing warnings, and prioritized fixes.
+- Indonesian CVs use a derived policy without the engine's English-only writing/action-verb rules. No CV, job description, or report data leaves the device.
+- `src/entrypoints/sidepanel/components/AtsCheckCard.tsx` renders the result with Material UI, marks results stale when CV/profile/job inputs change, and allows a local re-run. Scores are an estimate of parseability and requirement coverage, not a shortlisting guarantee.
+
 ## Adapters
 
 `src/adapters/` exposes only job detail extraction:
 
 - `types.ts` — `PlatformAdapter { id, matches, getJob }`.
-- `base.ts` — `createAdapter(selector config)` for board-specific detail extraction.
+- `base.ts` — `createAdapter(selector config)` for board-specific detail extraction, including fallback hooks for salary, employment type, location, and description.
 - `dom.ts` / `jsonld.ts` — shared DOM text helpers and JSON-LD `JobPosting` merging.
 - `generic.ts` — fallback heuristics + JSON-LD for manual capture / unsupported pages.
-- `jobstreet.ts`, `glints.ts`, `linkedin.ts`, `kalibrr.ts`, `indeed.ts` — detail selectors and URL normalization.
+- `jobstreet.ts`, `glints.ts`, `linkedin.ts`, `kalibrr.ts`, `indeed.ts` — detail selectors and URL normalization. JobStreet supports both canonical detail pages and split-view drawers (including the logged-in homepage drawer whose URL stays on the landing page), scoping extraction to the visible drawer and resolving the canonical `/job/<id>` URL. Indeed supports legacy detail pages plus the React Native web split-view DOM (`vj-job-title`, `company-info-metadata`, `structured-job-summary`, `simple-job-description-html`), resolving the canonical `/viewjob?jk=<id>` URL from the visible job region.
 - `content-handler.ts` — handles `PING` and `GET_JOB` only.
 
 Extraction priority: platform selectors → JSON-LD `JobPosting` → Open Graph/meta → visible heading + largest text block.

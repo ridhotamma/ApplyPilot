@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
@@ -20,7 +21,8 @@ import {
   type FieldErrors,
 } from '~/lib/validation';
 import { useFormValidation } from '~/ui/useFormValidation';
-import { AddIcon } from '~/ui/icons';
+import { YearPicker } from '~/ui/DatePickerFields';
+import { AddIcon, LanguageIcon, WorkspacePremiumIcon } from '~/ui/icons';
 import { ItemCard } from '~/entrypoints/dashboard/sections/profile/ItemCard';
 import {
   firstError,
@@ -83,14 +85,14 @@ function CertificationDialog({
   onSave: (item: CertificationItem) => void;
 }) {
   const [draft, setDraft] = useState(item);
-  useEffect(() => {
-    if (open) setDraft(item);
-  }, [open, item]);
-
-  const { visibleErrors, touch, validateAll } = useFormValidation({
+  const { visibleErrors, touch, validateAll, reset } = useFormValidation({
     values: draft,
     validate: validateCertificationItem,
   });
+  useEffect(() => {
+    reset();
+    if (open) setDraft(item);
+  }, [open, item, reset]);
   const error = (field: string) => visibleErrors[`${draft.id}.${field}`];
   const patch = (values: Partial<CertificationItem>) =>
     setDraft((current) => ({ ...current, ...values }));
@@ -123,10 +125,10 @@ function CertificationDialog({
         }}
         sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
       >
-        <DialogTitle id="certification-dialog-title" sx={{ pb: 1 }}>
+        <DialogTitle id="certification-dialog-title">
           {isNew ? 'Add certification' : 'Edit certification'}
         </DialogTitle>
-        <DialogContent sx={{ pt: 1 }}>
+        <DialogContent>
           <Box
             sx={{
               display: 'grid',
@@ -152,14 +154,13 @@ function CertificationDialog({
               onChange={(event) => patch({ issuer: event.target.value })}
               placeholder="Amazon Web Services"
             />
-            <TextField
+            <YearPicker
               label="Year"
+              value={draft.year ?? ''}
+              onChange={(value) => patch({ year: value })}
+              onBlur={() => touch(`${draft.id}.year`)}
               error={Boolean(error('year'))}
               helperText={error('year')}
-              value={draft.year ?? ''}
-              onChange={(event) => patch({ year: event.target.value })}
-              onBlur={() => touch(`${draft.id}.year`)}
-              placeholder="2023"
             />
             <TextField
               label="URL"
@@ -209,14 +210,14 @@ function LanguageDialog({
   onSave: (item: LanguageItem) => void;
 }) {
   const [draft, setDraft] = useState(item);
-  useEffect(() => {
-    if (open) setDraft(item);
-  }, [open, item]);
-
-  const { visibleErrors, touch, validateAll } = useFormValidation({
+  const { visibleErrors, touch, validateAll, reset } = useFormValidation({
     values: draft,
     validate: validateLanguageItem,
   });
+  useEffect(() => {
+    reset();
+    if (open) setDraft(item);
+  }, [open, item, reset]);
   const patch = (values: Partial<LanguageItem>) =>
     setDraft((current) => ({ ...current, ...values }));
 
@@ -245,10 +246,10 @@ function LanguageDialog({
         }}
         sx={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}
       >
-        <DialogTitle id="language-dialog-title" sx={{ pb: 1 }}>
+        <DialogTitle id="language-dialog-title">
           {isNew ? 'Add language' : 'Edit language'}
         </DialogTitle>
-        <DialogContent sx={{ pt: 1 }}>
+        <DialogContent>
           <Box
             sx={{
               display: 'grid',
@@ -320,6 +321,7 @@ export function CertificationsEditor({
   const [editingLanguage, setEditingLanguage] =
     useState<EditingLanguage | null>(null);
   const [langDialogOpen, setLangDialogOpen] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
   const { errors } = useFormValidation({
     values: { certifications, languages },
     validate: ({
@@ -343,24 +345,28 @@ export function CertificationsEditor({
 
   const saveCertification = (next: CertificationItem) => {
     if (!editingCertification) return;
+    const wasNew = editingCertification.isNew;
     onCertificationsChange(
-      editingCertification.isNew
+      wasNew
         ? [...certifications, next]
         : patchById(certifications, next.id, next),
     );
     setCertDialogOpen(false);
+    setFeedback(wasNew ? 'Certification added.' : 'Certification updated.');
   };
 
   const saveLanguage = (next: LanguageItem) => {
     if (!editingLanguage) return;
+    const wasNew = editingLanguage.isNew;
     onLanguagesChange(
-      editingLanguage.isNew
+      wasNew
         ? [...languages, next]
         : languages.map((item, index) =>
             index === editingLanguage.index ? next : item,
           ),
     );
     setLangDialogOpen(false);
+    setFeedback(wasNew ? 'Language added.' : 'Language updated.');
   };
 
   return (
@@ -408,7 +414,25 @@ export function CertificationsEditor({
           }
         />
         <CardContent>
-          {certifications.length === 0 && languages.length === 0 ? (
+          <Stack spacing={2}>
+            {feedback && (
+              <Alert
+                severity="success"
+                action={
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="inherit"
+                    onClick={() => setFeedback(null)}
+                  >
+                    Dismiss
+                  </Button>
+                }
+              >
+                {feedback}
+              </Alert>
+            )}
+            {certifications.length === 0 && languages.length === 0 ? (
             <Paper
               variant="outlined"
               sx={{
@@ -454,6 +478,7 @@ export function CertificationsEditor({
                 return (
                   <ItemCard
                     key={certification.id}
+                    icon={<WorkspacePremiumIcon fontSize="small" />}
                     title={title}
                     subtitle={certificationSubtitle(certification)}
                     error={firstError(errors, `${certification.id}.`)}
@@ -467,11 +492,12 @@ export function CertificationsEditor({
                         isNew: false,
                       })
                     }
-                    onRemove={() =>
+                    onRemove={() => {
                       onCertificationsChange(
                         removeById(certifications, certification.id),
-                      )
-                    }
+                      );
+                      setFeedback('Certification deleted.');
+                    }}
                   />
                 );
               })}
@@ -480,6 +506,7 @@ export function CertificationsEditor({
                 return (
                   <ItemCard
                     key={index}
+                    icon={<LanguageIcon fontSize="small" />}
                     title={title}
                     subtitle={languageSubtitle(language)}
                     error={firstError(errors, `language.${index}.`)}
@@ -494,18 +521,20 @@ export function CertificationsEditor({
                         isNew: false,
                       })
                     }
-                    onRemove={() =>
+                    onRemove={() => {
                       onLanguagesChange(
                         languages.filter(
                           (_, itemIndex) => itemIndex !== index,
                         ),
-                      )
-                    }
+                      );
+                      setFeedback('Language deleted.');
+                    }}
                   />
                 );
               })}
             </Stack>
           )}
+          </Stack>
         </CardContent>
       </Card>
 

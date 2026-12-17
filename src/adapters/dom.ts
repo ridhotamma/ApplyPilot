@@ -16,32 +16,39 @@ export function blockTextOf(element: Element | null | undefined): string {
 }
 
 export function firstElement(
-  doc: Document,
+  doc: ParentNode,
   selectors: string[],
 ): HTMLElement | null {
-  for (const selector of selectors) {
-    try {
-      const element = doc.querySelector(selector);
-      if (element instanceof HTMLElement) return element;
-    } catch {
-      // Ignore invalid selectors from a stale adapter.
-    }
-  }
-  return null;
-}
-
-export function firstText(doc: Document, selectors: string[]): string {
+  let fallback: HTMLElement | null = null;
   for (const selector of selectors) {
     try {
       for (const element of doc.querySelectorAll(selector)) {
-        const text = textOf(element);
-        if (text) return text;
+        if (!(element instanceof HTMLElement)) continue;
+        if (isVisible(element)) return element;
+        if (!fallback) fallback = element;
       }
     } catch {
       // Ignore invalid selectors from a stale adapter.
     }
   }
-  return '';
+  return fallback;
+}
+
+export function firstText(doc: ParentNode, selectors: string[]): string {
+  let fallback = '';
+  for (const selector of selectors) {
+    try {
+      for (const element of doc.querySelectorAll(selector)) {
+        const text = textOf(element);
+        if (!text) continue;
+        if (element instanceof HTMLElement && isVisible(element)) return text;
+        if (!fallback) fallback = text;
+      }
+    } catch {
+      // Ignore invalid selectors from a stale adapter.
+    }
+  }
+  return fallback;
 }
 
 export function metaContent(doc: Document, key: string): string {

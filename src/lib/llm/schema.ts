@@ -74,11 +74,11 @@ export const CvSchema = z.object({
     .array(
       z.object({
         id: z.string().min(1),
-        bullets: z.array(z.string()).min(1).max(8),
+        bullets: z.array(z.string()).max(8).default([]),
       }),
     )
-    .min(1)
-    .max(20),
+    .max(20)
+    .default([]),
   skills: z.array(z.string()).max(40).default([]),
   matchedKeywords: z.array(z.string()).max(40).default([]),
   gaps: z.array(z.string()).max(20).default([]),

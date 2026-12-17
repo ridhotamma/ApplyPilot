@@ -27,8 +27,9 @@ The install handler opens the dashboard.
 | S3d | Confirmation dialogs | Profile item deletion, delete all data, import data overwrite, and regenerate documents all use the shared confirmation dialog |
 | S2b | Fill profile fields | Changes save automatically; reload persists |
 | S4 | Open a job detail page + side panel | Job title, company, location/salary, language, and extracted description appear |
-| S5 | Generate CV/Resume | Button shows loading state; CV card appears with headline, summary, skills, bullets, gaps; no auto-apply action |
-| S6 | Generate cover letter | Generates independently; card appears with greeting, paragraphs, closing, word count |
+| S5 | Generate CV/Resume | Corresponding button shows loading spinner/text (no duplicate top loader); CV card appears with headline, summary, skills, bullets, gaps; no auto-apply action |
+| S6 | Generate cover letter | Generates independently; corresponding button shows loading spinner/text; card appears with greeting, paragraphs, closing, word count |
+| S6b | ATS Check | Above the CV card, click **Run ATS check**; shows readiness/job-match scores, parsed ATS fields, requirement coverage/evidence, missing keywords, and top fixes; editing the CV marks the result stale and **Run again** refreshes it |
 | S7 | Edit and regenerate either | Edits save; regenerate replaces only that document |
 | S8 | Download PDFs | CV and cover letter PDFs download with expected filenames and selectable text |
 | S9 | Copy cover letter | "Cover letter copied to clipboard." |
@@ -37,6 +38,15 @@ The install handler opens the dashboard.
 | S12 | Manual-only check | Side panel contains no Apply/Fill button; content script has no apply/fill handlers |
 
 ## 3. JobStreet verification (2026-12-15)
+
+### Split-view drawer verification (2026-12-16)
+
+- Search page: `https://id.jobstreet.com/id/software-engineer-jobs`, clicked a job card.
+- URL switched to `?jobId=96460481&type=standard` and the job detail rendered in the split-view drawer.
+- `GET_JOB` returned title, company, location, salary, work type, description, and canonical URL `https://id.jobstreet.com/id/job/96460481`.
+- Selecting a second drawer job returned the new job with its own canonical URL.
+
+### Detail page
 
 Tested in Chrome for Testing 159 with the unpacked build.
 
@@ -76,6 +86,39 @@ Tested in Chrome for Testing 159 with OpenCode Go (`deepseek-v4.1-flash`):
   - 2 languages
   - contact, headline, summary, and portfolio link populated
 - Draft auto-saves and persists after reload.
+
+## 3c. Glints and Kalibrr live verification (2026-12-16)
+
+- Glints: `https://glints.com/id/opportunities/jobs/senior-full-stack-developer/7b0e7701-d5b2-4218-879d-9220a78aafdd`
+  - Extracted `Senior Full Stack Developer`, `PT Uniccm Consulting Indonesia`, `Jakarta Selatan, DKI Jakarta, ID`, salary, and full description.
+  - Scoped extraction to the main content container and relied on JobPosting JSON-LD for accurate location.
+- Kalibrr: `https://www.kalibrr.com/c/m2-0-communications-inc/jobs/276875/pr-account-manager-3`
+  - Extracted `PR Account Manager`, `M2.0 Communications Inc.`, `Quezon City, Philippines`, and full description.
+  - Added support for the Angular `kb-job-page` DOM (`h1`, inline company heading, `/job-board/l/` location links, `/job-board/t/` work type links).
+
+## 3d. JobStreet and Indeed split-view verification (2026-12-16)
+
+- JobStreet logged-in homepage drawer (Browser MCP):
+  - URL stayed `https://id.jobstreet.com/?icmpid=js_global_landing_page` while the visible drawer showed `Web Developer`, `Armada Indonesia Mandiri (Baramulti Marine Group)`, `Jakarta Pusat, Jakarta Raya`, `Full time`, and a 1,562-character description.
+  - Apply link resolved to canonical `https://id.jobstreet.com/id/job/96281918`.
+- JobStreet extension flow (unpacked build):
+  - On `https://id.jobstreet.com/id/software-engineer-jobs`, the side panel first showed the stale "Could not read this job page" state, then updated automatically when the drawer opened.
+  - `GET_JOB` returned `Software Engineer`, `GriyaNet Indonesia`, `Kabupaten Malang, Jawa Timur`, salary, description, and canonical `https://id.jobstreet.com/id/job/96460481`.
+- Indeed split-view (Browser MCP + unpacked build):
+  - Logged-in homepage `https://id.indeed.com/?r=us` drawer: `Front End Developer (BSD Tangerang- JOIN ASAP)`, `PT Platinumetrix Global Inovasi`, salary `Rp. 6.000.000 - Rp. 11.000.000 a month`, employment type `Contract`, location `Jakarta`, 970-character description, canonical `https://id.indeed.com/viewjob?jk=42da94eec7d80f7d`.
+  - Search split view `https://id.indeed.com/jobs?q=front+end+developer&l=Jakarta`: side panel loaded the first selected job, then switched to the second selected job (`Front End Developer (Next.js) – Banking`, `PT INTIKOM BERLIAN MUSTIKA`, `Jakarta`, `Rp. 10.000.000 - Rp. 12.000.000 a month`, `Contract`, 1,770-character description, canonical `https://id.indeed.com/viewjob?jk=0e75c6bbdfd9949a`).
+- Same-URL polling regression (mocked Indeed split-view drawer): with the job tab URL unchanged, the stale "Could not read this job page" state cleared as soon as a drawer appeared, and switching to a second job updated the side panel again.
+
+## 3e. ATS Check verification (2026-12-17)
+
+- Unpacked extension, mocked JobStreet detail page + saved CV fixture:
+  - ATS Check card rendered under the CV editor; **Run ATS check** read the generated PDF text locally.
+  - Result: readiness `100/100`, job match `91/100`, verdict `Strong`, `30/30` checks passed, `273` words, ATS parsed name/email/phone/3 roles/10 skills, requirement coverage `4 met · 1 partial · 1 missing`, missing keywords `ci/cd`, `communication`, `teamwork`.
+  - Expanding requirement coverage showed evidence lines; editing the CV summary displayed the stale-result warning, and **Run again** refreshed the result with the edited summary.
+- Live JobStreet Petrolink Senior Web Developer page (`https://id.jobstreet.com/id/job/96212302`) with the same fixture CV:
+  - ATS Check ran locally with no error alert; readiness `100/100`, job match `20/100`, verdict `Weak`, `30/30` checks passed, `273` words, requirement coverage `4 met · 2 partial · 7 missing`.
+  - Missing keyword list showed relevant gaps such as `angular`, `html`, `css`, `agile`; the card includes an explicit note that the simulation is not a hiring or shortlisting guarantee.
+- Unit tests cover posting construction, requirement evidence/statuses, Indonesian policy selection, empty input handling, and input-change signatures.
 
 ## 4. Selector calibration
 

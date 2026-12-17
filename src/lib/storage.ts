@@ -12,6 +12,8 @@ import type {
   Settings,
 } from '~/lib/types';
 
+let documentWriteQueue: Promise<unknown> = Promise.resolve();
+
 export const STORAGE_KEYS = {
   profile: 'ap.profile',
   settings: 'ap.settings',
@@ -170,18 +172,29 @@ async function upsertDocuments(
   return next;
 }
 
+function enqueueDocumentWrite<T>(task: () => Promise<T>): Promise<T> {
+  const next = documentWriteQueue.catch(() => undefined).then(task);
+  documentWriteQueue = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  return next;
+}
+
 export async function saveCvForJob(
   job: Job,
   cv: CvDocument,
 ): Promise<SavedDocuments> {
-  return upsertDocuments(job, { cv });
+  return enqueueDocumentWrite(() => upsertDocuments(job, { cv }));
 }
 
 export async function saveCoverLetterForJob(
   job: Job,
   coverLetter: CoverLetterDocument,
 ): Promise<SavedDocuments> {
-  return upsertDocuments(job, { coverLetter });
+  return enqueueDocumentWrite(() =>
+    upsertDocuments(job, { coverLetter }),
+  );
 }
 
 export async function getDiagnostics(): Promise<Diagnostic[]> {
