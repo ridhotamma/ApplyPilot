@@ -45,9 +45,7 @@ export async function extractPdfTextFromData(
       .trim();
 
     if (text.length < 60) {
-      throw new Error(
-        'This PDF has no selectable text (it may be a scan). Paste your CV text into the profile editor instead.',
-      );
+      throw new Error('No selectable text found in PDF.');
     }
 
     return text.slice(0, 40_000);
@@ -58,7 +56,7 @@ export async function extractPdfTextFromData(
 
 export async function extractPdfText(file: File): Promise<string> {
   if (file.size > PDF_MAX_IMPORT_BYTES) {
-    throw new Error('That PDF is larger than 15 MB. Upload a smaller file.');
+    throw new Error('PDF is too large (max 15 MB).');
   }
 
   return extractPdfTextFromData(new Uint8Array(await file.arrayBuffer()));

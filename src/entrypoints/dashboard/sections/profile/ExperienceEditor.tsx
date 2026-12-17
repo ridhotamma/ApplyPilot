@@ -36,6 +36,7 @@ import {
   patchById,
   removeById,
 } from '~/entrypoints/dashboard/sections/profile/profile-helpers';
+import { AlertCloseButton } from '~/ui/AlertCloseButton';
 
 type EditingExperience = { item: ExperienceItem; isNew: boolean };
 
@@ -284,7 +285,7 @@ export function ExperienceEditor({
       wasNew ? [...items, next] : patchById(items, next.id, next),
     );
     setDialogOpen(false);
-    setFeedback(wasNew ? 'Role added.' : 'Role updated.');
+    setFeedback('Saved.');
   };
 
   return (
@@ -312,16 +313,7 @@ export function ExperienceEditor({
             {feedback && (
               <Alert
                 severity="success"
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setFeedback(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setFeedback(null)} />}
               >
                 {feedback}
               </Alert>
@@ -388,7 +380,7 @@ export function ExperienceEditor({
                     }
                     onRemove={() => {
                       onChange(removeById(items, experience.id));
-                      setFeedback('Role deleted.');
+                      setFeedback('Deleted.');
                     }}
                   />
                 );

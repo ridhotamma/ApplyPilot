@@ -23,11 +23,12 @@ import {
   type AtsRequirementStatus,
   type AtsVerdict,
 } from '~/lib/ats';
-import { evaluateCvAts } from '~/lib/ats-pdf';
+import { evaluateAndAlignCvAts } from '~/lib/ats-pdf';
 import { errorMessage } from '~/lib/messages';
 import type { CvDocument, Job, Profile } from '~/lib/types';
 import { clamp } from '~/lib/util';
 import { AtsCheckIcon, ExpandMoreIcon, RefreshIcon } from '~/ui/icons';
+import { AlertCloseButton } from '~/ui/AlertCloseButton';
 
 const MAX_VISIBLE_ISSUES = 4;
 
@@ -169,13 +170,16 @@ export function AtsCheckCard({
   profile,
   cv,
   job,
+  onCvAutoFill,
 }: {
   profile: Profile;
   cv: CvDocument;
   job: Job;
+  onCvAutoFill: (cv: CvDocument) => Promise<void>;
 }) {
   const [result, setResult] = useState<AtsAssessment | null>(null);
   const [checkedKey, setCheckedKey] = useState<string | null>(null);
+  const [autoFilledCount, setAutoFilledCount] = useState(0);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const runRef = useRef(0);
@@ -200,16 +204,23 @@ export function AtsCheckCard({
     runRef.current = runId;
     setChecking(true);
     setError(null);
+    setAutoFilledCount(0);
 
     try {
-      const next = await evaluateCvAts(profile, cv, job);
+      const outcome = await evaluateAndAlignCvAts(profile, cv, job);
       if (runRef.current !== runId) return;
-      setResult(next);
-      setCheckedKey(inputKey);
+      if (outcome.addedKeywords.length > 0) {
+        await onCvAutoFill(outcome.cv);
+        if (runRef.current !== runId) return;
+      }
+      setResult(outcome.assessment);
+      setCheckedKey(atsInputKey(profile, outcome.cv, job));
+      setAutoFilledCount(outcome.addedKeywords.length);
     } catch (caught) {
       if (runRef.current !== runId) return;
       setResult(null);
       setCheckedKey(null);
+      setAutoFilledCount(0);
       setError(errorMessage(caught));
     } finally {
       if (runRef.current === runId) {
@@ -217,7 +228,7 @@ export function AtsCheckCard({
         setChecking(false);
       }
     }
-  }, [cv, inputKey, job, profile]);
+  }, [cv, job, onCvAutoFill, profile]);
 
   const stale = Boolean(result && checkedKey !== inputKey);
   const visibleIssues = result?.issues.slice(0, MAX_VISIBLE_ISSUES) ?? [];
@@ -236,7 +247,7 @@ export function AtsCheckCard({
     <Card>
       <CardHeader
         title="ATS Check"
-        subheader="Local simulation of your CV PDF against this job"
+        subheader="Local simulation · auto-fills missing keywords"
         action={
           result && !checking ? (
             <Tooltip title="Run ATS check again">
@@ -258,26 +269,15 @@ export function AtsCheckCard({
             color="text.secondary"
             sx={{ lineHeight: 1.6 }}
           >
-            Checks the generated CV PDF the way an ATS parser reads it and
-            compares it with this job description. Results estimate
-            parseability and requirement match, not hiring odds.
+            Reads the CV PDF like an ATS and auto-fills missing keywords into
+            Skills. Scores are estimates, not hiring odds.
           </Typography>
 
           {error && (
             <Alert
               severity="error"
-              action={
-                <Button
-                  size="small"
-                  variant="outlined"
-                  color="inherit"
-                  onClick={() => setError(null)}
-                >
-                  Dismiss
-                </Button>
-              }
+              action={<AlertCloseButton onClose={() => setError(null)} />}
             >
-              <AlertTitle>ATS check failed</AlertTitle>
               {error}
             </Alert>
           )}
@@ -321,8 +321,7 @@ export function AtsCheckCard({
                     </Button>
                   }
                 >
-                  Your CV or profile changed since this check. Run it again to
-                  refresh the result.
+                  CV changed. Run again.
                 </Alert>
               )}
 
@@ -382,16 +381,34 @@ export function AtsCheckCard({
                 ATS parsed: {parsedSummary(result)}
               </Typography>
 
+              {autoFilledCount > 0 && (
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ lineHeight: 1.55 }}
+                >
+                  Auto-filled {autoFilledCount}{' '}
+                  {autoFilledCount === 1 ? 'keyword' : 'keywords'} in Skills.
+                </Typography>
+              )}
+
               {result.parsingWarnings.length > 0 && (
-                <Alert severity="warning">
-                  <AlertTitle>ATS parsing warning</AlertTitle>
-                  <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
-                    {result.parsingWarnings.map((warning) => (
-                      <Typography key={warning} component="li" variant="caption">
-                        {warning}
-                      </Typography>
-                    ))}
-                  </Box>
+                <Alert
+                  severity="warning"
+                  action={
+                    <AlertCloseButton
+                      onClose={() => {
+                        setResult((current) =>
+                          current
+                            ? { ...current, parsingWarnings: [] }
+                            : current,
+                        );
+                      }}
+                    />
+                  }
+                >
+                  <AlertTitle>Parsing warning</AlertTitle>
+                  {result.parsingWarnings[0]}
                 </Alert>
               )}
 

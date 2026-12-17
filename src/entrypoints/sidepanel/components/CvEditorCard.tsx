@@ -26,6 +26,7 @@ import {
 } from '~/ui/icons';
 import { useFormValidation } from '~/ui/useFormValidation';
 import { CvPreview } from '~/ui/previews';
+import { AlertCloseButton } from '~/ui/AlertCloseButton';
 
 export function CvEditorCard({
   profile,
@@ -101,16 +102,7 @@ export function CvEditorCard({
           {cv.warnings.length > 0 && dismissedWarningKey !== warningKey && (
             <Alert
               severity="warning"
-              action={
-                <Button
-                  size="small"
-                  variant="outlined"
-                  color="inherit"
-                  onClick={() => setDismissedWarningKey(warningKey)}
-                >
-                  Dismiss
-                </Button>
-              }
+              action={<AlertCloseButton onClose={() => setDismissedWarningKey(warningKey)} />}
             >
               <AlertTitle>Review notes</AlertTitle>
               <Box component="ul" sx={{ m: 0, pl: 2.5 }}>

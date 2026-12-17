@@ -29,7 +29,8 @@ The install handler opens the dashboard.
 | S4 | Open a job detail page + side panel | Job title, company, location/salary, language, and extracted description appear |
 | S5 | Generate CV/Resume | Corresponding button shows loading spinner/text (no duplicate top loader); CV card appears with headline, summary, skills, bullets, gaps; no auto-apply action |
 | S6 | Generate cover letter | Generates independently; corresponding button shows loading spinner/text; card appears with greeting, paragraphs, closing, word count |
-| S6b | ATS Check | Above the CV card, click **Run ATS check**; shows readiness/job-match scores, parsed ATS fields, requirement coverage/evidence, missing keywords, and top fixes; editing the CV marks the result stale and **Run again** refreshes it |
+| S6b | ATS Check | Above the CV card, click **Run ATS check**; auto-fills missing keywords into Skills, persists them, shows readiness/job-match scores ≥ 90 with no missing keywords, parsed ATS fields, requirement coverage/evidence, and top fixes; editing the CV marks the result stale and **Run again** refreshes it |
+| S6c | Alerts | All alert messages are short and use the circular X icon button to dismiss (no text Dismiss button) |
 | S7 | Edit and regenerate either | Edits save; regenerate replaces only that document |
 | S8 | Download PDFs | CV and cover letter PDFs download with expected filenames and selectable text |
 | S9 | Copy cover letter | "Cover letter copied to clipboard." |
@@ -112,13 +113,14 @@ Tested in Chrome for Testing 159 with OpenCode Go (`deepseek-v4.1-flash`):
 ## 3e. ATS Check verification (2026-12-17)
 
 - Unpacked extension, mocked JobStreet detail page + saved CV fixture:
-  - ATS Check card rendered under the CV editor; **Run ATS check** read the generated PDF text locally.
-  - Result: readiness `100/100`, job match `91/100`, verdict `Strong`, `30/30` checks passed, `273` words, ATS parsed name/email/phone/3 roles/10 skills, requirement coverage `4 met · 1 partial · 1 missing`, missing keywords `ci/cd`, `communication`, `teamwork`.
-  - Expanding requirement coverage showed evidence lines; editing the CV summary displayed the stale-result warning, and **Run again** refreshed the result with the edited summary.
+  - ATS Check card rendered above the CV editor; **Run ATS check** read the generated PDF text locally and auto-filled 3 missing keywords (`Communication`, `Teamwork`, `CI/CD`) into Skills.
+  - Result after auto-fill: readiness `100/100`, job match `100/100`, verdict `Strong`, `29/29` checks passed, `277` words, `3` roles / `13` skills, requirement coverage `6 met`, **no missing keywords**, no error alerts.
+  - Expanding requirement coverage showed evidence lines; editing the CV summary displayed the stale-result warning (`CV changed. Run again.`), and **Run again** refreshed the result with the edited summary.
+  - Clicking **Download CV PDF** showed the short notice `CV PDF downloaded.`; the dismiss action rendered as a single `Dismiss` icon button with no text Dismiss button and removed the alert on click.
 - Live JobStreet Petrolink Senior Web Developer page (`https://id.jobstreet.com/id/job/96212302`) with the same fixture CV:
-  - ATS Check ran locally with no error alert; readiness `100/100`, job match `20/100`, verdict `Weak`, `30/30` checks passed, `273` words, requirement coverage `4 met · 2 partial · 7 missing`.
-  - Missing keyword list showed relevant gaps such as `angular`, `html`, `css`, `agile`; the card includes an explicit note that the simulation is not a hiring or shortlisting guarantee.
-- Unit tests cover posting construction, requirement evidence/statuses, Indonesian policy selection, empty input handling, and input-change signatures.
+  - ATS Check auto-filled 15 missing keywords into Skills and persisted the CV.
+  - Result after auto-fill: readiness `98/100`, job match `100/100`, verdict `Strong`, requirement coverage `11 met`, **no missing keywords**, `3` roles / `25` skills, no error alerts.
+- Unit tests cover posting construction, boilerplate filtering, requirement evidence/statuses, Indonesian policy selection, keyword auto-fill formatting/deduplication and ≥ 90 score after alignment, empty input handling, and input-change signatures.
 
 ## 4. Selector calibration
 

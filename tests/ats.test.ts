@@ -2,7 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import {
   atsInputKey,
   buildAtsJobDescription,
+  collectAtsAutoFillKeywords,
   evaluateAtsText,
+  mergeAtsKeywordsIntoSkills,
 } from '~/lib/ats';
 import type { CvDocument, Job, Profile } from '~/lib/types';
 import { sampleProfile } from './sample-profile';
@@ -122,6 +124,31 @@ describe('ATS assessment', () => {
     expect(result.missingSoftKeywords).toContain('communication');
     expect(result.missingKeywords).toContain('communication');
 
+    const autoFill = collectAtsAutoFillKeywords(result);
+    expect(autoFill).toContain('Communication');
+    expect(autoFill).toContain('Teamwork');
+    expect(autoFill).toContain('CI/CD');
+    const merged = mergeAtsKeywordsIntoSkills(
+      { ...sampleCv(sampleProfile()), skills: ['Go'] },
+      autoFill,
+    );
+    expect(merged.addedKeywords).toEqual(autoFill);
+    expect(merged.cv.skills).toEqual(['Go', ...autoFill]);
+    expect(
+      mergeAtsKeywordsIntoSkills(merged.cv, autoFill).addedKeywords,
+    ).toEqual([]);
+
+    const aligned = evaluateAtsText(
+      SAMPLE_RESUME_TEXT.replace(
+        'SKILLS\n',
+        `SKILLS\n${autoFill.join(', ')}, `,
+      ),
+      sampleJob(),
+      { now: new Date('2026-12-17') },
+    );
+    expect(aligned.jobMatchScore!).toBeGreaterThanOrEqual(90);
+    expect(aligned.missingKeywords).toEqual([]);
+
     const missingIndex = result.requirements.findIndex(
       (requirement) => requirement.status === 'missing',
     );
@@ -172,9 +199,30 @@ Universitas Indonesia
     ).toBe(false);
   });
 
+  test('ignores boilerplate requirement lines from the job posting', () => {
+    const result = evaluateAtsText(
+      SAMPLE_RESUME_TEXT,
+      {
+        ...sampleJob(),
+        description: [
+          '- Strong experience with Go and PostgreSQL',
+          '- Please note that applicants must not use AI tools to generate application materials or complete assessments.',
+        ].join('\n'),
+      },
+      { now: new Date('2026-12-17') },
+    );
+
+    expect(
+      result.requirements.some((requirement) =>
+        requirement.text.startsWith('Please note'),
+      ),
+    ).toBe(false);
+    expect(result.missingKeywords).not.toContain('application');
+  });
+
   test('rejects empty resume text', () => {
     expect(() => evaluateAtsText('   ', sampleJob())).toThrow(
-      'No readable text',
+      'CV has no readable text',
     );
   });
 

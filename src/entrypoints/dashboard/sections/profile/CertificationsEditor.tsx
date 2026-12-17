@@ -29,6 +29,7 @@ import {
   patchById,
   removeById,
 } from '~/entrypoints/dashboard/sections/profile/profile-helpers';
+import { AlertCloseButton } from '~/ui/AlertCloseButton';
 
 type EditingCertification = { item: CertificationItem; isNew: boolean };
 type EditingLanguage = { item: LanguageItem; index: number; isNew: boolean };
@@ -352,7 +353,7 @@ export function CertificationsEditor({
         : patchById(certifications, next.id, next),
     );
     setCertDialogOpen(false);
-    setFeedback(wasNew ? 'Certification added.' : 'Certification updated.');
+    setFeedback('Saved.');
   };
 
   const saveLanguage = (next: LanguageItem) => {
@@ -366,7 +367,7 @@ export function CertificationsEditor({
           ),
     );
     setLangDialogOpen(false);
-    setFeedback(wasNew ? 'Language added.' : 'Language updated.');
+    setFeedback('Saved.');
   };
 
   return (
@@ -418,16 +419,7 @@ export function CertificationsEditor({
             {feedback && (
               <Alert
                 severity="success"
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setFeedback(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setFeedback(null)} />}
               >
                 {feedback}
               </Alert>
@@ -496,7 +488,7 @@ export function CertificationsEditor({
                       onCertificationsChange(
                         removeById(certifications, certification.id),
                       );
-                      setFeedback('Certification deleted.');
+                      setFeedback('Deleted.');
                     }}
                   />
                 );
@@ -527,7 +519,7 @@ export function CertificationsEditor({
                           (_, itemIndex) => itemIndex !== index,
                         ),
                       );
-                      setFeedback('Language deleted.');
+                      setFeedback('Deleted.');
                     }}
                   />
                 );

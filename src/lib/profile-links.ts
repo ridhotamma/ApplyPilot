@@ -163,14 +163,10 @@ function finalizeExtractedPage(
       extracted.finalUrl,
     )
   ) {
-    throw new Error(
-      'Redirected to a sign-in page. Sign in to this site in Chrome, then try again.',
-    );
+    throw new Error('Sign in required for this site.');
   }
   if (extracted.text.length < 100) {
-    throw new Error(
-      'The page had too little readable text. It may require login or block automated access.',
-    );
+    throw new Error('Not enough readable text.');
   }
   return {
     url,
@@ -189,13 +185,11 @@ async function fetchOneProfilePageViaFetch(
       credentials: 'include',
       redirect: 'follow',
     });
-  } catch (error) {
-    throw new Error(
-      `Could not load the page: ${errorMessage(error)}`,
-    );
+  } catch {
+    throw new Error('Could not load page.');
   }
   if (!response.ok) {
-    throw new Error(`The page returned HTTP ${response.status}.`);
+    throw new Error(`Page returned HTTP ${response.status}.`);
   }
   const html = await response.text();
   const doc = new DOMParser().parseFromString(html, 'text/html');
@@ -210,7 +204,7 @@ async function fetchOneProfilePageViaTab(
   url: string,
 ): Promise<ProfileLinkPage> {
   const tab = await browser.tabs.create({ url, active: false });
-  if (!tab.id) throw new Error('Chrome refused to open a background tab.');
+  if (!tab.id) throw new Error('Could not open background tab.');
   const tabId = tab.id;
 
   try {

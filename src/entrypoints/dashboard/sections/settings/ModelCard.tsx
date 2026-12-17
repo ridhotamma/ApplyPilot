@@ -23,6 +23,7 @@ import type { LlmProvider, Settings } from '~/lib/types';
 import { validateSettings } from '~/lib/validation';
 import { useFormValidation } from '~/ui/useFormValidation';
 import { CloseIcon, EditIcon } from '~/ui/icons';
+import { AlertCloseButton } from '~/ui/AlertCloseButton';
 
 function ModelDialog({
   open,
@@ -104,13 +105,9 @@ function ModelDialog({
       const granted = await browser.permissions.request({
         origins: [`${origin}/*`],
       });
-      setPermissionMessage(
-        granted
-          ? `Access granted for ${origin}.`
-          : 'Permission denied. The extension cannot call that endpoint.',
-      );
+      setPermissionMessage(granted ? 'Permission granted.' : 'Permission denied.');
     } catch {
-      setPermissionMessage('Enter a valid base URL first.');
+      setPermissionMessage('Invalid base URL.');
     }
   };
 
@@ -124,7 +121,7 @@ function ModelDialog({
         settings: normalizedSettings(),
         apiKey: apiKey.trim() || undefined,
       });
-      setTestResult(`Connected to ${data.model} in ${data.latencyMs} ms.`);
+      setTestResult(`Connected (${data.latencyMs} ms).`);
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -264,20 +261,11 @@ function ModelDialog({
             {permissionMessage && (
               <Alert
                 severity={
-                  permissionMessage.startsWith('Access granted')
+                  permissionMessage === 'Permission granted.'
                     ? 'success'
                     : 'warning'
                 }
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setPermissionMessage(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setPermissionMessage(null)} />}
               >
                 {permissionMessage}
               </Alert>
@@ -321,16 +309,7 @@ function ModelDialog({
             {testResult && (
               <Alert
                 severity="success"
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setTestResult(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setTestResult(null)} />}
               >
                 {testResult}
               </Alert>
@@ -338,16 +317,7 @@ function ModelDialog({
             {error && (
               <Alert
                 severity="error"
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setError(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setError(null)} />}
               >
                 {error}
               </Alert>
@@ -438,16 +408,7 @@ export function ModelCard({
             {notice && (
               <Alert
                 severity="success"
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setNotice(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setNotice(null)} />}
               >
                 {notice}
               </Alert>
@@ -497,7 +458,7 @@ export function ModelCard({
         onClose={() => setDialogOpen(false)}
         onSaved={() => {
           setDialogOpen(false);
-          setNotice('Settings saved locally.');
+          setNotice('Settings saved.');
         }}
       />
     </>

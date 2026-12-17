@@ -42,12 +42,12 @@ import {
   setApiKey,
 } from '~/lib/storage';
 import type { Profile, Settings } from '~/lib/types';
-import { safeHostname } from '~/lib/util';
 import { MenuIcon } from '~/ui/icons';
 import { DashboardSidebar } from '~/entrypoints/dashboard/components/DashboardSidebar';
 import { initialTab, TAB_META, type Tab } from '~/entrypoints/dashboard/navigation';
 import { ProfileSection } from '~/entrypoints/dashboard/sections/ProfileSection';
 import { SettingsSection } from '~/entrypoints/dashboard/sections/SettingsSection';
+import { AlertCloseButton } from '~/ui/AlertCloseButton';
 
 interface Banner {
   tone: 'info' | 'success' | 'warn' | 'error';
@@ -162,7 +162,7 @@ export function App() {
           } catch (caught) {
             setBanner({
               tone: 'error',
-              title: 'Could not save profile',
+              title: 'Save failed',
               text: errorMessage(caught),
             });
           }
@@ -203,17 +203,14 @@ export function App() {
       changeTab('profile');
       setBanner({
         tone: 'warn',
-        title: 'Review the parsed CV',
-        text:
-          parsed.warnings.length > 0
-            ? `${parsed.warnings.join(' · ')} — check every field; changes save automatically.`
-            : 'Check every field for parsing mistakes; changes save automatically.',
+        title: 'Review imported CV',
+        text: 'Check parsed fields.',
       });
     } catch (caught) {
       setBanner({
         tone: 'error',
-        title: 'Could not import that PDF',
-        text: `${errorMessage(caught)} You can still paste your CV text into the profile form.`,
+        title: 'Import failed',
+        text: errorMessage(caught),
       });
     } finally {
       setImporting(false);
@@ -224,8 +221,8 @@ export function App() {
     if (!keyStatus.hasKey) {
       setBanner({
         tone: 'error',
-        title: 'Add a model key first',
-        text: 'Configure a model provider and API key in Settings, then autofill your profile from links.',
+        title: 'Model key missing',
+        text: 'Add a key in Settings.',
       });
       return;
     }
@@ -235,7 +232,7 @@ export function App() {
       setBanner({
         tone: 'error',
         title: 'Add profile links',
-        text: 'Paste at least one valid http(s) URL, one per line.',
+        text: 'Paste at least one valid URL.',
       });
       return;
     }
@@ -247,17 +244,12 @@ export function App() {
         origins: profileLinkOrigins(urls),
       });
       if (!granted) {
-        throw new Error(
-          'Chrome permission was not granted to read those profile pages.',
-        );
+        throw new Error('Permission denied.');
       }
 
       const fetched = await fetchProfilePages(urls);
       if (fetched.pages.length === 0) {
-        const details = fetched.errors
-          .map((entry) => `${safeHostname(entry.url)}: ${entry.error}`)
-          .join(' · ');
-        throw new Error(details || 'Could not read any of those links.');
+        throw new Error('Could not read the links.');
       }
 
       const combined = fetched.pages
@@ -273,26 +265,18 @@ export function App() {
       );
       changeTab('profile');
 
-      const warnings = [
-        ...fetched.errors.map(
-          (entry) => `Could not read ${safeHostname(entry.url)}: ${entry.error}`,
-        ),
-        ...parsed.warnings,
-      ];
       setBanner({
         tone: 'warn',
-        title: 'Review the autofilled profile',
+        title: 'Review autofilled profile',
         text:
-          warnings.length > 0
-            ? `${warnings.join(' · ')} — check every field; changes save automatically.`
-            : `Autofilled from ${fetched.pages.length} link${
-                fetched.pages.length === 1 ? '' : 's'
-              }. Check every field; changes save automatically.`,
+          fetched.errors.length > 0
+            ? 'Autofilled with warnings. Check fields.'
+            : 'Autofilled. Check fields.',
       });
     } catch (caught) {
       setBanner({
         tone: 'error',
-        title: 'Could not autofill from links',
+        title: 'Autofill failed',
         text: errorMessage(caught),
       });
     } finally {
@@ -304,7 +288,7 @@ export function App() {
     try {
       const data = await exportAllData();
       downloadJson(data);
-      setBanner({ tone: 'success', text: 'Export downloaded. API key excluded.' });
+      setBanner({ tone: 'success', text: 'Export downloaded.' });
     } catch (caught) {
       setBanner({ tone: 'error', text: errorMessage(caught) });
     }
@@ -324,14 +308,12 @@ export function App() {
     if (!pendingImport) return;
     setImportingData(true);
     try {
-      const result = await importAllData(pendingImport.data);
+      await importAllData(pendingImport.data);
       await loadAll();
       setPendingImport(null);
       setBanner({
         tone: 'success',
-        text: `Imported profile and ${result.documents} saved document set${
-          result.documents === 1 ? '' : 's'
-        }. Re-enter your API key if needed.`,
+        text: 'Import complete.',
       });
     } catch (caught) {
       setBanner({ tone: 'error', text: errorMessage(caught) });
@@ -345,7 +327,7 @@ export function App() {
     await loadAll();
     setBanner({
       tone: 'warn',
-      text: 'All local ApplyPilot data was deleted, including the API key.',
+      text: 'All data deleted.',
     });
   };
 
@@ -496,16 +478,7 @@ export function App() {
             {banner && (
               <Alert
                 severity={banner.tone === 'warn' ? 'warning' : banner.tone}
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setBanner(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setBanner(null)} />}
               >
                 {banner.title && <AlertTitle>{banner.title}</AlertTitle>}
                 {banner.text}

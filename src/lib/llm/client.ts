@@ -57,10 +57,10 @@ function resolveEndpoint(settings: Settings): { url: string; model: string } {
   const model = (settings.llm.model || preset.model).trim();
 
   if (!baseUrl) {
-    throw new LlmError('config', 'Add a base URL for your custom provider in Settings.');
+    throw new LlmError('config', 'Set a base URL in Settings.');
   }
   if (!model) {
-    throw new LlmError('config', 'Add a model name in Settings.');
+    throw new LlmError('config', 'Set a model in Settings.');
   }
 
   const url = baseUrl.endsWith('/chat/completions')
@@ -91,10 +91,7 @@ async function requestCompletion({
   const { url, model } = resolveEndpoint(settings);
   const apiKey = options.apiKey ?? (await getApiKey());
   if (!apiKey) {
-    throw new LlmError(
-      'no_key',
-      'No model key saved. Add one in Settings, then try again.',
-    );
+    throw new LlmError('no_key', 'Add a model key in Settings.');
   }
 
   const body: Record<string, unknown> = {
@@ -134,16 +131,11 @@ async function requestCompletion({
     });
   } catch (error) {
     if (error instanceof DOMException && error.name === 'AbortError') {
-      throw new LlmError(
-        'network',
-        'The model took too long to respond (90 seconds). Try again or pick a faster model.',
-      );
+      throw new LlmError('network', 'Model timed out. Try again.');
     }
-    throw new LlmError(
-      'network',
-      'Could not reach the model provider. Check your connection, base URL, and host permission.',
-      { details: error instanceof Error ? error.message : String(error) },
-    );
+    throw new LlmError('network', 'Could not reach the model provider.', {
+      details: error instanceof Error ? error.message : String(error),
+    });
   } finally {
     clearTimeout(timeout);
   }
@@ -173,27 +165,23 @@ function errorFromResponse(status: number, text: string, retryAfter: string | nu
   const details = truncate(providerMessage(text), 500);
 
   if (status === 401 || status === 403) {
-    return new LlmError(
-      'auth',
-      `The provider rejected your API key (${status}). Check the key and provider in Settings.`,
-      { status, details },
-    );
+    return new LlmError('auth', 'API key rejected. Check Settings.', {
+      status,
+      details,
+    });
   }
   if (status === 429) {
     return new LlmError(
       'rate_limit',
-      `Rate limited by the provider (429). ${
-        retryAfter ? `Retry after ${retryAfter}s. ` : ''
-      }Wait a moment and try again.`,
+      retryAfter ? `Rate limited. Retry in ${retryAfter}s.` : 'Rate limited. Try again.',
       { status, details },
     );
   }
   if (status === 404) {
-    return new LlmError(
-      'config',
-      'Model or endpoint not found (404). Check the model id and base URL in Settings.',
-      { status, details },
-    );
+    return new LlmError('config', 'Model or endpoint not found.', {
+      status,
+      details,
+    });
   }
   if (status === 400) {
     if (
@@ -201,23 +189,20 @@ function errorFromResponse(status: number, text: string, retryAfter: string | nu
         details,
       )
     ) {
-      return new LlmError(
-        'config',
-        'The provider account has insufficient credits. Add credits with the provider, then test the connection again.',
-        { status, details },
-      );
+      return new LlmError('config', 'Provider has no credits left.', {
+        status,
+        details,
+      });
     }
-    return new LlmError(
-      'bad_response',
-      `The provider rejected the request (400). ${truncate(details, 240)}`,
-      { status, details },
-    );
+    return new LlmError('bad_response', 'Request rejected (400).', {
+      status,
+      details,
+    });
   }
-  return new LlmError(
-    'network',
-    `The provider returned ${status}. ${truncate(details, 200)}`,
-    { status, details },
-  );
+  return new LlmError('network', `Provider error (${status}).`, {
+    status,
+    details,
+  });
 }
 
 interface CompletionPayload {
@@ -233,7 +218,7 @@ function parseCompletion(text: string, model: string): { content: string; model:
   try {
     payload = JSON.parse(text) as CompletionPayload;
   } catch {
-    throw new LlmError('bad_response', 'The provider returned a non-JSON response.', {
+    throw new LlmError('bad_response', 'Invalid provider response.', {
       details: truncate(text, 300),
     });
   }
@@ -247,17 +232,15 @@ function parseCompletion(text: string, model: string): { content: string; model:
   }
 
   if (!content.trim()) {
-    throw new LlmError('bad_response', 'The provider returned an empty message.', {
+    throw new LlmError('bad_response', 'Empty provider response.', {
       details: truncate(text, 300),
     });
   }
 
   if (choice?.finish_reason === 'length') {
-    throw new LlmError(
-      'bad_response',
-      'The model ran out of output tokens before it finished. Try again or switch models.',
-      { details: truncate(content, 300) },
-    );
+    throw new LlmError('bad_response', 'Model hit output limit.', {
+      details: truncate(content, 300),
+    });
   }
 
   return { content, model };
@@ -301,11 +284,9 @@ export function parseJsonObject(raw: string): unknown {
   try {
     return extractJson(raw);
   } catch (error) {
-    throw new LlmError(
-      'bad_response',
-      'The model returned invalid JSON. Try again or switch models.',
-      { details: error instanceof Error ? error.message : String(error) },
-    );
+    throw new LlmError('bad_response', 'Invalid model JSON.', {
+      details: error instanceof Error ? error.message : String(error),
+    });
   }
 }
 

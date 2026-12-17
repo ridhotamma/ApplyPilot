@@ -26,6 +26,7 @@ import {
   patchById,
   removeById,
 } from '~/entrypoints/dashboard/sections/profile/profile-helpers';
+import { AlertCloseButton } from '~/ui/AlertCloseButton';
 
 type EditingEducation = { item: EducationItem; isNew: boolean };
 
@@ -229,7 +230,7 @@ export function EducationEditor({
       wasNew ? [...items, next] : patchById(items, next.id, next),
     );
     setDialogOpen(false);
-    setFeedback(wasNew ? 'Education added.' : 'Education updated.');
+    setFeedback('Saved.');
   };
 
   return (
@@ -254,16 +255,7 @@ export function EducationEditor({
             {feedback && (
               <Alert
                 severity="success"
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setFeedback(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setFeedback(null)} />}
               >
                 {feedback}
               </Alert>
@@ -327,7 +319,7 @@ export function EducationEditor({
                     }
                     onRemove={() => {
                       onChange(removeById(items, education.id));
-                      setFeedback('Education deleted.');
+                      setFeedback('Deleted.');
                     }}
                   />
                 );

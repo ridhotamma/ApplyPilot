@@ -26,7 +26,7 @@ Generic auto-appliers send the same CV everywhere and automate form submission. 
 - Tailored documents in English or Bahasa Indonesia (auto-detected from the JD or chosen in Settings).
 - Fact validation: existing experience IDs only, bullets cannot outnumber the source, skills must exist in the profile, and invented four-digit years are rejected.
 - Live editing and preview for both documents.
-- Local **ATS Check**: reads the generated CV PDF like an ATS parser and compares it with the current job description using `@veriworkly/ats-engine`, showing readiness/job-match scores, requirement evidence, missing keywords, and prioritized fixes entirely on-device.
+- Local **ATS Check**: reads the generated CV PDF like an ATS parser and compares it with the current job description using `@veriworkly/ats-engine`, auto-fills missing keywords into Skills to clear keyword gaps, and shows readiness/job-match scores, requirement evidence, and prioritized fixes entirely on-device. Alert messages stay concise with one-click X dismiss buttons.
 - ATS-friendly single-column PDFs via jsPDF for CV and cover letter.
 - Copy cover letter text to clipboard for pasting directly into an application form.
 - Generated documents are saved locally per job URL and restored when you reopen the panel on that job.

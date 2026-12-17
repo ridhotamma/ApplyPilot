@@ -12,9 +12,7 @@ export async function handleContentRequest(request: ContentRequest): Promise<unk
     case 'GET_JOB': {
       const job = adapter.getJob(document, location.href);
       if (!job) {
-        throw new Error(
-          'Could not read this job page. Wait for it to finish loading, or use manual capture.',
-        );
+        throw new Error('Could not read this page yet.');
       }
       return job satisfies JobContext;
     }

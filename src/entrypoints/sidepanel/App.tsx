@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Alert from '@mui/material/Alert';
-import AlertTitle from '@mui/material/AlertTitle';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -36,6 +35,7 @@ import { SetupBanner } from '~/entrypoints/sidepanel/components/SetupBanner';
 import { SidepanelHeader } from '~/entrypoints/sidepanel/components/SidepanelHeader';
 import { useActiveJob } from '~/entrypoints/sidepanel/hooks/useActiveJob';
 import { useProfileData } from '~/entrypoints/sidepanel/hooks/useProfileData';
+import { AlertCloseButton } from '~/ui/AlertCloseButton';
 
 export function App() {
   const { ready, profile, settings, hasKey } = useProfileData();
@@ -140,6 +140,21 @@ export function App() {
     return next;
   };
 
+  const autoFillCvFromAts = useCallback(
+    async (nextCv: CvDocument) => {
+      if (!job) return;
+      const saved: CvDocument = {
+        ...nextCv,
+        edited: true,
+        updatedAt: Date.now(),
+      };
+      await saveCvForJob(job, saved);
+      setCv(saved);
+      setDirtyCv(false);
+    },
+    [job],
+  );
+
   const patchCv = (patch: Partial<CvDocument>) => {
     if (!cv) return;
     setCv({ ...cv, ...patch });
@@ -172,7 +187,7 @@ export function App() {
   const saveCvEdits = async () => {
     try {
       await persistCvEdits();
-      setNotice('CV/resume edits saved.');
+      setNotice('CV saved.');
     } catch (caught) {
       setError(errorMessage(caught));
     }
@@ -181,7 +196,7 @@ export function App() {
   const saveLetterEdits = async () => {
     try {
       await persistLetterEdits();
-      setNotice('Cover letter edits saved.');
+      setNotice('Cover letter saved.');
     } catch (caught) {
       setError(errorMessage(caught));
     }
@@ -190,13 +205,11 @@ export function App() {
   const generateCv = async () => {
     if (!profile || !settings || !job) return;
     if (!hasKey) {
-      setError('Add a model key in Settings before generating documents.');
+      setError('Add a model key first.');
       return;
     }
     if (missingCore) {
-      setError(
-        'Your master profile needs a full name, email, and at least one work experience before generating documents.',
-      );
+      setError('Complete your profile first.');
       return;
     }
 
@@ -221,7 +234,7 @@ export function App() {
       setDirtyCv(false);
       setCvPreview(false);
       setNotice(
-        `CV/resume generated in ${data.cv.language.toUpperCase()} with ${data.model}. Download the PDF and upload it manually.`,
+        `CV ready (${data.cv.language.toUpperCase()}). Download and upload manually.`,
       );
     } catch (caught) {
       setError(errorMessage(caught));
@@ -233,13 +246,11 @@ export function App() {
   const generateCoverLetter = async () => {
     if (!profile || !settings || !job) return;
     if (!hasKey) {
-      setError('Add a model key in Settings before generating documents.');
+      setError('Add a model key first.');
       return;
     }
     if (missingCore) {
-      setError(
-        'Your master profile needs a full name, email, and at least one work experience before generating documents.',
-      );
+      setError('Complete your profile first.');
       return;
     }
 
@@ -277,9 +288,7 @@ export function App() {
       setCoverLetter(next);
       setDirtyLetter(false);
       setLetterPreview(false);
-      setNotice(
-        `Cover letter generated in ${data.coverLetter.language.toUpperCase()} with ${data.model}. Copy or download it, then paste it on the application page.`,
-      );
+      setNotice('Cover letter ready. Copy or download.');
     } catch (caught) {
       setError(errorMessage(caught));
     } finally {
@@ -293,7 +302,7 @@ export function App() {
       const version = (await persistCvEdits()) ?? cv;
       const pdf = buildCvPdf(profile, version, job);
       downloadPdf(pdf);
-      setNotice(`Downloaded ${pdf.fileName}`);
+      setNotice('CV PDF downloaded.');
     } catch (caught) {
       setError(errorMessage(caught));
     }
@@ -315,7 +324,7 @@ export function App() {
       const letter = (await persistLetterEdits()) ?? coverLetter;
       const pdf = buildCoverLetterPdf(profile, letter, job, cv?.headline);
       downloadPdf(pdf);
-      setNotice(`Downloaded ${pdf.fileName}`);
+      setNotice('Cover letter PDF downloaded.');
     } catch (caught) {
       setError(errorMessage(caught));
     }
@@ -336,9 +345,9 @@ export function App() {
     try {
       const letter = (await persistLetterEdits()) ?? coverLetter;
       await navigator.clipboard.writeText(coverLetterText(letter));
-      setNotice('Cover letter copied to clipboard.');
+      setNotice('Cover letter copied.');
     } catch {
-      setError('Clipboard access was blocked. Select the text and copy it manually.');
+      setError('Clipboard blocked. Copy manually.');
     }
   };
 
@@ -346,7 +355,7 @@ export function App() {
     if (!profile) return;
     const description = manual.description.trim();
     if (manual.title.trim().length < 2 || description.length < 80) {
-      setError('Add a job title and at least a few sentences of description.');
+      setError('Add a title and description.');
       return;
     }
 
@@ -422,18 +431,8 @@ export function App() {
             {error && job && (
               <Alert
                 severity="error"
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setError(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setError(null)} />}
               >
-                <AlertTitle>Something went wrong</AlertTitle>
                 {error}
               </Alert>
             )}
@@ -441,16 +440,7 @@ export function App() {
             {notice && (
               <Alert
                 severity="info"
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setNotice(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setNotice(null)} />}
               >
                 {notice}
               </Alert>
@@ -526,6 +516,7 @@ export function App() {
                       profile={profile}
                       cv={cv}
                       job={job}
+                      onCvAutoFill={autoFillCvFromAts}
                     />
                     <CvEditorCard
                       profile={profile}

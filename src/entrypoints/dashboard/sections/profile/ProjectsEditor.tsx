@@ -29,6 +29,7 @@ import {
   patchById,
   removeById,
 } from '~/entrypoints/dashboard/sections/profile/profile-helpers';
+import { AlertCloseButton } from '~/ui/AlertCloseButton';
 
 type EditingProject = { item: ProjectItem; isNew: boolean };
 
@@ -235,7 +236,7 @@ export function ProjectsEditor({
       wasNew ? [...items, next] : patchById(items, next.id, next),
     );
     setDialogOpen(false);
-    setFeedback(wasNew ? 'Project added.' : 'Project updated.');
+    setFeedback('Saved.');
   };
 
   return (
@@ -260,16 +261,7 @@ export function ProjectsEditor({
             {feedback && (
               <Alert
                 severity="success"
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setFeedback(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setFeedback(null)} />}
               >
                 {feedback}
               </Alert>
@@ -333,7 +325,7 @@ export function ProjectsEditor({
                     }
                     onRemove={() => {
                       onChange(removeById(items, project.id));
-                      setFeedback('Project deleted.');
+                      setFeedback('Deleted.');
                     }}
                   />
                 );

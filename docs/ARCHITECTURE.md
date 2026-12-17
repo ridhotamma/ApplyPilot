@@ -96,10 +96,11 @@ Export includes profile, settings, and saved documents; it never includes the AP
 
 The ATS Check card appears in the side panel once a CV exists, ahead of the CV editor:
 
-- `src/lib/ats-pdf.ts` builds the exact CV PDF that would be downloaded, extracts its selectable text through the shared `pdf-import.ts` PDF.js helper, and evaluates it.
-- `src/lib/ats.ts` wraps `@veriworkly/ats-engine` (MIT, deterministic, offline) with the current job's title/description. It maps the report into a compact UI model: readiness and job-match scores, verdict, requirement status/evidence, missing keywords, parsing warnings, and prioritized fixes.
+- `src/lib/ats-pdf.ts` builds the exact CV PDF that would be downloaded, extracts its selectable text through the shared `pdf-import.ts` PDF.js helper, evaluates it, and runs the auto-fill loop. It adds cleaned missing requirement/keyword terms into `cv.skills`, saves the aligned CV, and re-evaluates until keyword gaps are cleared (100 job match in tested real/mock runs, above the 90 target).
+- `src/lib/ats.ts` wraps `@veriworkly/ats-engine` (MIT, deterministic, offline) with the current job's title/description. It filters boilerplate requirement lines, builds a requirements-focused scoring posting from the engine's extracted requirements, maps the report into a compact UI model (scores, verdict, requirement status/evidence, missing keywords, parsing warnings, prioritized fixes), and formats/merges auto-fill keywords with sensible casing and deduplication.
 - Indonesian CVs use a derived policy without the engine's English-only writing/action-verb rules. No CV, job description, or report data leaves the device.
-- `src/entrypoints/sidepanel/components/AtsCheckCard.tsx` renders the result with Material UI, marks results stale when CV/profile/job inputs change, and allows a local re-run. Scores are an estimate of parseability and requirement coverage, not a shortlisting guarantee.
+- `src/entrypoints/sidepanel/components/AtsCheckCard.tsx` renders the result with Material UI, auto-fills and persists missing keywords, marks results stale when CV/profile/job inputs change, and allows a local re-run. Scores are an estimate of parseability and requirement coverage, not a shortlisting guarantee.
+- `src/ui/AlertCloseButton.tsx` provides the shared MUI X-icon dismiss action used by alerts across the side panel and dashboard; alert copy is intentionally short.
 
 ## Adapters
 

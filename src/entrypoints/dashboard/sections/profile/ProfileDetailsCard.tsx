@@ -21,6 +21,7 @@ import { validateProfileDetails } from '~/lib/validation';
 import { useFormValidation } from '~/ui/useFormValidation';
 import { EditIcon } from '~/ui/icons';
 import { normalizeTags } from '~/entrypoints/dashboard/sections/profile/profile-helpers';
+import { AlertCloseButton } from '~/ui/AlertCloseButton';
 
 type LinkKey = keyof Profile['links'];
 
@@ -288,16 +289,7 @@ export function ProfileDetailsCard({
             {feedback && (
               <Alert
                 severity="success"
-                action={
-                  <Button
-                    size="small"
-                    variant="outlined"
-                    color="inherit"
-                    onClick={() => setFeedback(null)}
-                  >
-                    Dismiss
-                  </Button>
-                }
+                action={<AlertCloseButton onClose={() => setFeedback(null)} />}
               >
                 {feedback}
               </Alert>
@@ -538,7 +530,7 @@ export function ProfileDetailsCard({
         onApply={(next) => {
           onChange(next);
           setDialogOpen(false);
-          setFeedback('Profile details updated.');
+          setFeedback('Saved.');
         }}
       />
     </>

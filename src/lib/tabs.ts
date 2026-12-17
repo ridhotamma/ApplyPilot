@@ -33,7 +33,7 @@ export async function sendToTab<T extends ContentRequest['type']>(
 ): Promise<ContentResponseData[T]> {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
-      reject(new Error('The page did not respond. Reload the tab once, then retry.'));
+      reject(new Error('Page did not respond. Reload and retry.'));
     }, timeoutMs);
 
     browser.tabs
@@ -42,7 +42,7 @@ export async function sendToTab<T extends ContentRequest['type']>(
         clearTimeout(timer);
         const typed = response as RuntimeResponse<ContentResponseData[T]> | undefined;
         if (!typed) {
-          reject(new Error('The page returned an empty response. Reload the tab once.'));
+          reject(new Error('Empty page response. Reload.'));
           return;
         }
         if (typed.ok) resolve(typed.data);
@@ -53,11 +53,7 @@ export async function sendToTab<T extends ContentRequest['type']>(
         const messageText =
           error instanceof Error ? error.message : 'Could not reach the page.';
         if (/receiving end does not exist|could not establish connection/i.test(messageText)) {
-          reject(
-            new Error(
-              'ApplyPilot is not attached to this tab yet. Reload the page once, then retry.',
-            ),
-          );
+          reject(new Error('Reload this tab to reconnect.'));
         } else {
           reject(error instanceof Error ? error : new Error(messageText));
         }

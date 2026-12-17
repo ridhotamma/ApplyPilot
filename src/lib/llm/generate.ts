@@ -103,9 +103,7 @@ export function validateCv(
   const warnings: string[] = [];
 
   if (parsed.language !== requestedLanguage) {
-    errors.push(
-      `Output language was "${parsed.language}" but "${requestedLanguage}" was requested.`,
-    );
+    errors.push('Wrong output language.');
   }
 
   const profileById = new Map(profile.experience.map((exp) => [exp.id, exp]));
@@ -115,11 +113,11 @@ export function validateCv(
   for (const item of parsed.experience) {
     const source = profileById.get(item.id);
     if (!source) {
-      errors.push(`Unknown experience id "${item.id}".`);
+      errors.push(`Unknown role: ${item.id}.`);
       continue;
     }
     if (seenIds.has(item.id)) {
-      errors.push(`Experience id "${item.id}" appeared more than once.`);
+      errors.push(`Duplicate role: ${item.id}.`);
       continue;
     }
     seenIds.add(item.id);
@@ -137,13 +135,11 @@ export function validateCv(
 
     const bullets = uniqueStrings(item.bullets.map(normalizeBullet)).slice(0, 6);
     if (bullets.length === 0) {
-      errors.push(`Role "${source.title}" has no bullets.`);
+      errors.push(`No bullets: ${source.title}.`);
       continue;
     }
     if (bullets.length > sourceBullets.length) {
-      errors.push(
-        `Role "${source.title}" has ${bullets.length} bullets but the profile only has ${sourceBullets.length}.`,
-      );
+      errors.push(`Too many bullets: ${source.title}.`);
       continue;
     }
     experience.push({ id: item.id, bullets });
@@ -163,11 +159,9 @@ export function validateCv(
               : [roleFallbackBullet(source)],
         });
       }
-      warnings.push(
-        'The model returned no experience entries; used profile experience as a fallback.',
-      );
+      warnings.push('Used profile experience fallback.');
     } else {
-      errors.push('No valid experience entries were returned.');
+      errors.push('No valid roles.');
     }
   }
 
@@ -178,12 +172,12 @@ export function validateCv(
     if (allowedSkills.has(canonical)) {
       if (!skills.includes(canonical)) skills.push(canonical);
     } else {
-      warnings.push(`Removed skill not present in profile: ${rawSkill}`);
+      warnings.push(`Ignored skill: ${rawSkill}`);
     }
   }
   if (skills.length === 0 && profile.skills.length > 0) {
     skills.push(...profile.skills.slice(0, 12));
-    warnings.push('The model returned no valid skills; used the profile skill list instead.');
+    warnings.push('Used profile skills fallback.');
   }
 
   const allowedYears = profileYears(profile);
@@ -194,9 +188,7 @@ export function validateCv(
   ].join('\n');
   const unknownYears = unknownYearsIn(generatedText, allowedYears);
   if (unknownYears.length > 0) {
-    errors.push(
-      `Generated text contains a year not found in the profile: ${unknownYears.join(', ')}.`,
-    );
+    errors.push(`Unknown year: ${unknownYears.join(', ')}.`);
   }
 
   return {
@@ -224,9 +216,7 @@ export function validateCoverLetter(
   const warnings: string[] = [];
 
   if (parsed.language !== requestedLanguage) {
-    errors.push(
-      `Output language was "${parsed.language}" but "${requestedLanguage}" was requested.`,
-    );
+    errors.push('Wrong output language.');
   }
 
   const paragraphs = parsed.paragraphs
@@ -246,9 +236,7 @@ export function validateCoverLetter(
   const minWords = requestedLanguage === 'id' ? 130 : 150;
   const maxWords = requestedLanguage === 'id' ? 340 : 380;
   if (words < minWords || words > maxWords) {
-    warnings.push(
-      `Cover letter is ${words} words (target ${requestedLanguage === 'id' ? '150–280' : '180–320'}).`,
-    );
+    warnings.push(`Length: ${words} words.`);
   }
 
   const unknownYears = unknownYearsIn(
@@ -256,9 +244,7 @@ export function validateCoverLetter(
     profileYears(profile),
   );
   if (unknownYears.length > 0) {
-    errors.push(
-      `Generated cover letter contains a year not found in the profile: ${unknownYears.join(', ')}.`,
-    );
+    errors.push(`Unknown year: ${unknownYears.join(', ')}.`);
   }
 
   return {
@@ -281,7 +267,7 @@ export async function generateCv(
   if (!job.description || job.description.trim().length < 80) {
     throw new LlmError(
       'config',
-      'This job has too little description to tailor against. Open the full job page and capture it again.',
+      'Job description is too short.',
     );
   }
 
@@ -323,7 +309,7 @@ export async function generateCv(
     if (!parsed.success) {
       throw new LlmError(
         'validation',
-        `The model could not produce a valid, factual CV after a repair attempt: ${schemaIssueMessage(parsed.error.issues, true)}`,
+        'Invalid CV output. Try again.',
         { details: truncate(raw, 800) },
       );
     }
@@ -331,7 +317,7 @@ export async function generateCv(
     if (validation.errors.length > 0) {
       throw new LlmError(
         'validation',
-        `Fact check failed: ${validation.errors.join(' | ')}`,
+        'CV fact check failed.',
         { details: truncate(raw, 800) },
       );
     }
@@ -365,7 +351,7 @@ export async function generateCoverLetter(
   if (!job.description || job.description.trim().length < 80) {
     throw new LlmError(
       'config',
-      'This job has too little description to tailor against. Open the full job page and capture it again.',
+      'Job description is too short.',
     );
   }
 
@@ -407,7 +393,7 @@ export async function generateCoverLetter(
     if (!parsed.success) {
       throw new LlmError(
         'validation',
-        `The model could not produce a valid cover letter after a repair attempt: ${schemaIssueMessage(parsed.error.issues, true)}`,
+        'Invalid cover letter output. Try again.',
         { details: truncate(raw, 800) },
       );
     }
@@ -415,7 +401,7 @@ export async function generateCoverLetter(
     if (validation.errors.length > 0) {
       throw new LlmError(
         'validation',
-        `Cover letter fact check failed: ${validation.errors.join(' | ')}`,
+        'Cover letter fact check failed.',
         { details: truncate(raw, 800) },
       );
     }
@@ -455,11 +441,9 @@ export async function parseCvText(
   const value = parseJsonObject(raw);
   const parsed = ParsedCvSchema.safeParse(value);
   if (!parsed.success) {
-    throw new LlmError(
-      'bad_response',
-      `Could not read the parsed CV: ${schemaIssueMessage(parsed.error.issues, false)}`,
-      { details: truncate(raw, 600) },
-    );
+    throw new LlmError('bad_response', 'Could not parse CV.', {
+      details: truncate(raw, 600),
+    });
   }
 
   return {
