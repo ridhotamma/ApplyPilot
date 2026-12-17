@@ -138,6 +138,7 @@ function SubItem({
       elevation={0}
       sx={{
         m: 0,
+        overflow: 'hidden',
         border: 1,
         borderColor: 'divider',
         borderRadius: '12px !important',
@@ -151,6 +152,10 @@ function SubItem({
         sx={{
           px: 2,
           minHeight: 0,
+          cursor: 'pointer',
+          transition: 'background-color 150ms ease',
+          '&:hover': { backgroundColor: 'rgba(10, 19, 23, 0.04)' },
+          '&.Mui-focusVisible': { backgroundColor: 'rgba(10, 19, 23, 0.06)' },
           '&.Mui-expanded': { minHeight: 0 },
           '& .MuiAccordionSummary-content': { my: 0.75 },
         }}
@@ -313,6 +318,7 @@ function JobHistoryRow({
       elevation={0}
       sx={{
         m: 0,
+        overflow: 'hidden',
         border: 1,
         borderColor: 'divider',
         borderRadius: '16px !important',
@@ -326,6 +332,10 @@ function JobHistoryRow({
         sx={{
           px: 2.25,
           minHeight: 0,
+          cursor: 'pointer',
+          transition: 'background-color 150ms ease',
+          '&:hover': { backgroundColor: 'rgba(10, 19, 23, 0.04)' },
+          '&.Mui-focusVisible': { backgroundColor: 'rgba(10, 19, 23, 0.06)' },
           '&.Mui-expanded': { minHeight: 0 },
           '& .MuiAccordionSummary-content': { my: 1, minWidth: 0 },
         }}
@@ -386,8 +396,8 @@ function JobHistoryRow({
           </Box>
         </Stack>
       </AccordionSummary>
-      <AccordionDetails sx={{ px: 2.25, pb: 2.25, pt: 0 }}>
-        <Stack spacing={1.25}>
+      <AccordionDetails sx={{ px: 2.25, pb: 2.25, pt: 1.5 }}>
+        <Stack spacing={1.25} useFlexGap>
           {group.coverLetter && (
             <SubItem
               title="Cover letter"
@@ -560,7 +570,9 @@ export function HistorySection({
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [clearOpen, setClearOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const searchLabelShrunk = searchFocused || query.length > 0;
   const groups = useMemo(() => groupHistory(history), [history]);
   const searchTerms = useMemo(
     () =>
@@ -656,11 +668,22 @@ export function HistorySection({
                 <TextField
                   label="Search job or company"
                   value={query}
+                  onFocus={() => setSearchFocused(true)}
+                  onBlur={() => setSearchFocused(false)}
                   onChange={(event) => {
                     setQuery(event.target.value);
                     setVisibleCount(PAGE_SIZE);
                   }}
                   slotProps={{
+                    inputLabel: {
+                      shrink: searchLabelShrunk,
+                      sx: searchLabelShrunk
+                        ? undefined
+                        : {
+                            transform: 'translate(38px, 9px) scale(1)',
+                            maxWidth: 'calc(100% - 48px)',
+                          },
+                    },
                     input: {
                       startAdornment: (
                         <InputAdornment position="start">
@@ -681,7 +704,7 @@ export function HistorySection({
                   </Typography>
                 ) : (
                   <>
-                    <Stack spacing={1.5}>
+                    <Stack spacing={1.5} useFlexGap>
                       {visible.map((group) => (
                         <JobHistoryRow
                           key={group.key}
