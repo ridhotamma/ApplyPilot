@@ -68,6 +68,7 @@ export const PDF_MARGIN_MM = 16;
 export const PDF_MAX_IMPORT_BYTES = 15 * 1024 * 1024;
 export const STORAGE_LIMITS = {
   documents: 200,
+  history: 500,
   diagnostics: 100,
 } as const;
 

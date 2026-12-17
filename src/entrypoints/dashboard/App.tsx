@@ -32,7 +32,9 @@ import {
 } from '~/lib/profile-links';
 import {
   clearAllData,
+  clearHistory,
   exportAllData,
+  getHistory,
   getKeyStatus,
   getProfile,
   getSettings,
@@ -40,11 +42,13 @@ import {
   saveProfile,
   saveSettings,
   setApiKey,
+  STORAGE_KEYS,
 } from '~/lib/storage';
-import type { Profile, Settings } from '~/lib/types';
+import type { HistoryEvent, Profile, Settings } from '~/lib/types';
 import { MenuIcon } from '~/ui/icons';
 import { DashboardSidebar } from '~/entrypoints/dashboard/components/DashboardSidebar';
 import { initialTab, TAB_META, type Tab } from '~/entrypoints/dashboard/navigation';
+import { HistorySection } from '~/entrypoints/dashboard/sections/HistorySection';
 import { ProfileSection } from '~/entrypoints/dashboard/sections/ProfileSection';
 import { SettingsSection } from '~/entrypoints/dashboard/sections/SettingsSection';
 import { AlertCloseButton } from '~/ui/AlertCloseButton';
@@ -69,6 +73,7 @@ export function App() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileDraft, setProfileDraft] = useState<Profile | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
+  const [historyEntries, setHistoryEntries] = useState<HistoryEvent[]>([]);
   const [keyStatus, setKeyStatus] = useState({ hasKey: false });
   const [banner, setBanner] = useState<Banner | null>(null);
   const [importing, setImporting] = useState(false);
@@ -84,16 +89,19 @@ export function App() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [nextProfile, nextSettings, nextKeyStatus] = await Promise.all([
-        getProfile(),
-        getSettings(),
-        getKeyStatus(),
-      ]);
+      const [nextProfile, nextSettings, nextKeyStatus, nextHistory] =
+        await Promise.all([
+          getProfile(),
+          getSettings(),
+          getKeyStatus(),
+          getHistory(),
+        ]);
       setProfile(nextProfile);
       setProfileDraft(nextProfile);
       savedProfileFingerprintRef.current = profileFingerprint(nextProfile);
       setSettings(nextSettings);
       setKeyStatus(nextKeyStatus);
+      setHistoryEntries(nextHistory);
     } finally {
       setLoading(false);
     }
@@ -102,6 +110,21 @@ export function App() {
   useEffect(() => {
     void loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    const listener = (
+      changes: Record<string, { newValue?: unknown }>,
+      area: string,
+    ) => {
+      if (area !== 'local') return;
+      const nextHistory = changes[STORAGE_KEYS.history]?.newValue;
+      if (Array.isArray(nextHistory)) {
+        setHistoryEntries(nextHistory as HistoryEvent[]);
+      }
+    };
+    browser.storage.onChanged.addListener(listener);
+    return () => browser.storage.onChanged.removeListener(listener);
+  }, []);
 
   const scrollToProfileDetails = useCallback(() => {
     let attempts = 0;
@@ -329,6 +352,16 @@ export function App() {
       tone: 'warn',
       text: 'All data deleted.',
     });
+  };
+
+  const clearHistoryData = async () => {
+    try {
+      await clearHistory();
+      setHistoryEntries([]);
+      setBanner({ tone: 'success', text: 'History cleared.' });
+    } catch (caught) {
+      setBanner({ tone: 'error', text: errorMessage(caught) });
+    }
   };
 
   const saveSettingsDraft = async (nextSettings: Settings, apiKey: string) => {
@@ -588,6 +621,13 @@ export function App() {
               />
             )}
 
+            {tab === 'history' && (
+              <HistorySection
+                history={historyEntries}
+                onClearHistory={() => void clearHistoryData()}
+              />
+            )}
+
             {tab === 'settings' && settings && (
               <SettingsSection
                 settings={settings}
@@ -619,7 +659,7 @@ export function App() {
             sx={{ fontSize: 14, lineHeight: 1.6, color: 'text.secondary' }}
           >
             {pendingImport
-              ? `Replace your current profile, settings, and saved documents with "${pendingImport.name}"? Anything not contained in this file will be overwritten. The API key is not included.`
+              ? `Replace your current profile, settings, saved documents, and history with "${pendingImport.name}"? Anything not contained in this file will be overwritten. The API key is not included.`
               : ''}
           </DialogContentText>
         </DialogContent>

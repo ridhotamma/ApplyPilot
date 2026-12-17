@@ -7,13 +7,15 @@ import ListItemText from '@mui/material/ListItemText';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import { browser } from 'wxt/browser';
-import { ProfileIcon, SettingsIcon } from '~/ui/icons';
+import { HistoryIcon, ProfileIcon, SettingsIcon } from '~/ui/icons';
 import { DASHBOARD_TABS, type Tab } from '~/entrypoints/dashboard/navigation';
 
 function navIcon(id: Tab) {
   switch (id) {
     case 'profile':
       return <ProfileIcon fontSize="small" />;
+    case 'history':
+      return <HistoryIcon fontSize="small" />;
     case 'settings':
       return <SettingsIcon fontSize="small" />;
   }

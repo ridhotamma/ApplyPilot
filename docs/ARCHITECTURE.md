@@ -22,6 +22,7 @@ Job detail tab
         ├─ Generate cover letter → background LLM_GENERATE_COVER_LETTER
         ├─ edit/preview (React state + storage)
         ├─ ATS Check → generated CV PDF text + @veriworkly/ats-engine (local)
+        ├─ history events → ap.history (job captured, CV/cover letter generated)
         └─ download PDF / copy text
 
 Background service worker
@@ -31,6 +32,7 @@ Background service worker
 
 Dashboard
   ├─ ProfileSection (auto-saving profile + PDF import + link autofill)
+  ├─ HistorySection (captured jobs + generated documents from ap.history)
   └─ SettingsSection (provider/key/language + data export/import)
 ```
 
@@ -75,10 +77,18 @@ Runtime requests (UI → background):
 | `ap.profile` | Master `Profile` |
 | `ap.settings` | `Settings` (`llm`, `languageMode`) |
 | `ap.documents` | `SavedDocuments[]` capped at 200, keyed by `jobId` with latest generated/edited CV and cover letter |
+| `ap.history` | `HistoryEvent[]` capped at 500; captured jobs (`job_captured`, deduped per job) and generated documents (`cv_generated`, `cover_letter_generated`) with job snapshot, language, model, and timestamp |
 | `ap.diagnostics` | Small capped diagnostic log for background errors |
 | `ap.llmKey` | API key stored locally; never exported |
 
-Export includes profile, settings, and saved documents; it never includes the API key.
+Export includes profile, settings, saved documents, and history; it never includes the API key. History writes use a dedicated serialized queue so concurrent CV/cover-letter generation cannot drop events.
+
+## History
+
+- `src/lib/storage.ts` exposes `getHistory`, `saveHistory`, `clearHistory`, `recordJobCaptured`, and `recordDocumentGenerated`. Job captures are deduplicated by `jobId`; generation events append newest-first and are capped by `STORAGE_LIMITS.history`.
+- The side panel records a job capture when a new active job is detected (including manual capture) and records generation events after CV/cover-letter generation succeeds.
+- `src/entrypoints/dashboard/sections/HistorySection.tsx` renders the dashboard **History** page with type filter toggle buttons, counts, 25-row pagination, external job links, empty state, and clear-history confirmation. Dashboard storage listeners update the list live.
+- History is included in JSON export/import and removed by delete-all-data.
 
 ## LLM pipeline
 

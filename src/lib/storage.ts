@@ -6,18 +6,24 @@ import type {
   CoverLetterDocument,
   CvDocument,
   Diagnostic,
+  HistoryEvent,
+  HistoryEventType,
   Job,
+  Language,
   Profile,
   SavedDocuments,
   Settings,
 } from '~/lib/types';
+import { uid } from '~/lib/util';
 
 let documentWriteQueue: Promise<unknown> = Promise.resolve();
+let historyWriteQueue: Promise<unknown> = Promise.resolve();
 
 export const STORAGE_KEYS = {
   profile: 'ap.profile',
   settings: 'ap.settings',
   documents: 'ap.documents',
+  history: 'ap.history',
   diagnostics: 'ap.diagnostics',
   llmKey: 'ap.llmKey',
 } as const;
@@ -197,6 +203,96 @@ export async function saveCoverLetterForJob(
   );
 }
 
+export async function getHistory(): Promise<HistoryEvent[]> {
+  return getList<HistoryEvent>(STORAGE_KEYS.history);
+}
+
+export async function saveHistory(events: HistoryEvent[]): Promise<void> {
+  await setList(STORAGE_KEYS.history, events, STORAGE_LIMITS.history);
+}
+
+export async function clearHistory(): Promise<void> {
+  await enqueueHistoryWrite(() => setLocal(STORAGE_KEYS.history, []));
+}
+
+function enqueueHistoryWrite<T>(task: () => Promise<T>): Promise<T> {
+  const next = historyWriteQueue.catch(() => undefined).then(task);
+  historyWriteQueue = next.then(
+    () => undefined,
+    () => undefined,
+  );
+  return next;
+}
+
+function historyJobSnapshot(job: Job): Omit<
+  HistoryEvent,
+  'id' | 'type' | 'at' | 'model'
+> {
+  return {
+    jobId: job.id,
+    platform: job.platform,
+    url: job.url,
+    title: job.title,
+    company: job.company,
+    location: job.location,
+    salary: job.salary,
+    employmentType: job.employmentType,
+    language: job.language,
+  };
+}
+
+export async function recordJobCaptured(job: Job): Promise<HistoryEvent> {
+  return enqueueHistoryWrite(async () => {
+    const history = await getHistory();
+    const snapshot = historyJobSnapshot(job);
+    const existingIndex = history.findIndex(
+      (entry) => entry.type === 'job_captured' && entry.jobId === job.id,
+    );
+
+    if (existingIndex >= 0) {
+      const existing = history[existingIndex]!;
+      const updated: HistoryEvent = { ...existing, ...snapshot };
+      const changed = (Object.keys(updated) as (keyof HistoryEvent)[]).some(
+        (key) => updated[key] !== existing[key],
+      );
+      if (!changed) return existing;
+      const next = [...history];
+      next.splice(existingIndex, 1, updated);
+      await saveHistory(next);
+      return updated;
+    }
+
+    const entry: HistoryEvent = {
+      id: uid('hist'),
+      type: 'job_captured',
+      at: Date.now(),
+      ...snapshot,
+    };
+    await saveHistory([entry, ...history]);
+    return entry;
+  });
+}
+
+export async function recordDocumentGenerated(
+  type: Extract<HistoryEventType, 'cv_generated' | 'cover_letter_generated'>,
+  job: Job,
+  details: { language: Language; model: string },
+): Promise<HistoryEvent> {
+  return enqueueHistoryWrite(async () => {
+    const entry: HistoryEvent = {
+      id: uid('hist'),
+      type,
+      at: Date.now(),
+      ...historyJobSnapshot(job),
+      language: details.language,
+      model: details.model.trim() || undefined,
+    };
+    const history = await getHistory();
+    await saveHistory([entry, ...history]);
+    return entry;
+  });
+}
+
 export async function getDiagnostics(): Promise<Diagnostic[]> {
   return getList<Diagnostic>(STORAGE_KEYS.diagnostics);
 }
@@ -221,13 +317,15 @@ export interface ExportedData {
   profile: Profile;
   settings: Settings;
   documents: SavedDocuments[];
+  history: HistoryEvent[];
 }
 
 export async function exportAllData(): Promise<ExportedData> {
-  const [profile, settings, documents] = await Promise.all([
+  const [profile, settings, documents, history] = await Promise.all([
     getProfile(),
     getSettings(),
     getDocuments(),
+    getHistory(),
   ]);
 
   return {
@@ -239,6 +337,7 @@ export async function exportAllData(): Promise<ExportedData> {
       llm: { ...settings.llm },
     },
     documents,
+    history,
   };
 }
 
@@ -260,6 +359,10 @@ export async function importAllData(raw: unknown): Promise<{
     ? (data.documents as SavedDocuments[])
     : [];
   await saveDocuments(documents);
+  const history = Array.isArray(data.history)
+    ? (data.history as HistoryEvent[])
+    : [];
+  await enqueueHistoryWrite(() => saveHistory(history));
 
   return {
     profile: true,

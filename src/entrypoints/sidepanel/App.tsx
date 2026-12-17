@@ -16,7 +16,12 @@ import { detectLanguage } from '~/lib/language';
 import { errorMessage } from '~/lib/messages';
 import { buildCoverLetterPdf, buildCvPdf, downloadPdf, openPdf } from '~/lib/pdf';
 import { sendBackground } from '~/lib/runtime';
-import { saveCoverLetterForJob, saveCvForJob } from '~/lib/storage';
+import {
+  recordDocumentGenerated,
+  recordJobCaptured,
+  saveCoverLetterForJob,
+  saveCvForJob,
+} from '~/lib/storage';
 import { openDashboard } from '~/lib/tabs';
 import type {
   CoverLetterDocument,
@@ -233,6 +238,10 @@ export function App() {
       setCv(next);
       setDirtyCv(false);
       setCvPreview(false);
+      await recordDocumentGenerated('cv_generated', job, {
+        language: data.cv.language,
+        model: data.model,
+      });
       setNotice(
         `CV ready (${data.cv.language.toUpperCase()}). Download and upload manually.`,
       );
@@ -288,6 +297,10 @@ export function App() {
       setCoverLetter(next);
       setDirtyLetter(false);
       setLetterPreview(false);
+      await recordDocumentGenerated('cover_letter_generated', job, {
+        language: data.coverLetter.language,
+        model: data.model,
+      });
       setNotice('Cover letter ready. Copy or download.');
     } catch (caught) {
       setError(errorMessage(caught));
@@ -374,6 +387,7 @@ export function App() {
     };
     markManualJobId(id);
     setJob(nextJob);
+    void recordJobCaptured(nextJob).catch(() => undefined);
     setCv(null);
     setCoverLetter(null);
     setDirtyCv(false);

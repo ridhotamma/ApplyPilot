@@ -3,7 +3,7 @@ import { browser } from 'wxt/browser';
 import { isSupportedPlatform } from '~/lib/constants';
 import { detectLanguage } from '~/lib/language';
 import { errorMessage } from '~/lib/messages';
-import { getDocumentsForJob } from '~/lib/storage';
+import { getDocumentsForJob, recordJobCaptured } from '~/lib/storage';
 import { getActiveTab, sendToTab, type ActiveTab } from '~/lib/tabs';
 import type {
   CoverLetterDocument,
@@ -54,6 +54,7 @@ export function useActiveJob({
       if (jobIdRef.current !== id) {
         jobIdRef.current = id;
         onJobSwitch();
+        void recordJobCaptured(nextJob).catch(() => undefined);
       }
 
       setJob(nextJob);

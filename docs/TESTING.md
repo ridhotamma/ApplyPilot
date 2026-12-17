@@ -37,6 +37,7 @@ The install handler opens the dashboard.
 | S10 | Reload side panel on same job | Saved CV and cover letter restore from local storage |
 | S11 | Export/import | JSON excludes API key; profile, settings, and saved documents restore |
 | S12 | Manual-only check | Side panel contains no Apply/Fill button; content script has no apply/fill handlers |
+| S13 | History | Dashboard History page lists captured jobs and generated CV/cover-letter events from `ap.history`; filters, links, show-more pagination, and clear-history confirmation work; export/import includes history |
 
 ## 3. JobStreet verification (2026-12-15)
 
@@ -121,6 +122,18 @@ Tested in Chrome for Testing 159 with OpenCode Go (`deepseek-v4.1-flash`):
   - ATS Check auto-filled 15 missing keywords into Skills and persisted the CV.
   - Result after auto-fill: readiness `98/100`, job match `100/100`, verdict `Strong`, requirement coverage `11 met`, **no missing keywords**, `3` roles / `25` skills, no error alerts.
 - Unit tests cover posting construction, boilerplate filtering, requirement evidence/statuses, Indonesian policy selection, keyword auto-fill formatting/deduplication and ≥ 90 score after alignment, empty input handling, and input-change signatures.
+
+## 3f. History verification (2026-12-17)
+
+- Dashboard History page with seeded `ap.history`:
+  - Sidebar shows **History**; page renders `Activity history`, `All (4)`, `Jobs (2)`, `CV (1)`, `Cover letters (1)`, `Showing 4 of 4`, event chips, timestamps, platform/language/model metadata, and external job links.
+  - Filters correctly show only CV or job events; mobile `375px` viewport has `0px` horizontal overflow.
+  - Clear history confirmation empties `ap.history`, shows `No history yet`, and displays `History cleared.`.
+- Unpacked extension end-to-end recording with mocked JobStreet page and mocked LLM responses:
+  - Capturing the job wrote one deduplicated `job_captured` event (`Senior Backend Engineer`, `PT Example Indonesia`, `jobstreet`, canonical URL).
+  - Generating CV added `cv_generated` with `language: en` and `model: gpt-4.1-mini`.
+  - Generating cover letter added `cover_letter_generated` with the same job snapshot/language/model.
+  - Dashboard History page displayed all three events; `ap.documents` still contained both generated documents.
 
 ## 4. Selector calibration
 

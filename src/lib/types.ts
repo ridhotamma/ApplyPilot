@@ -134,6 +134,27 @@ export interface SavedDocuments {
   updatedAt: number;
 }
 
+export type HistoryEventType =
+  | 'job_captured'
+  | 'cv_generated'
+  | 'cover_letter_generated';
+
+export interface HistoryEvent {
+  id: string;
+  type: HistoryEventType;
+  at: number;
+  jobId: string;
+  platform: Platform;
+  url: string;
+  title: string;
+  company: string;
+  location?: string;
+  salary?: string;
+  employmentType?: string;
+  language?: Language;
+  model?: string;
+}
+
 export type LlmProvider =
   | 'openai'
   | 'openrouter'

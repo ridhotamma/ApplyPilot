@@ -34,8 +34,8 @@ export function DataCard({
         <CardContent>
           <Stack spacing={2}>
             <Typography variant="body2" color="text.secondary">
-              Export includes your profile, settings, and generated documents.
-              The API key is never included. Delete removes everything.
+              Export includes your profile, settings, generated documents, and
+              history. The API key is never included. Delete removes everything.
             </Typography>
             <Stack
               direction="row"
@@ -106,8 +106,8 @@ export function DataCard({
           <DialogContentText
             sx={{ fontSize: 14, lineHeight: 1.6, color: 'text.secondary' }}
           >
-            This removes your profile, settings, generated documents, and API
-            key from this browser. This cannot be undone.
+            This removes your profile, settings, generated documents, history,
+            and API key from this browser. This cannot be undone.
           </DialogContentText>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5, pt: 1 }}>

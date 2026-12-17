@@ -30,8 +30,9 @@ Generic auto-appliers send the same CV everywhere and automate form submission. 
 - ATS-friendly single-column PDFs via jsPDF for CV and cover letter.
 - Copy cover letter text to clipboard for pasting directly into an application form.
 - Generated documents are saved locally per job URL and restored when you reopen the panel on that job.
+- Local **History** dashboard page: records captured jobs and generated CV/cover-letter events in browser storage, with type filters, job links, pagination, and clear-history confirmation.
 - BYO key: OpenAI, OpenRouter, Google Gemini, Command Code, OpenCode Go, or a custom OpenAI-compatible endpoint.
-- Export/import all local data as JSON. API keys are never included.
+- Export/import all local data as JSON (including history). API keys are never included.
 - Consistent cobalt-tinted/ink outline illustrations for empty, loading, and setup states; minimal Material icons for alerts.
 
 ## Quick start
