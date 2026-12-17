@@ -1,267 +1,591 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
+import Accordion from '@mui/material/Accordion';
+import AccordionDetails from '@mui/material/AccordionDetails';
+import AccordionSummary from '@mui/material/AccordionSummary';
+import Alert from '@mui/material/Alert';
 import Avatar from '@mui/material/Avatar';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
-import Chip from '@mui/material/Chip';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
-import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
 import Paper from '@mui/material/Paper';
 import Stack from '@mui/material/Stack';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
-import Tooltip from '@mui/material/Tooltip';
+import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { PLATFORM_LABELS } from '~/lib/constants';
-import type { HistoryEvent, HistoryEventType } from '~/lib/types';
+import { errorMessage } from '~/lib/messages';
+import {
+  buildCoverLetterPdf,
+  buildCvPdf,
+  downloadPdf,
+  openPdf,
+} from '~/lib/pdf';
+import type {
+  HistoryEvent,
+  Profile,
+  SavedDocuments,
+} from '~/lib/types';
+import { AlertCloseButton } from '~/ui/AlertCloseButton';
 import {
   BriefcaseIcon,
   DeleteIcon,
-  DocumentIcon,
-  EmailIcon,
+  DownloadIcon,
+  ExpandMoreIcon,
   OpenInNewIcon,
+  SearchIcon,
 } from '~/ui/icons';
-
-type FilterValue = 'all' | HistoryEventType;
+import { CvPreview, LetterPreview } from '~/ui/previews';
 
 const PAGE_SIZE = 25;
 
-const chipBaseSx = {
-  height: 22,
-  fontSize: 11,
-  fontWeight: 700,
-  borderRadius: '100px',
-  '& .MuiChip-label': { px: 1.25 },
-} as const;
-
-const neutralChipSx = {
-  ...chipBaseSx,
-  bgcolor: '#f5f5f7',
-  color: '#3f444d',
-} as const;
-
-const greenChipSx = {
-  ...chipBaseSx,
-  bgcolor: '#edf8f1',
-  color: '#0f7a3d',
-} as const;
-
-const blueChipSx = {
-  ...chipBaseSx,
-  bgcolor: '#f6f9ff',
-  color: '#0143b5',
-} as const;
-
-const EVENT_LABELS: Record<HistoryEventType, string> = {
-  job_captured: 'Job captured',
-  cv_generated: 'CV generated',
-  cover_letter_generated: 'Cover letter generated',
-};
-
-function eventChipSx(type: HistoryEventType) {
-  switch (type) {
-    case 'job_captured':
-      return neutralChipSx;
-    case 'cv_generated':
-      return greenChipSx;
-    case 'cover_letter_generated':
-      return blueChipSx;
-  }
-}
-
-function eventIcon(type: HistoryEventType) {
-  switch (type) {
-    case 'job_captured':
-      return <BriefcaseIcon fontSize="small" />;
-    case 'cv_generated':
-      return <DocumentIcon fontSize="small" />;
-    case 'cover_letter_generated':
-      return <EmailIcon fontSize="small" />;
-  }
+interface JobHistoryGroup {
+  key: string;
+  job: HistoryEvent;
+  capturedAt: number | null;
+  cv: { at: number; count: number } | null;
+  coverLetter: { at: number; count: number } | null;
+  model?: string;
+  lastAt: number;
 }
 
 function formatHistoryTimestamp(at: number): string {
   const date = new Date(at);
   if (Number.isNaN(date.getTime())) return 'Unknown time';
+  const currentYear = new Date().getFullYear();
   return date.toLocaleString('en-GB', {
     day: 'numeric',
     month: 'short',
-    year: 'numeric',
+    ...(date.getFullYear() === currentYear ? {} : { year: 'numeric' }),
     hour: '2-digit',
     minute: '2-digit',
   });
 }
 
-function HistoryRow({ entry }: { entry: HistoryEvent }) {
-  const meta = [
-    entry.company || 'Unknown company',
-    entry.location,
-    entry.salary,
+function groupHistory(events: HistoryEvent[]): JobHistoryGroup[] {
+  const grouped = new Map<string, HistoryEvent[]>();
+  for (const entry of events) {
+    const key = entry.jobId || entry.url || entry.id;
+    const list = grouped.get(key);
+    if (list) list.push(entry);
+    else grouped.set(key, [entry]);
+  }
+
+  const result: JobHistoryGroup[] = [];
+  for (const [key, entries] of grouped) {
+    const sorted = [...entries].sort((left, right) => right.at - left.at);
+    const latest = sorted[0]!;
+    const base =
+      sorted.find((entry) => entry.type === 'job_captured') ?? latest;
+    const job: HistoryEvent = {
+      ...latest,
+      title: latest.title || base.title,
+      company: latest.company || base.company,
+      location: latest.location || base.location,
+      salary: latest.salary || base.salary,
+      employmentType: latest.employmentType || base.employmentType,
+      platform: latest.platform || base.platform,
+      url: latest.url || base.url,
+      language: latest.language || base.language,
+    };
+    const captures = sorted.filter((entry) => entry.type === 'job_captured');
+    const cvs = sorted.filter((entry) => entry.type === 'cv_generated');
+    const letters = sorted.filter(
+      (entry) => entry.type === 'cover_letter_generated',
+    );
+    const model = sorted.find(
+      (entry) => entry.type !== 'job_captured' && entry.model,
+    )?.model;
+
+    result.push({
+      key,
+      job,
+      capturedAt: captures[0]?.at ?? null,
+      cv: cvs[0] ? { at: cvs[0].at, count: cvs.length } : null,
+      coverLetter: letters[0]
+        ? { at: letters[0].at, count: letters.length }
+        : null,
+      model,
+      lastAt: latest.at,
+    });
+  }
+
+  return result.sort((left, right) => right.lastAt - left.lastAt);
+}
+
+function countSuffix(count: number): string {
+  return count > 1 ? ` · ×${count}` : '';
+}
+
+function SubItem({
+  title,
+  meta,
+  children,
+}: {
+  title: string;
+  meta: string;
+  children: ReactNode;
+}) {
+  return (
+    <Accordion
+      disableGutters
+      elevation={0}
+      sx={{
+        m: 0,
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: '12px !important',
+        bgcolor: 'background.paper',
+        '&:before': { display: 'none' },
+        '&.Mui-expanded': { margin: 0 },
+      }}
+    >
+      <AccordionSummary
+        expandIcon={<ExpandMoreIcon fontSize="small" />}
+        sx={{
+          px: 2,
+          minHeight: 0,
+          '&.Mui-expanded': { minHeight: 0 },
+          '& .MuiAccordionSummary-content': { my: 0.75 },
+        }}
+      >
+        <Stack
+          direction="row"
+          spacing={1.25}
+          useFlexGap
+          sx={{ alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}
+        >
+          <Typography variant="body2" sx={{ fontWeight: 700 }}>
+            {title}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {meta}
+          </Typography>
+        </Stack>
+      </AccordionSummary>
+      <AccordionDetails sx={{ px: 2, pb: 2, pt: 0 }}>
+        {children}
+      </AccordionDetails>
+    </Accordion>
+  );
+}
+
+function DocumentActions({
+  downloadLabel,
+  onOpen,
+  onDownload,
+}: {
+  downloadLabel: string;
+  onOpen: () => void;
+  onDownload: () => void;
+}) {
+  return (
+    <Stack
+      direction="row"
+      spacing={1.25}
+      useFlexGap
+      sx={{ flexWrap: 'wrap', alignItems: 'center' }}
+    >
+      <Button
+        size="small"
+        variant="outlined"
+        color="primary"
+        startIcon={<OpenInNewIcon />}
+        onClick={onOpen}
+      >
+        Open PDF
+      </Button>
+      <Button
+        size="small"
+        variant="contained"
+        color="primary"
+        startIcon={<DownloadIcon />}
+        onClick={onDownload}
+      >
+        {downloadLabel}
+      </Button>
+    </Stack>
+  );
+}
+
+function JobHistoryRow({
+  group,
+  profile,
+  savedDocument,
+  onError,
+}: {
+  group: JobHistoryGroup;
+  profile: Profile;
+  savedDocument: SavedDocuments | undefined;
+  onError: (message: string) => void;
+}) {
+  const { job } = group;
+  const jobMeta = [
+    job.company || 'Unknown company',
+    job.location,
+    job.salary,
   ]
     .filter(Boolean)
     .join(' · ');
   const languageLabel =
-    entry.language === 'id'
+    job.language === 'id'
       ? 'Bahasa Indonesia'
-      : entry.language === 'en'
+      : job.language === 'en'
         ? 'English'
         : '';
-  const canOpen = /^https?:\/\//i.test(entry.url ?? '');
+  const sourceMeta = [
+    PLATFORM_LABELS[job.platform] ?? 'Job board',
+    languageLabel,
+    group.model,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const canOpen = /^https?:\/\//i.test(job.url ?? '');
+  const description = savedDocument?.job.description?.trim() ?? '';
+  const detailItems = [
+    { label: 'Company', value: job.company },
+    { label: 'Location', value: job.location ?? '' },
+    { label: 'Salary', value: job.salary ?? '' },
+    { label: 'Employment', value: job.employmentType ?? '' },
+    { label: 'Platform', value: PLATFORM_LABELS[job.platform] ?? '' },
+    { label: 'Language', value: languageLabel },
+  ].filter((item) => item.value);
+
+  const handleOpenCv = () => {
+    if (!savedDocument?.cv) return;
+    try {
+      openPdf(buildCvPdf(profile, savedDocument.cv, savedDocument.job));
+    } catch (caught) {
+      onError(errorMessage(caught));
+    }
+  };
+
+  const handleDownloadCv = () => {
+    if (!savedDocument?.cv) return;
+    try {
+      const pdf = buildCvPdf(profile, savedDocument.cv, savedDocument.job);
+      downloadPdf(pdf);
+    } catch (caught) {
+      onError(errorMessage(caught));
+    }
+  };
+
+  const handleOpenLetter = () => {
+    if (!savedDocument?.coverLetter) return;
+    try {
+      openPdf(
+        buildCoverLetterPdf(
+          profile,
+          savedDocument.coverLetter,
+          savedDocument.job,
+          savedDocument.cv?.headline,
+        ),
+      );
+    } catch (caught) {
+      onError(errorMessage(caught));
+    }
+  };
+
+  const handleDownloadLetter = () => {
+    if (!savedDocument?.coverLetter) return;
+    try {
+      const pdf = buildCoverLetterPdf(
+        profile,
+        savedDocument.coverLetter,
+        savedDocument.job,
+        savedDocument.cv?.headline,
+      );
+      downloadPdf(pdf);
+    } catch (caught) {
+      onError(errorMessage(caught));
+    }
+  };
 
   return (
-    <Paper
-      variant="outlined"
+    <Accordion
+      disableGutters
+      elevation={0}
       sx={{
-        display: 'flex',
-        alignItems: 'flex-start',
-        gap: 1.5,
-        px: 2.25,
-        py: 1.75,
-        borderRadius: 2,
+        m: 0,
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: '16px !important',
+        bgcolor: 'background.paper',
+        '&:before': { display: 'none' },
+        '&.Mui-expanded': { margin: 0 },
       }}
     >
-      <Avatar
-        variant="rounded"
-        aria-hidden="true"
+      <AccordionSummary
+        expandIcon={<ExpandMoreIcon fontSize="small" />}
         sx={{
-          width: 36,
-          height: 36,
-          flexShrink: 0,
-          bgcolor: '#f5f5f7',
-          color: 'text.secondary',
+          px: 2.25,
+          minHeight: 0,
+          '&.Mui-expanded': { minHeight: 0 },
+          '& .MuiAccordionSummary-content': { my: 1, minWidth: 0 },
         }}
       >
-        {eventIcon(entry.type)}
-      </Avatar>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack
           direction="row"
-          spacing={1}
-          useFlexGap
-          sx={{ flexWrap: 'wrap', alignItems: 'center', rowGap: 0.75 }}
+          spacing={1.5}
+          sx={{ alignItems: 'flex-start', flex: 1, minWidth: 0 }}
         >
-          <Chip
-            label={EVENT_LABELS[entry.type] ?? 'Activity'}
-            size="small"
-            sx={eventChipSx(entry.type)}
-          />
-          <Typography variant="caption" color="text.secondary">
-            {formatHistoryTimestamp(entry.at)}
-          </Typography>
-        </Stack>
-        <Typography
-          variant="subtitle2"
-          sx={{
-            mt: 0.75,
-            fontWeight: 700,
-            lineHeight: 1.45,
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {entry.title || 'Untitled job'}
-        </Typography>
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{ display: 'block', mt: 0.25, lineHeight: 1.5, overflowWrap: 'anywhere' }}
-        >
-          {meta}
-        </Typography>
-        <Stack
-          direction="row"
-          spacing={0.75}
-          useFlexGap
-          sx={{ flexWrap: 'wrap', alignItems: 'center', mt: 0.75 }}
-        >
-          <Chip
-            label={PLATFORM_LABELS[entry.platform] ?? 'Job board'}
-            size="small"
-            sx={neutralChipSx}
-          />
-          {languageLabel && (
-            <Chip
-              label={languageLabel}
-              size="small"
-              sx={
-                entry.type === 'job_captured'
-                  ? greenChipSx
-                  : blueChipSx
-              }
-            />
-          )}
-          {entry.model && (
-            <Typography variant="caption" color="text.secondary">
-              {entry.model}
-            </Typography>
-          )}
-        </Stack>
-      </Box>
-      {canOpen && (
-        <Tooltip title="Open job">
-          <IconButton
-            component="a"
-            href={entry.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Open job"
-            size="small"
-            sx={{ flexShrink: 0 }}
+          <Avatar
+            variant="rounded"
+            aria-hidden="true"
+            sx={{
+              width: 36,
+              height: 36,
+              flexShrink: 0,
+              bgcolor: '#f5f5f7',
+              color: 'text.secondary',
+            }}
           >
-            <OpenInNewIcon fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      )}
-    </Paper>
+            <BriefcaseIcon fontSize="small" />
+          </Avatar>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography
+              variant="subtitle2"
+              sx={{
+                fontWeight: 700,
+                lineHeight: 1.45,
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {job.title || 'Untitled job'}
+            </Typography>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{
+                display: 'block',
+                mt: 0.25,
+                lineHeight: 1.5,
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {jobMeta}
+            </Typography>
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              sx={{
+                display: 'block',
+                mt: 0.25,
+                lineHeight: 1.5,
+                overflowWrap: 'anywhere',
+              }}
+            >
+              {sourceMeta}
+            </Typography>
+          </Box>
+        </Stack>
+      </AccordionSummary>
+      <AccordionDetails sx={{ px: 2.25, pb: 2.25, pt: 0 }}>
+        <Stack spacing={1.25}>
+          {group.coverLetter && (
+            <SubItem
+              title="Cover letter"
+              meta={`Generated ${formatHistoryTimestamp(group.coverLetter.at)}${countSuffix(group.coverLetter.count)}`}
+            >
+              {savedDocument?.coverLetter ? (
+                <Stack spacing={1.5}>
+                  <Box
+                    sx={{
+                      maxHeight: 460,
+                      overflow: 'auto',
+                      p: 2,
+                      borderRadius: 1.5,
+                      bgcolor: '#f5f5f7',
+                    }}
+                  >
+                    <LetterPreview
+                      profile={profile}
+                      letter={savedDocument.coverLetter}
+                      headline={savedDocument.cv?.headline}
+                    />
+                  </Box>
+                  <DocumentActions
+                    downloadLabel="Download cover letter PDF"
+                    onOpen={handleOpenLetter}
+                    onDownload={handleDownloadLetter}
+                  />
+                </Stack>
+              ) : (
+                <Typography variant="caption" color="text.secondary">
+                  Document not available.
+                </Typography>
+              )}
+            </SubItem>
+          )}
+
+          {group.cv && (
+            <SubItem
+              title="CV / Resume"
+              meta={`Generated ${formatHistoryTimestamp(group.cv.at)}${countSuffix(group.cv.count)}`}
+            >
+              {savedDocument?.cv ? (
+                <Stack spacing={1.5}>
+                  <Box
+                    sx={{
+                      maxHeight: 460,
+                      overflow: 'auto',
+                      p: 2,
+                      borderRadius: 1.5,
+                      bgcolor: '#f5f5f7',
+                    }}
+                  >
+                    <CvPreview
+                      profile={profile}
+                      version={savedDocument.cv}
+                    />
+                  </Box>
+                  <DocumentActions
+                    downloadLabel="Download CV PDF"
+                    onOpen={handleOpenCv}
+                    onDownload={handleDownloadCv}
+                  />
+                </Stack>
+              ) : (
+                <Typography variant="caption" color="text.secondary">
+                  Document not available.
+                </Typography>
+              )}
+            </SubItem>
+          )}
+
+          {group.capturedAt !== null && (
+            <SubItem
+              title="Job capture"
+              meta={`Captured ${formatHistoryTimestamp(group.capturedAt)}`}
+            >
+              <Stack spacing={1.5}>
+                {detailItems.length > 0 && (
+                  <Box
+                    sx={{
+                      display: 'grid',
+                      gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                      gap: 1.25,
+                      columnGap: 2.5,
+                    }}
+                  >
+                    {detailItems.map((item) => (
+                      <Box key={item.label} sx={{ minWidth: 0 }}>
+                        <Typography
+                          variant="caption"
+                          sx={{
+                            display: 'block',
+                            fontWeight: 700,
+                            color: 'text.secondary',
+                          }}
+                        >
+                          {item.label}
+                        </Typography>
+                        <Typography
+                          variant="body2"
+                          sx={{
+                            mt: 0.25,
+                            lineHeight: 1.5,
+                            overflowWrap: 'anywhere',
+                          }}
+                        >
+                          {item.value}
+                        </Typography>
+                      </Box>
+                    ))}
+                  </Box>
+                )}
+
+                {description && (
+                  <Box
+                    sx={{
+                      maxHeight: 220,
+                      overflow: 'auto',
+                      p: 1.75,
+                      border: 1,
+                      borderColor: 'divider',
+                      borderRadius: '14px',
+                      bgcolor: '#f5f5f7',
+                      color: 'text.secondary',
+                      fontSize: '12.5px',
+                      lineHeight: 1.65,
+                      whiteSpace: 'pre-wrap',
+                      wordBreak: 'break-word',
+                    }}
+                  >
+                    {description}
+                  </Box>
+                )}
+
+                {canOpen && (
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color="primary"
+                    startIcon={<OpenInNewIcon />}
+                    component="a"
+                    href={job.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    sx={{ alignSelf: 'flex-start' }}
+                  >
+                    Open job posting
+                  </Button>
+                )}
+              </Stack>
+            </SubItem>
+          )}
+        </Stack>
+      </AccordionDetails>
+    </Accordion>
   );
 }
 
 export function HistorySection({
+  profile,
+  documents,
   history,
   onClearHistory,
 }: {
+  profile: Profile;
+  documents: SavedDocuments[];
   history: HistoryEvent[];
   onClearHistory: () => void;
 }) {
-  const [filter, setFilter] = useState<FilterValue>('all');
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [clearOpen, setClearOpen] = useState(false);
-
-  const sorted = useMemo(
-    () => [...history].sort((left, right) => right.at - left.at),
-    [history],
-  );
-  const counts = useMemo(
-    () => ({
-      all: sorted.length,
-      job_captured: sorted.filter((entry) => entry.type === 'job_captured').length,
-      cv_generated: sorted.filter((entry) => entry.type === 'cv_generated').length,
-      cover_letter_generated: sorted.filter(
-        (entry) => entry.type === 'cover_letter_generated',
-      ).length,
-    }),
-    [sorted],
-  );
-  const filtered = useMemo(
+  const [query, setQuery] = useState('');
+  const [actionError, setActionError] = useState<string | null>(null);
+  const groups = useMemo(() => groupHistory(history), [history]);
+  const searchTerms = useMemo(
     () =>
-      filter === 'all'
-        ? sorted
-        : sorted.filter((entry) => entry.type === filter),
-    [filter, sorted],
+      query
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean),
+    [query],
   );
-  const visible = filtered.slice(0, visibleCount);
+  const searchedGroups = useMemo(() => {
+    if (searchTerms.length === 0) return groups;
+    return groups.filter((group) => {
+      const haystack = `${group.job.title} ${group.job.company}`.toLowerCase();
+      return searchTerms.every((term) => haystack.includes(term));
+    });
+  }, [groups, searchTerms]);
+  const visible = searchedGroups.slice(0, visibleCount);
 
   return (
     <>
       <Card>
         <CardHeader
           title="Activity history"
-          subheader="Captured jobs and generated documents. Stored locally in this browser."
+          subheader="Grouped by job · stored locally"
           action={
             <Button
               size="small"
@@ -277,7 +601,18 @@ export function HistorySection({
         />
         <CardContent>
           <Stack spacing={2.5}>
-            {sorted.length === 0 ? (
+            {actionError && (
+              <Alert
+                severity="error"
+                action={
+                  <AlertCloseButton onClose={() => setActionError(null)} />
+                }
+              >
+                {actionError}
+              </Alert>
+            )}
+
+            {groups.length === 0 ? (
               <Paper
                 variant="outlined"
                 sx={{
@@ -318,59 +653,48 @@ export function HistorySection({
               </Paper>
             ) : (
               <>
-                <Stack
-                  direction={{ xs: 'column', sm: 'row' }}
-                  spacing={1.5}
-                  sx={{
-                    alignItems: { xs: 'flex-start', sm: 'center' },
-                    justifyContent: 'space-between',
+                <TextField
+                  label="Search job or company"
+                  value={query}
+                  onChange={(event) => {
+                    setQuery(event.target.value);
+                    setVisibleCount(PAGE_SIZE);
                   }}
-                >
-                  <ToggleButtonGroup
-                    size="small"
-                    exclusive
-                    value={filter}
-                    onChange={(_event, value: FilterValue | null) => {
-                      if (!value) return;
-                      setFilter(value);
-                      setVisibleCount(PAGE_SIZE);
-                    }}
-                    aria-label="Filter history"
-                    sx={{ flexWrap: 'wrap', rowGap: 1 }}
-                  >
-                    <ToggleButton value="all">
-                      All ({counts.all})
-                    </ToggleButton>
-                    <ToggleButton value="job_captured">
-                      Jobs ({counts.job_captured})
-                    </ToggleButton>
-                    <ToggleButton value="cv_generated">
-                      CV ({counts.cv_generated})
-                    </ToggleButton>
-                    <ToggleButton value="cover_letter_generated">
-                      Cover letters ({counts.cover_letter_generated})
-                    </ToggleButton>
-                  </ToggleButtonGroup>
-                  <Typography variant="caption" color="text.secondary">
-                    Showing {visible.length} of {filtered.length}
-                  </Typography>
-                </Stack>
+                  slotProps={{
+                    input: {
+                      startAdornment: (
+                        <InputAdornment position="start">
+                          <SearchIcon fontSize="small" />
+                        </InputAdornment>
+                      ),
+                    },
+                  }}
+                />
 
-                {filtered.length === 0 ? (
-                  <Typography variant="body2" color="text.secondary">
-                    No history for this filter.
+                {searchedGroups.length === 0 ? (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ py: 2, textAlign: 'center' }}
+                  >
+                    No matching jobs.
                   </Typography>
                 ) : (
                   <>
                     <Stack spacing={1.5}>
-                      {visible.map((entry, index) => (
-                        <HistoryRow
-                          key={`${entry.id}-${index}`}
-                          entry={entry}
+                      {visible.map((group) => (
+                        <JobHistoryRow
+                          key={group.key}
+                          group={group}
+                          profile={profile}
+                          savedDocument={documents.find(
+                            (document) => document.jobId === group.job.jobId,
+                          )}
+                          onError={setActionError}
                         />
                       ))}
                     </Stack>
-                    {visible.length < filtered.length && (
+                    {visible.length < searchedGroups.length && (
                       <Button
                         size="small"
                         variant="outlined"
@@ -380,7 +704,7 @@ export function HistorySection({
                         }
                         sx={{ alignSelf: 'center' }}
                       >
-                        Show more ({filtered.length - visible.length})
+                        Show more ({searchedGroups.length - visible.length})
                       </Button>
                     )}
                   </>

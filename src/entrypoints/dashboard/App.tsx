@@ -34,6 +34,7 @@ import {
   clearAllData,
   clearHistory,
   exportAllData,
+  getDocuments,
   getHistory,
   getKeyStatus,
   getProfile,
@@ -44,7 +45,12 @@ import {
   setApiKey,
   STORAGE_KEYS,
 } from '~/lib/storage';
-import type { HistoryEvent, Profile, Settings } from '~/lib/types';
+import type {
+  HistoryEvent,
+  Profile,
+  SavedDocuments,
+  Settings,
+} from '~/lib/types';
 import { MenuIcon } from '~/ui/icons';
 import { DashboardSidebar } from '~/entrypoints/dashboard/components/DashboardSidebar';
 import { initialTab, TAB_META, type Tab } from '~/entrypoints/dashboard/navigation';
@@ -74,6 +80,7 @@ export function App() {
   const [profileDraft, setProfileDraft] = useState<Profile | null>(null);
   const [settings, setSettings] = useState<Settings | null>(null);
   const [historyEntries, setHistoryEntries] = useState<HistoryEvent[]>([]);
+  const [documents, setDocuments] = useState<SavedDocuments[]>([]);
   const [keyStatus, setKeyStatus] = useState({ hasKey: false });
   const [banner, setBanner] = useState<Banner | null>(null);
   const [importing, setImporting] = useState(false);
@@ -89,19 +96,26 @@ export function App() {
   const loadAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [nextProfile, nextSettings, nextKeyStatus, nextHistory] =
-        await Promise.all([
-          getProfile(),
-          getSettings(),
-          getKeyStatus(),
-          getHistory(),
-        ]);
+      const [
+        nextProfile,
+        nextSettings,
+        nextKeyStatus,
+        nextHistory,
+        nextDocuments,
+      ] = await Promise.all([
+        getProfile(),
+        getSettings(),
+        getKeyStatus(),
+        getHistory(),
+        getDocuments(),
+      ]);
       setProfile(nextProfile);
       setProfileDraft(nextProfile);
       savedProfileFingerprintRef.current = profileFingerprint(nextProfile);
       setSettings(nextSettings);
       setKeyStatus(nextKeyStatus);
       setHistoryEntries(nextHistory);
+      setDocuments(nextDocuments);
     } finally {
       setLoading(false);
     }
@@ -120,6 +134,10 @@ export function App() {
       const nextHistory = changes[STORAGE_KEYS.history]?.newValue;
       if (Array.isArray(nextHistory)) {
         setHistoryEntries(nextHistory as HistoryEvent[]);
+      }
+      const nextDocuments = changes[STORAGE_KEYS.documents]?.newValue;
+      if (Array.isArray(nextDocuments)) {
+        setDocuments(nextDocuments as SavedDocuments[]);
       }
     };
     browser.storage.onChanged.addListener(listener);
@@ -621,8 +639,10 @@ export function App() {
               />
             )}
 
-            {tab === 'history' && (
+            {tab === 'history' && profile && (
               <HistorySection
+                profile={profile}
+                documents={documents}
                 history={historyEntries}
                 onClearHistory={() => void clearHistoryData()}
               />

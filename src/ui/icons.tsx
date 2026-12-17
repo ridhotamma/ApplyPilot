@@ -4,7 +4,6 @@ export { default as OverviewIcon } from '@mui/icons-material/SpaceDashboardOutli
 export { default as ProfileIcon } from '@mui/icons-material/PersonOutlineOutlined';
 export { default as ApplicationsIcon } from '@mui/icons-material/AssignmentOutlined';
 export { default as HistoryIcon } from '@mui/icons-material/HistoryOutlined';
-export { default as DocumentIcon } from '@mui/icons-material/DescriptionOutlined';
 export { default as SettingsIcon } from '@mui/icons-material/SettingsOutlined';
 export { default as MenuIcon } from '@mui/icons-material/MenuOutlined';
 export { default as LockIcon } from '@mui/icons-material/LockOutlined';

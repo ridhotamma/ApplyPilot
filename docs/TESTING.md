@@ -37,7 +37,7 @@ The install handler opens the dashboard.
 | S10 | Reload side panel on same job | Saved CV and cover letter restore from local storage |
 | S11 | Export/import | JSON excludes API key; profile, settings, and saved documents restore |
 | S12 | Manual-only check | Side panel contains no Apply/Fill button; content script has no apply/fill handlers |
-| S13 | History | Dashboard History page lists captured jobs and generated CV/cover-letter events from `ap.history`; filters, links, show-more pagination, and clear-history confirmation work; export/import includes history |
+| S13 | History | Dashboard History page shows one collapsible job item per job from `ap.history` with collapsible **Cover letter**, **CV / Resume**, and **Job capture** sub-items; generated documents are previewable/openable/downloadable; search filters by job title/company; show-more pagination and clear-history confirmation work; export/import includes history |
 
 ## 3. JobStreet verification (2026-12-15)
 
@@ -125,9 +125,11 @@ Tested in Chrome for Testing 159 with OpenCode Go (`deepseek-v4.1-flash`):
 
 ## 3f. History verification (2026-12-17)
 
-- Dashboard History page with seeded `ap.history`:
-  - Sidebar shows **History**; page renders `Activity history`, `All (4)`, `Jobs (2)`, `CV (1)`, `Cover letters (1)`, `Showing 4 of 4`, event chips, timestamps, platform/language/model metadata, and external job links.
-  - Filters correctly show only CV or job events; mobile `375px` viewport has `0px` horizontal overflow.
+- Dashboard History page with seeded `ap.history` + `ap.documents`:
+  - Sidebar shows **History**; page renders `Activity history`, `Grouped by job · stored locally`, one collapsible job item per job, and a `Search job or company` input.
+  - Expanding a job reveals collapsible **Cover letter**, **CV / Resume**, and **Job capture** sub-items. Expanding CV / cover letter shows the saved document preview plus **Open PDF** and download buttons; expanding **Job capture** shows captured metadata, saved description, and **Open job posting**.
+  - Search matches job title/company terms and shows `No matching jobs.` when nothing matches.
+  - Mobile `375px` viewport has `0px` horizontal overflow.
   - Clear history confirmation empties `ap.history`, shows `No history yet`, and displays `History cleared.`.
 - Unpacked extension end-to-end recording with mocked JobStreet page and mocked LLM responses:
   - Capturing the job wrote one deduplicated `job_captured` event (`Senior Backend Engineer`, `PT Example Indonesia`, `jobstreet`, canonical URL).

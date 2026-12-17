@@ -87,7 +87,7 @@ Export includes profile, settings, saved documents, and history; it never includ
 
 - `src/lib/storage.ts` exposes `getHistory`, `saveHistory`, `clearHistory`, `recordJobCaptured`, and `recordDocumentGenerated`. Job captures are deduplicated by `jobId`; generation events append newest-first and are capped by `STORAGE_LIMITS.history`.
 - The side panel records a job capture when a new active job is detected (including manual capture) and records generation events after CV/cover-letter generation succeeds.
-- `src/entrypoints/dashboard/sections/HistorySection.tsx` renders the dashboard **History** page with type filter toggle buttons, counts, 25-row pagination, external job links, empty state, and clear-history confirmation. Dashboard storage listeners update the list live.
+- `src/entrypoints/dashboard/sections/HistorySection.tsx` renders the dashboard **History** page with one collapsible job item per `jobId` and collapsible sub-items for **Cover letter**, **CV / Resume**, and **Job capture**. CV and cover-letter sub-items render the saved document preview (`CvPreview` / `LetterPreview`) with **Open PDF** and download actions using the shared `pdf.ts` builders; the job capture sub-item shows the captured metadata, saved job description when present, and an external job link. A search input filters jobs by title or company (all query words must match). Also includes 25-job pagination, empty/no-match states, and clear-history confirmation. Dashboard App loads `ap.documents` alongside `ap.history` and subscribes to both storage keys so previews update live.
 - History is included in JSON export/import and removed by delete-all-data.
 
 ## LLM pipeline
